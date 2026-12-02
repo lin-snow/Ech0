@@ -1,1 +1,6 @@
-{}
+{
+  "xiaoten": {
+    "url": "https://echo.xiaoten.com",
+    "unhealthy_since": "2026-12-02T19:30:24.081Z"
+  }
+}
