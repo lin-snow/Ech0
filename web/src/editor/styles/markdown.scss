@@ -1,0 +1,308 @@
+.echo-markdown {
+  color: var(--color-text-primary);
+  font-family: var(--font-family-sans);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+.echo-markdown > :first-child {
+  margin-top: 0;
+}
+
+.echo-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.echo-markdown h1,
+.echo-markdown h2,
+.echo-markdown h3,
+.echo-markdown h4,
+.echo-markdown h5,
+.echo-markdown h6 {
+  color: var(--color-text-primary);
+  margin: 0.8rem 0 0.45rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.echo-markdown p {
+  margin: 0.45rem 0;
+  color: var(--color-text-primary);
+}
+
+.echo-markdown ul,
+.echo-markdown ol {
+  margin: 0.5rem 0;
+  padding-inline-start: 1.4rem;
+  max-width: 100%;
+  overflow-x: visible;
+}
+
+.echo-markdown ul li {
+  list-style-type: disc;
+}
+
+.echo-markdown ul li li {
+  list-style-type: circle;
+}
+
+.echo-markdown ul li li li {
+  list-style-type: square;
+}
+
+.echo-markdown ol {
+  /* Markers render in the padding area; `.echo-markdown` clips overflow at its
+     padding edge, so `ol` needs room for the widest marker (e.g. "100. "). */
+  padding-inline-start: 2.25em;
+}
+
+.echo-markdown ol li {
+  list-style-type: decimal;
+}
+
+.echo-markdown li {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.echo-markdown li > p {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.echo-markdown li :is(strong, em, a, code, span):not(.am-tok) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.echo-markdown li.task-list-item {
+  list-style: none;
+}
+
+.echo-markdown .task-list-item-checkbox {
+  margin-inline-end: 0.45rem;
+  vertical-align: middle;
+}
+
+.echo-markdown table {
+  width: 100%;
+  max-width: 100%;
+  margin: 0.75rem 0;
+  border-collapse: collapse;
+  border: 1px solid var(--md-table-border);
+  border-radius: 0.6rem;
+  overflow: hidden;
+  background-color: var(--md-table-bg);
+  font-size: 0.88rem;
+}
+
+.echo-markdown thead {
+  background-color: var(--md-thead-bg);
+}
+
+.echo-markdown th,
+.echo-markdown td {
+  padding: 0.55rem 0.8rem;
+  min-width: 6.5rem;
+  text-align: left;
+  vertical-align: top;
+  color: var(--color-text-primary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.echo-markdown thead th {
+  font-weight: 600;
+  border-bottom: 1px solid var(--md-table-border);
+}
+
+.echo-markdown tbody tr + tr > th,
+.echo-markdown tbody tr + tr > td {
+  border-top: 1px solid var(--md-table-row-border);
+}
+
+.echo-markdown tbody tr:hover {
+  background-color: var(--md-tbody-hover-bg);
+}
+
+.echo-markdown blockquote {
+  margin: 0.75rem 0;
+  padding-left: 0.8rem;
+  border-left: 3px solid var(--color-border-subtle);
+  color: var(--color-text-secondary);
+}
+
+.echo-markdown a {
+  color: var(--md-link-color);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.echo-markdown pre {
+  display: block;
+  font-family: var(--font-family-mono);
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto hidden;
+  margin: 0;
+}
+
+.echo-markdown pre code,
+.echo-markdown pre code.hljs,
+.echo-markdown pre .hljs {
+  display: block;
+  font-family: var(--font-family-mono);
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.echo-markdown .code-block {
+  position: relative;
+  margin: 0.75rem 0;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0.6rem;
+  background: var(--md-code-bg);
+  border: 1px solid var(--md-code-border);
+}
+
+.echo-markdown .code-block__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem 0.35rem 0.85rem;
+  background: var(--md-code-header-bg);
+  border-bottom: 1px dashed var(--md-code-header-border);
+  font-family: var(--font-family-sans);
+}
+
+.echo-markdown .code-block__lang {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--md-code-lang-text);
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.echo-markdown .code-block__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.echo-markdown .code-block-copy,
+.echo-markdown .code-block-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--md-code-action-text);
+  border-radius: 0.35rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  font-family: inherit;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.echo-markdown .code-block-copy:hover,
+.echo-markdown .code-block-toggle:hover {
+  background: var(--md-code-action-hover-bg);
+  color: var(--md-code-action-hover-text);
+  border-color: var(--md-code-action-border);
+}
+
+.echo-markdown .code-block-copy:focus-visible,
+.echo-markdown .code-block-toggle:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
+.echo-markdown .code-block-copy.is-copied {
+  color: var(--md-code-action-copied-text);
+}
+
+.echo-markdown .code-block__body {
+  position: relative;
+  overflow: hidden;
+}
+
+.echo-markdown .code-block__body > pre {
+  margin: 0;
+}
+
+.echo-markdown .code-block__body pre code.hljs,
+.echo-markdown .code-block__body pre .hljs {
+  background: transparent;
+  color: var(--md-code-text);
+  padding: 0.75rem 0.9rem;
+}
+
+.echo-markdown .code-block--collapsible.code-block--collapsed .code-block__body > pre {
+  max-height: calc(var(--code-max-lines, 10) * 1.6em + 1.5rem);
+  overflow: hidden;
+}
+
+.echo-markdown .code-block--collapsible.code-block--collapsed .code-block__body::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.25rem;
+  pointer-events: none;
+  background: linear-gradient(to bottom, var(--md-code-bg-transparent), var(--md-code-bg));
+}
+
+.echo-markdown :not(pre) > code {
+  font-family: var(--font-family-mono);
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  background-color: var(--md-inline-code-bg);
+  color: var(--md-inline-code-text);
+}
+
+.echo-markdown blockquote {
+  border-left-color: var(--md-blockquote-border);
+}
+
+@media (width <= 640px) {
+  .echo-markdown {
+    font-size: 0.92rem;
+  }
+
+  .echo-markdown ul {
+    padding-inline-start: 1.15rem;
+  }
+
+  .echo-markdown table {
+    display: table;
+    table-layout: fixed;
+    width: 100%;
+    font-size: 0.82rem;
+  }
+
+  .echo-markdown th,
+  .echo-markdown td {
+    min-width: 0;
+    padding: 0.4rem 0.5rem;
+  }
+}

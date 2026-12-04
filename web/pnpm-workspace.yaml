@@ -1,0 +1,8 @@
+onlyBuiltDependencies:
+  - '@parcel/watcher'
+  - esbuild
+allowBuilds:
+  '@parcel/watcher': true
+  esbuild: true
+overrides:
+  'minimatch@>=7.0.0 <11.0.1': '11.0.8'

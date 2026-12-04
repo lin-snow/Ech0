@@ -1,0 +1,25 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+REGISTRY := env_var_or_default("DOCKER_REGISTRY", "sn0wl1n")
+IMAGE    := env_var_or_default("IMAGE_NAME", "ech0")
+TAG      := env_var_or_default("IMAGE_TAG", "latest")
+ARCH     := env_var_or_default("ARCH", `go env GOHOSTARCH`)
+
+default:
+    @just --list
+
+# Build the SPA, then the static linux binary the image copies in.
+[working-directory: '..']
+binary:
+    just web
+    CGO_ENABLED=0 GOOS=linux GOARCH={{ARCH}} \
+        go build -trimpath -ldflags='-s -w' -o bin/ech0-linux-{{ARCH}} ./cmd/ech0
+
+# Build the image from that binary: no compilation happens inside it.
+[working-directory: '..']
+build: binary
+    docker build --platform linux/{{ARCH}} \
+        -t {{REGISTRY}}/{{IMAGE}}:{{TAG}} -f build/Dockerfile .
+
+push:
+    docker push {{REGISTRY}}/{{IMAGE}}:{{TAG}}

@@ -1,0 +1,25 @@
+@use './tokens/semantic.sunny';
+@use './tokens/component.sunny';
+
+:root.sunny {
+  --sunny-glow-opacity: 0.22;
+  --sunny-video-opacity: 0.35;
+}
+
+:root.sunny body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 18% 8%, rgb(139 115 85 / 5%), transparent 44%),
+    radial-gradient(circle at 82% 12%, rgb(255 200 120 / 6%), transparent 42%);
+  opacity: var(--sunny-glow-opacity);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root.sunny {
+    --sunny-video-opacity: 0;
+  }
+}

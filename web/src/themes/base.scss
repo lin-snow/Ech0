@@ -1,0 +1,24 @@
+html,
+body {
+  font-family: var(--font-family-sans);
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+
+  background: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+}
+
+::selection {
+  color: var(--selection-text-color);
+  background-color: var(--selection-bg-color);
+}
+
+::view-transition-group(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: ease-out;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}

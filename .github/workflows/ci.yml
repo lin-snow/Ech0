@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Toolchain versions that write committed files are pinned: `just ci`
+  # regenerates proto/gen, the OpenAPI document and sqlcgen, so a floating
+  # generator would turn every upstream formatting change into a red build.
+  # Go, Node and pnpm still come from go.mod, .node-version and
+  # web/package.json.
+  JUST_VERSION: "1.59.0"
+  GOLANGCI_LINT_VERSION: "2.13.2"
+  BUF_VERSION: "1.75.0"
+  SQLC_VERSION: "1.31.1"
+  PROTOC_GEN_GO_VERSION: "v1.36.12"
+  PROTOC_GEN_GO_GRPC_VERSION: "v1.6.2"
+  PROTOC_GEN_GRPC_GATEWAY_VERSION: "v2.32.0"
+
+# One job, one gate: `just ci` runs fmt-check, vet, lint, test, gen-check,
+# types-check and sqlc-check, exactly what a maintainer runs locally.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup-go
+      - uses: ./.github/actions/setup-web
+
+      - name: Install toolchain
+        uses: taiki-e/install-action@v2
+        with:
+          tool: just@${{ env.JUST_VERSION }},golangci-lint@${{ env.GOLANGCI_LINT_VERSION }},buf@${{ env.BUF_VERSION }},sqlc@${{ env.SQLC_VERSION }}
+
+      # buf.gen.yaml uses local plugins, so they have to be on PATH.
+      - name: Install protoc plugins
+        run: |
+          go install google.golang.org/protobuf/cmd/protoc-gen-go@$PROTOC_GEN_GO_VERSION
+          go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@$PROTOC_GEN_GO_GRPC_VERSION
+          go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@$PROTOC_GEN_GRPC_GATEWAY_VERSION
+
+      - name: just ci
+        run: just ci

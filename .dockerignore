@@ -1,0 +1,5 @@
+# The image copies a prebuilt binary and the entrypoint, nothing else: the Go
+# and Node toolchains run outside the build.
+*
+!bin
+!build

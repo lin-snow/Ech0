@@ -1,0 +1,31 @@
+:root {
+  --font-family-sans:
+    ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB',
+    'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans', Roboto, 'Helvetica Neue', Arial, system-ui,
+    sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --font-family-display:
+    'Iowan Old Style', 'Palatino Linotype', 'Noto Serif SC', ui-serif, Georgia, serif;
+  --font-family-mono:
+    ui-monospace, 'SFMono-Regular', 'JetBrains Mono', 'SF Mono', 'Cascadia Code', Menlo, Monaco,
+    Consolas, 'Liberation Mono', 'Courier New', monospace;
+
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.625rem;
+  --radius-lg: 0.875rem;
+
+  --shadow-sm: 0 1px 2px rgb(45 40 37 / 8%);
+  --shadow-soft:
+    0 1px 2px rgb(45 40 37 / 3%), 0 2px 6px rgb(45 40 37 / 3%), 0 4px 12px rgb(45 40 37 / 2%);
+  --shadow-md: 0 8px 26px rgb(45 40 37 / 12%);
+}
+
+@supports (color: oklch(0% 0 0)) {
+  :root {
+    --shadow-sm: 0 1px 2px oklch(28.2% 0.01 53.8deg / 8%);
+    --shadow-soft:
+      0 1px 2px oklch(28.2% 0.01 53.8deg / 3%), 0 2px 6px oklch(28.2% 0.01 53.8deg / 3%),
+      0 4px 12px oklch(28.2% 0.01 53.8deg / 2%);
+    --shadow-md: 0 8px 26px oklch(28.2% 0.01 53.8deg / 12%);
+  }
+}

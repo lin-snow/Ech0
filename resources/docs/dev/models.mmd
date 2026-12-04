@@ -1,0 +1,59 @@
+%%{init: {"flowchart": {"wrappingWidth": 300}}}%%
+flowchart TB
+    %% Conceptual model map. Canonical schema and invariants: data-model.md.
+    %% Space is a logical boundary, not a stored row; content belongs to its author.
+    classDef space fill:#f8fafc,stroke:#64748b,stroke-width:2px,stroke-dasharray: 6 4;
+    classDef owner fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f;
+    classDef admin fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a;
+    classDef member fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d;
+    classDef echo fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#4c1d95;
+    classDef file fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+    classDef anonymous fill:#f1f5f9,stroke:#64748b,stroke-width:2px,stroke-dasharray: 5 5,color:#334155;
+    classDef note fill:#fffbeb,stroke:#f59e0b,stroke-width:2px,color:#78350f;
+    classDef outside fill:#f1f5f9,stroke:#94a3b8,stroke-width:2px;
+
+    subgraph SPACE["🏠 Space · 逻辑空间（logical boundary）"]
+        direction TB
+
+        SPACE_NOTE["一个 Ech0 实例恰好 1 个 Space<br/>不是表：无 spaces / memberships 行<br/>也无 space_id"]
+
+        subgraph USERS["👥 User 集合 · 每人恰好一个角色"]
+            direction LR
+            OWNER(["👑 Owner · 恰好 1 个<br/>全部 scope（含 user:transfer）<br/>唯一可转让所有权"])
+            ADMIN(["🛡️ Admin · 0..N<br/>除 user:transfer 外全部 scope<br/>管理用户与设置；不能管理 owner"])
+            MEMBER(["✍️ Member · 0..N<br/>echo/file 读写（含 echo:private）<br/>+ 自身 user:write<br/>不管理用户与设置"])
+            OWNER -.->|"rank 递减（仅用户管理）"| ADMIN
+            ADMIN -.->|"rank 递减"| MEMBER
+        end
+
+        subgraph CONTENT["📦 内容 · 归属作者（User），不归属 Space"]
+            direction LR
+            ECHO(["📣 Echo<br/>author_id → User（不可变）<br/>visibility = public | protected | private"])
+            FILE(["📎 File<br/>uploader_id → User（历史行可空）<br/>visibility = public | protected | private"])
+            ECHO <-->|"echo_files · position"| FILE
+        end
+
+        VIS["🔎 读取阶梯（Echo 与 File 相同）<br/>🌍 public → 任何人，包括未登录<br/>🔐 protected → 任意已登录 User<br/>🔒 private → 仅作者 / 上传者<br/>附件读取跟随 Echo<br/>echo_files 不构成额外授权"]
+    end
+
+    subgraph OUTSIDE["🌐 Space 之外"]
+        direction TB
+        ANON(["👻 未登录用户<br/>anonymous：无 credential、无 user row"])
+    end
+
+    SPACE_NOTE -.-> USERS
+    USERS ==>|"每个 User 都能 author / upload"| CONTENT
+    USERS -.->|"avatar_file_id：本人上传 + public + finalized"| FILE
+    CONTENT -.- VIS
+    ANON -.->|"只能读 public（Echo / File）"| CONTENT
+
+    class SPACE space;
+    class OWNER owner;
+    class ADMIN admin;
+    class MEMBER member;
+    class ECHO echo;
+    class FILE file;
+    class ANON anonymous;
+    class VIS note;
+    class SPACE_NOTE note;
+    class OUTSIDE outside;

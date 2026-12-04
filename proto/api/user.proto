@@ -1,0 +1,119 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/api;apipb";
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// UserService is the account contract. Authentication (login, logout, tokens,
+// OAuth) is a separate domain and stays out of it.
+service UserService {
+  // ListUsers returns one page of accounts. Administrators only.
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+    option (google.api.http) = {get: "/api/v1/users"};
+  }
+
+  // UpdateCurrentUser edits the calling principal's own profile. Password
+  // changes belong to the auth domain.
+  rpc UpdateCurrentUser(UpdateCurrentUserRequest) returns (UpdateCurrentUserResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/users/me"
+      body: "*"
+    };
+  }
+
+  // UpdateUserStatus enables or disables an account. Administrators only.
+  rpc UpdateUserStatus(UpdateUserStatusRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      put: "/api/v1/users/{id}/status"
+      body: "*"
+    };
+  }
+
+  // UpdateUserRole sets role to admin or member. Administrators only.
+  rpc UpdateUserRole(UpdateUserRoleRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      put: "/api/v1/users/{id}/role"
+      body: "*"
+    };
+  }
+
+  // TransferOwnership makes another user the space owner. The current owner
+  // becomes an admin in the same transaction.
+  rpc TransferOwnership(TransferOwnershipRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {post: "/api/v1/users/{id}:transferOwnership"};
+  }
+}
+
+// User is an account as any client may see it. It is profile data only:
+// passwords live in user_passwords, identities in auth_identities, and
+// sessions/tokens in credentials. The avatar URL is derived from the file id.
+message User {
+  string id = 1;
+  string username = 2;
+  string email = 3;
+  // role is "owner", "admin" or "member".
+  string role = 4;
+  // status is "active" or "disabled".
+  string status = 5;
+  reserved 6; // removed: avatar URL; derive it from avatar_file_id
+  string avatar_file_id = 7;
+  string locale = 8;
+  // timezone is an IANA name; empty means the instance default.
+  string timezone = 9;
+  uint64 version = 10;
+  google.protobuf.Timestamp created_at = 11;
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+message ListUsersRequest {
+  // page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+  int32 page_size = 1;
+  // page_token is opaque; empty starts at the first page.
+  string page_token = 2;
+}
+
+message ListUsersResponse {
+  repeated User items = 1;
+  // next_page_token is empty when the collection has ended.
+  string next_page_token = 3;
+}
+
+// UpdateCurrentUserRequest carries the complete editable profile. An empty
+// optional field clears it; expected_version enables optimistic concurrency.
+message UpdateCurrentUserRequest {
+  reserved 2, 4; // removed: password, avatar URL
+
+  string username = 1;
+  string email = 3;
+  string avatar_file_id = 5;
+  string locale = 6;
+  string timezone = 7;
+  optional uint64 expected_version = 8;
+}
+
+message UpdateCurrentUserResponse {
+  User user = 1;
+}
+
+message UpdateUserStatusRequest {
+  string id = 1;
+  // status is "active" or "disabled".
+  string status = 2;
+  optional uint64 expected_version = 3;
+}
+
+message UpdateUserRoleRequest {
+  string id = 1;
+  // role is "admin" or "member"; owner changes only through transfer.
+  string role = 2;
+  optional uint64 expected_version = 3;
+}
+
+message TransferOwnershipRequest {
+  string id = 1;
+  optional uint64 expected_version = 2;
+}

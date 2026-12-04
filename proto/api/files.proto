@@ -1,0 +1,131 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/api;apipb";
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// FileService manages file metadata. Raw bytes stay outside this contract:
+// upload (multipart) and the content gateway (GET/HEAD /files/{id}/content)
+// are served by the HTTP layer, because neither fits a JSON RPC. Every RPC
+// here is JSON-only.
+//
+// A File is either managed (storage_id + storage_key locate the bytes) or
+// linked (url is the address, and no mount is involved).
+service FileService {
+  // CreateFileLink stores a URL as a linked file.
+  rpc CreateFileLink(CreateFileLinkRequest) returns (CreateFileLinkResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/files/links"
+      body: "*"
+    };
+  }
+
+  // GetFile returns one file by id.
+  rpc GetFile(GetFileRequest) returns (GetFileResponse) {
+    option (google.api.http) = {get: "/api/v1/files/{id}"};
+  }
+
+  // ListFiles returns one page of the file browser.
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse) {
+    option (google.api.http) = {get: "/api/v1/files"};
+  }
+
+  // RenameFile changes the display name only; content is immutable.
+  rpc RenameFile(RenameFileRequest) returns (RenameFileResponse) {
+    option (google.api.http) = {
+      patch: "/api/v1/files/{id}"
+      body: "*"
+    };
+  }
+
+  // DeleteFile removes an unreferenced file. Linked rows are deleted
+  // immediately; managed rows are tombstoned and their bytes swept.
+  rpc DeleteFile(DeleteFileRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/files/{id}"};
+  }
+}
+
+// File is the single stored-object resource a business row references by id.
+// Bytes are never part of the contract: storage_id + storage_key locate them.
+message File {
+  reserved 11, 12, 18; // removed: width, height, finalized_at
+
+  // kind is "managed" (bytes in a mount) or "linked" (upstream URL).
+  string kind = 1;
+  // status is derived, never stored: "active" or "deleting".
+  string status = 2;
+  string id = 4;
+  // storage_id and storage_key are empty for a linked file.
+  string storage_id = 5;
+  string storage_key = 6;
+  // url is the address of a linked file and empty for a managed one.
+  string url = 7;
+
+  string name = 8;
+  string content_type = 9;
+  int64 size = 10;
+
+  string uploader_id = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp updated_at = 15;
+
+  string checksum = 16;
+  uint64 version = 17;
+  optional google.protobuf.Timestamp deleting_at = 19;
+  optional google.protobuf.Timestamp purge_at = 20;
+  optional google.protobuf.Timestamp gc_lease_until = 21;
+}
+
+message CreateFileLinkRequest {
+  string url = 1;
+  string name = 2;
+  string content_type = 3;
+}
+
+message CreateFileLinkResponse {
+  File file = 1;
+}
+
+message GetFileRequest {
+  string id = 1;
+}
+
+message GetFileResponse {
+  File file = 1;
+}
+
+message ListFilesRequest {
+  reserved 6; // removed: visibility filter
+  // page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+  int32 page_size = 2;
+  string search = 3;
+  // status is active or deleting.
+  string status = 5;
+  string storage_id = 10;
+  string uploader_id = 11;
+  // page_token is opaque; empty starts at the first page.
+  string page_token = 12;
+}
+
+message ListFilesResponse {
+  repeated File items = 1;
+  // next_page_token is empty when the collection has ended.
+  string next_page_token = 3;
+}
+
+message RenameFileRequest {
+  string id = 1;
+  string name = 2;
+}
+
+message RenameFileResponse {
+  File file = 1;
+}
+
+message DeleteFileRequest {
+  string id = 1;
+}

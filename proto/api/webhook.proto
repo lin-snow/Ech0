@@ -1,0 +1,122 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/api;apipb";
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// WebhookService manages outbound HTTP endpoints. Delivery is asynchronous and
+// best-effort; this contract only stores configuration and probes an endpoint.
+service WebhookService {
+  // ListWebhooks returns every endpoint, newest first. The collection is
+  // bounded and is not paginated.
+  rpc ListWebhooks(ListWebhooksRequest) returns (ListWebhooksResponse) {
+    option (google.api.http) = {get: "/api/v1/webhooks"};
+  }
+
+  // CreateWebhook stores an endpoint and returns its secret exactly once.
+  rpc CreateWebhook(CreateWebhookRequest) returns (CreateWebhookResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/webhooks"
+      body: "*"
+    };
+  }
+
+  // UpdateWebhook replaces name, url, events, and enabled. It never changes
+  // the secret. An omitted enabled field means false.
+  rpc UpdateWebhook(UpdateWebhookRequest) returns (UpdateWebhookResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/webhooks/{id}"
+      body: "*"
+    };
+  }
+
+  // DeleteWebhook removes the endpoint. Queued deliveries stop at their next
+  // registry check.
+  rpc DeleteWebhook(DeleteWebhookRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/webhooks/{id}"};
+  }
+
+  // TestWebhook performs exactly one probe without retry. It ignores
+  // enabled and the event filter, does not retry, and does not update status.
+  rpc TestWebhook(TestWebhookRequest) returns (TestWebhookResponse) {
+    option (google.api.http) = {post: "/api/v1/webhooks/{id}:test"};
+  }
+
+  // RotateWebhookSecret replaces the secret and returns it exactly once.
+  rpc RotateWebhookSecret(RotateWebhookSecretRequest) returns (RotateWebhookSecretResponse) {
+    option (google.api.http) = {post: "/api/v1/webhooks/{id}:rotate-secret"};
+  }
+}
+
+// Webhook is one stored endpoint. The secret is never part of a read.
+message Webhook {
+  string id = 1;
+  string name = 2;
+  string url = 3;
+  repeated string events = 4;
+  bool enabled = 5;
+  string last_status = 6;
+  string last_error = 7;
+  google.protobuf.Timestamp last_attempt_at = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  uint64 version = 11;
+}
+
+message CreateWebhookRequest {
+  string name = 1;
+  string url = 2;
+  repeated string events = 3;
+  optional bool enabled = 4; // omitted = true
+}
+
+message CreateWebhookResponse {
+  Webhook webhook = 1;
+  string secret = 2; // plaintext, returned once
+}
+
+message UpdateWebhookRequest {
+  string id = 1;
+  string name = 2;
+  string url = 3;
+  repeated string events = 4;
+  bool enabled = 5;
+  optional uint64 expected_version = 6;
+}
+
+message UpdateWebhookResponse {
+  Webhook webhook = 1;
+}
+
+message DeleteWebhookRequest {
+  string id = 1;
+}
+
+message TestWebhookRequest {
+  string id = 1;
+}
+
+message TestWebhookResponse {
+  bool ok = 1;
+  int32 status_code = 2;
+  int64 latency_ms = 3;
+  string error = 4;
+}
+
+message RotateWebhookSecretRequest {
+  string id = 1;
+}
+
+message RotateWebhookSecretResponse {
+  string secret = 1;
+}
+
+message ListWebhooksRequest {}
+
+message ListWebhooksResponse {
+  repeated Webhook items = 1;
+}

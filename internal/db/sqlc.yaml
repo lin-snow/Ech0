@@ -1,0 +1,11 @@
+version: "2"
+sql:
+  - engine: "sqlite"
+    schema: "migrations/sqlite/latest/LATEST.sql"
+    queries: "queries"
+    gen:
+      go:
+        package: "sqlcgen"
+        out: "sqlcgen"
+        emit_pointers_for_null_types: true
+        emit_empty_slices: true

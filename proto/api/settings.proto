@@ -1,0 +1,97 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/api;apipb";
+
+import "google/api/annotations.proto";
+import "google/protobuf/struct.proto";
+
+// SettingsService is the instance settings contract. Each group has a typed
+// schema in the service layer; the generic group endpoints carry that schema
+// as Struct so adding a field does not require a transport change.
+service SettingsService {
+  // GetPublicSettings returns the anonymous site configuration. It never
+  // contains a secret or an admin-only field.
+  rpc GetPublicSettings(GetPublicSettingsRequest) returns (PublicSettings) {
+    option (google.api.http) = {get: "/api/v1/settings:public"};
+  }
+
+  // GetSettings returns one group with its revision and apply status. The
+  // group path accepts the short name ("storage") or the stable key
+  // ("setting.storage").
+  rpc GetSettings(GetSettingsRequest) returns (SettingGroup) {
+    option (google.api.http) = {get: "/api/v1/settings/{group}"};
+  }
+
+  // UpdateSettings merges values into one group. Omitted fields keep their
+  // value; an omitted secret keeps its stored value. Use clear_secret (single
+  // secret) or clear_secrets (multiple) as query parameters to erase a secret.
+  rpc UpdateSettings(UpdateSettingsRequest) returns (SettingGroup) {
+    option (google.api.http) = {
+      patch: "/api/v1/settings/{group}"
+      body: "values"
+      additional_bindings {
+        put: "/api/v1/settings/{group}"
+        body: "values"
+      }
+    };
+  }
+
+  // ReconcileSettings retries the current desired revision without changing
+  // it. It is idempotent and returns the resulting view.
+  rpc ReconcileSettings(ReconcileSettingsRequest) returns (SettingGroup) {
+    option (google.api.http) = {post: "/api/v1/settings/{group}/reconcile"};
+  }
+}
+
+message GetPublicSettingsRequest {}
+
+// PublicSettings is the stable anonymous subset of the system group.
+message PublicSettings {
+  string site_title = 1;
+  string server_name = 2;
+  string server_url = 3;
+  string logo_file_id = 4;
+  bool allow_register = 5;
+  string locale = 6;
+  string icp = 7;
+  string footer = 8;
+  string meting_api = 9;
+  string custom_css = 10;
+  string custom_js = 11;
+  string privacy_policy = 12;
+  bool show_privacy_footer = 13;
+  bool enable_agent_discovery = 14;
+}
+
+message GetSettingsRequest {
+  string group = 1;
+}
+
+// SettingGroup is the admin projection of one group. Secret fields are always
+// redacted; secret_set reports which fields currently have a stored value.
+message SettingGroup {
+  string key = 1;
+  google.protobuf.Struct value = 2;
+  int64 revision = 3;
+  int64 applied_revision = 4;
+  string apply_error = 5;
+  string status = 6;
+  bool has_secret = 7;
+  map<string, bool> secret_set = 8;
+  optional int64 applied_at = 9;
+  int64 updated_at = 10;
+  string updated_by = 11;
+}
+
+message UpdateSettingsRequest {
+  string group = 1;
+  google.protobuf.Struct values = 2;
+  repeated string clear_secrets = 3;
+  bool clear_secret = 4;
+}
+
+message ReconcileSettingsRequest {
+  string group = 1;
+}

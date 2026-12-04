@@ -1,0 +1,13 @@
+node_modules/
+
+# Built SPA assets embedded into the binary; run `just web` before building Go.
+/internal/server/web/dist/*
+!/internal/server/web/dist/.keep
+
+# Compiled binaries and local build output (`just build` writes bin/).
+/bin/
+/build/data/
+/ech0
+
+# Local runtime state: database, uploads, generated keys.
+/data/

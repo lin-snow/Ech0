@@ -1,0 +1,16 @@
+name: ech0
+
+services:
+  ech0:
+    image: sn0wl1n/ech0:latest
+    build:
+      context: ..
+      dockerfile: build/Dockerfile
+    container_name: ech0
+    restart: unless-stopped
+    ports:
+      - "6277:6277"
+    volumes:
+      # The entrypoint hands a root-owned directory to uid 10001, so no manual
+      # chown is needed.
+      - ./data:/app/data

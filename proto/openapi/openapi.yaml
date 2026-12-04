@@ -1,0 +1,2310 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: Ech0 API
+    version: "1.0"
+paths:
+    /api/v1/auth/credentials:
+        get:
+            tags:
+                - AuthService
+            operationId: AuthService_ListCredentials
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListCredentialsResponse'
+    /api/v1/auth/credentials/{id}:
+        delete:
+            tags:
+                - AuthService
+            operationId: AuthService_RevokeCredential
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/auth/device:approve:
+        post:
+            tags:
+                - DeviceService
+            operationId: DeviceService_ApproveDevice
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ApproveDeviceRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/auth/device:poll:
+        post:
+            tags:
+                - DeviceService
+            operationId: DeviceService_PollDeviceToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PollDeviceTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PollDeviceTokenResponse'
+    /api/v1/auth/device:start:
+        post:
+            tags:
+                - DeviceService
+            operationId: DeviceService_StartDeviceAuthorization
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/StartDeviceAuthorizationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/StartDeviceAuthorizationResponse'
+    /api/v1/auth/login:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_Login
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/LoginRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/LoginResponse'
+    /api/v1/auth/logout:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_Logout
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/auth/methods:
+        get:
+            tags:
+                - AuthService
+            operationId: AuthService_ListAuthMethods
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListAuthMethodsResponse'
+    /api/v1/auth/passkey/login:begin:
+        post:
+            tags:
+                - PasskeyService
+            operationId: PasskeyService_BeginPasskeyLogin
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/BeginPasskeyLoginRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BeginPasskeyLoginResponse'
+    /api/v1/auth/passkey/login:finish:
+        post:
+            tags:
+                - PasskeyService
+            operationId: PasskeyService_FinishPasskeyLogin
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/FinishPasskeyLoginRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/FinishPasskeyLoginResponse'
+    /api/v1/auth/passkey/register:begin:
+        post:
+            tags:
+                - PasskeyService
+            operationId: PasskeyService_BeginPasskeyRegistration
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/BeginPasskeyRegistrationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BeginPasskeyRegistrationResponse'
+    /api/v1/auth/passkey/register:finish:
+        post:
+            tags:
+                - PasskeyService
+            operationId: PasskeyService_FinishPasskeyRegistration
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/FinishPasskeyRegistrationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/auth/password:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_ChangePassword
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ChangePasswordRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ChangePasswordResponse'
+    /api/v1/auth/register:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_Register
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RegisterRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RegisterResponse'
+    /api/v1/auth/session:
+        get:
+            tags:
+                - AuthService
+            operationId: AuthService_GetSession
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetSessionResponse'
+    /api/v1/auth/tokens:
+        post:
+            tags:
+                - AuthService
+            operationId: AuthService_CreateToken
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateTokenRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateTokenResponse'
+    /api/v1/comments:
+        get:
+            tags:
+                - CommentService
+            description: ListComments returns the global approved feed, newest first.
+            operationId: CommentService_ListComments
+            parameters:
+                - name: pageSize
+                  in: query
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListCommentsResponse'
+        post:
+            tags:
+                - CommentService
+            description: |-
+                CreateComment accepts a guest or member comment. Guest comments wait for
+                 moderation unless the site disables approval.
+            operationId: CommentService_CreateComment
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CommentInput'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateCommentResponse'
+    /api/v1/comments/admin:query:
+        post:
+            tags:
+                - CommentService
+            description: ListAdminComments filters every moderation state. Requires comment:moderate.
+            operationId: CommentService_ListAdminComments
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ListAdminCommentsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListAdminCommentsResponse'
+    /api/v1/comments/form:
+        get:
+            tags:
+                - CommentService
+            description: |-
+                GetCommentForm returns the submission policy and a signed form token. The
+                 token binds the Echo and the client address for a short window.
+            operationId: CommentService_GetCommentForm
+            parameters:
+                - name: echoId
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CommentForm'
+    /api/v1/comments/{id}:
+        delete:
+            tags:
+                - CommentService
+            description: |-
+                DeleteComment soft-deletes a comment. A member may delete their own; a
+                 moderator may delete any. Replies keep their parent as a tombstone.
+            operationId: CommentService_DeleteComment
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/comments/{id}/hot:
+        put:
+            tags:
+                - CommentService
+            description: UpdateCommentHot pins or unpins one approved comment.
+            operationId: CommentService_UpdateCommentHot
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateCommentHotRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdateCommentHotResponse'
+    /api/v1/comments/{id}/status:
+        put:
+            tags:
+                - CommentService
+            description: UpdateCommentStatus approves or rejects one comment.
+            operationId: CommentService_UpdateCommentStatus
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateCommentStatusRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdateCommentStatusResponse'
+    /api/v1/comments:batch:
+        post:
+            tags:
+                - CommentService
+            description: BatchUpdateComments approves, rejects, or deletes up to 100 comments.
+            operationId: CommentService_BatchUpdateComments
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/BatchUpdateCommentsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/echo:
+        post:
+            tags:
+                - EchoService
+            description: CreateEcho stores a new Echo and returns it with its server-assigned id.
+            operationId: EchoService_CreateEcho
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/EchoInput'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateEchoResponse'
+    /api/v1/echo/{echoId}/attachments/{fileId}:
+        put:
+            tags:
+                - EchoService
+            description: |-
+                PutEchoAttachment adds a file or moves it to a new position. It is
+                 idempotent and bumps the Echo version.
+            operationId: EchoService_PutEchoAttachment
+            parameters:
+                - name: echoId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: fileId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PutEchoAttachmentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PutEchoAttachmentResponse'
+        delete:
+            tags:
+                - EchoService
+            description: DeleteEchoAttachment detaches a file. An absent link is a no-op.
+            operationId: EchoService_DeleteEchoAttachment
+            parameters:
+                - name: echoId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: fileId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: expectedVersion
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/DeleteEchoAttachmentResponse'
+    /api/v1/echo/{echoId}/comments:
+        get:
+            tags:
+                - CommentService
+            description: |-
+                ListEchoComments returns the public thread under one Echo. Threads are not
+                 paginated: a personal timeline has a small, bounded discussion per Echo.
+            operationId: CommentService_ListEchoComments
+            parameters:
+                - name: echoId
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListEchoCommentsResponse'
+    /api/v1/echo/{id}:
+        get:
+            tags:
+                - EchoService
+            description: GetEcho returns one Echo by id.
+            operationId: EchoService_GetEcho
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetEchoResponse'
+        put:
+            tags:
+                - EchoService
+            description: |-
+                UpdateEcho replaces the editable state of an existing Echo. Send the
+                 complete desired state: an empty repeated field clears attachments/tags.
+                 expected_version enables optimistic concurrency.
+            operationId: EchoService_UpdateEcho
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: expectedVersion
+                  in: query
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/EchoInput'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdateEchoResponse'
+        delete:
+            tags:
+                - EchoService
+            description: DeleteEcho removes an Echo and its attachment links. File rows survive.
+            operationId: EchoService_DeleteEcho
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/echo/{id}/reactions/{type}:
+        put:
+            tags:
+                - EchoService
+            description: 'AddReaction is idempotent: reacting twice with the same type is a no-op.'
+            operationId: EchoService_AddReaction
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: type
+                  in: path
+                  description: 'type is a catalog key: like, heart, haha, wow, sad, cry, party.'
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AddReactionResponse'
+        delete:
+            tags:
+                - EchoService
+            description: 'RemoveReaction is idempotent: removing an absent reaction is a no-op.'
+            operationId: EchoService_RemoveReaction
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: type
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RemoveReactionResponse'
+    /api/v1/echo:query:
+        post:
+            tags:
+                - EchoService
+            description: |-
+                ListEchos filters and paginates the timeline. Pass an empty page_token for
+                 the first page; an empty next_page_token means the collection ended.
+            operationId: EchoService_ListEchos
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ListEchosRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListEchosResponse'
+    /api/v1/echo:random:
+        get:
+            tags:
+                - EchoService
+            description: GetRandomEcho returns one random Echo; an empty timeline yields NOT_FOUND.
+            operationId: EchoService_GetRandomEcho
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetRandomEchoResponse'
+    /api/v1/files:
+        get:
+            tags:
+                - FileService
+            description: ListFiles returns one page of the file browser.
+            operationId: FileService_ListFiles
+            parameters:
+                - name: pageSize
+                  in: query
+                  description: page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: search
+                  in: query
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  description: status is active or deleting.
+                  schema:
+                    type: string
+                - name: storageId
+                  in: query
+                  schema:
+                    type: string
+                - name: uploaderId
+                  in: query
+                  schema:
+                    type: string
+                - name: pageToken
+                  in: query
+                  description: page_token is opaque; empty starts at the first page.
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListFilesResponse'
+    /api/v1/files/links:
+        post:
+            tags:
+                - FileService
+            description: CreateFileLink stores a URL as a linked file.
+            operationId: FileService_CreateFileLink
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateFileLinkRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateFileLinkResponse'
+    /api/v1/files/{id}:
+        get:
+            tags:
+                - FileService
+            description: GetFile returns one file by id.
+            operationId: FileService_GetFile
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GetFileResponse'
+        delete:
+            tags:
+                - FileService
+            description: |-
+                DeleteFile removes an unreferenced file. Linked rows are deleted
+                 immediately; managed rows are tombstoned and their bytes swept.
+            operationId: FileService_DeleteFile
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+        patch:
+            tags:
+                - FileService
+            description: RenameFile changes the display name only; content is immutable.
+            operationId: FileService_RenameFile
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RenameFileRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RenameFileResponse'
+    /api/v1/reactions:
+        get:
+            tags:
+                - EchoService
+            description: ListReactionCatalog returns the selectable reaction types, in display order.
+            operationId: EchoService_ListReactionCatalog
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListReactionCatalogResponse'
+    /api/v1/settings/{group}:
+        get:
+            tags:
+                - SettingsService
+            description: |-
+                GetSettings returns one group with its revision and apply status. The
+                 group path accepts the short name ("storage") or the stable key
+                 ("setting.storage").
+            operationId: SettingsService_GetSettings
+            parameters:
+                - name: group
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SettingGroup'
+        put:
+            tags:
+                - SettingsService
+            description: |-
+                UpdateSettings merges values into one group. Omitted fields keep their
+                 value; an omitted secret keeps its stored value. Use clear_secret (single
+                 secret) or clear_secrets (multiple) as query parameters to erase a secret.
+            operationId: SettingsService_UpdateSettings
+            parameters:
+                - name: group
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: clearSecrets
+                  in: query
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: clearSecret
+                  in: query
+                  schema:
+                    type: boolean
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SettingGroup'
+        patch:
+            tags:
+                - SettingsService
+            description: |-
+                UpdateSettings merges values into one group. Omitted fields keep their
+                 value; an omitted secret keeps its stored value. Use clear_secret (single
+                 secret) or clear_secrets (multiple) as query parameters to erase a secret.
+            operationId: SettingsService_UpdateSettings
+            parameters:
+                - name: group
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: clearSecrets
+                  in: query
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: clearSecret
+                  in: query
+                  schema:
+                    type: boolean
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            type: object
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SettingGroup'
+    /api/v1/settings/{group}/reconcile:
+        post:
+            tags:
+                - SettingsService
+            description: |-
+                ReconcileSettings retries the current desired revision without changing
+                 it. It is idempotent and returns the resulting view.
+            operationId: SettingsService_ReconcileSettings
+            parameters:
+                - name: group
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SettingGroup'
+    /api/v1/settings:public:
+        get:
+            tags:
+                - SettingsService
+            description: |-
+                GetPublicSettings returns the anonymous site configuration. It never
+                 contains a secret or an admin-only field.
+            operationId: SettingsService_GetPublicSettings
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PublicSettings'
+    /api/v1/tags:
+        get:
+            tags:
+                - EchoService
+            description: ListTags returns every tag; usage_count is computed on read.
+            operationId: EchoService_ListTags
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListTagsResponse'
+        post:
+            tags:
+                - EchoService
+            description: CreateTag creates a tag, or returns the existing tag with the same name.
+            operationId: EchoService_CreateTag
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateTagRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateTagResponse'
+    /api/v1/tags/{id}:
+        delete:
+            tags:
+                - EchoService
+            description: DeleteTag removes a tag and detaches it from every Echo.
+            operationId: EchoService_DeleteTag
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/users:
+        get:
+            tags:
+                - UserService
+            description: ListUsers returns one page of accounts. Administrators only.
+            operationId: UserService_ListUsers
+            parameters:
+                - name: pageSize
+                  in: query
+                  description: page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  description: page_token is opaque; empty starts at the first page.
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListUsersResponse'
+    /api/v1/users/me:
+        put:
+            tags:
+                - UserService
+            description: |-
+                UpdateCurrentUser edits the calling principal's own profile. Password
+                 changes belong to the auth domain.
+            operationId: UserService_UpdateCurrentUser
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateCurrentUserRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdateCurrentUserResponse'
+    /api/v1/users/{id}/role:
+        put:
+            tags:
+                - UserService
+            description: UpdateUserRole sets role to admin or member. Administrators only.
+            operationId: UserService_UpdateUserRole
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateUserRoleRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/users/{id}/status:
+        put:
+            tags:
+                - UserService
+            description: UpdateUserStatus enables or disables an account. Administrators only.
+            operationId: UserService_UpdateUserStatus
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateUserStatusRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/users/{id}:transferOwnership:
+        post:
+            tags:
+                - UserService
+            description: |-
+                TransferOwnership makes another user the space owner. The current owner
+                 becomes an admin in the same transaction.
+            operationId: UserService_TransferOwnership
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+                - name: expectedVersion
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/webhooks:
+        get:
+            tags:
+                - WebhookService
+            description: |-
+                ListWebhooks returns every endpoint, newest first. The collection is
+                 bounded and is not paginated.
+            operationId: WebhookService_ListWebhooks
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListWebhooksResponse'
+        post:
+            tags:
+                - WebhookService
+            description: CreateWebhook stores an endpoint and returns its secret exactly once.
+            operationId: WebhookService_CreateWebhook
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateWebhookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateWebhookResponse'
+    /api/v1/webhooks/{id}:
+        put:
+            tags:
+                - WebhookService
+            description: |-
+                UpdateWebhook replaces name, url, events, and enabled. It never changes
+                 the secret. An omitted enabled field means false.
+            operationId: WebhookService_UpdateWebhook
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UpdateWebhookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UpdateWebhookResponse'
+        delete:
+            tags:
+                - WebhookService
+            description: |-
+                DeleteWebhook removes the endpoint. Queued deliveries stop at their next
+                 registry check.
+            operationId: WebhookService_DeleteWebhook
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/webhooks/{id}:rotate-secret:
+        post:
+            tags:
+                - WebhookService
+            description: RotateWebhookSecret replaces the secret and returns it exactly once.
+            operationId: WebhookService_RotateWebhookSecret
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RotateWebhookSecretResponse'
+    /api/v1/webhooks/{id}:test:
+        post:
+            tags:
+                - WebhookService
+            description: |-
+                TestWebhook performs exactly one probe without retry. It ignores
+                 enabled and the event filter, does not retry, and does not update status.
+            operationId: WebhookService_TestWebhook
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TestWebhookResponse'
+components:
+    schemas:
+        AddReactionResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ReactionCount'
+        AdminComment:
+            type: object
+            properties:
+                comment:
+                    $ref: '#/components/schemas/Comment'
+                status:
+                    type: string
+                authorId:
+                    type: string
+                authorEmail:
+                    type: string
+                ipHash:
+                    type: string
+                userAgent:
+                    type: string
+            description: AdminComment adds the fields only a moderator may see.
+        ApproveDeviceRequest:
+            type: object
+            properties:
+                userCode:
+                    type: string
+        AuthMethods:
+            type: object
+            properties:
+                password:
+                    type: boolean
+                passkey:
+                    type: boolean
+                providers:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/OAuthProvider'
+                allowRegister:
+                    type: boolean
+        BatchUpdateCommentsRequest:
+            type: object
+            properties:
+                action:
+                    type: string
+                    description: approve, reject, or delete.
+                ids:
+                    type: array
+                    items:
+                        type: string
+        BeginPasskeyLoginRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: 'username is optional: an empty value uses a discoverable credential.'
+        BeginPasskeyLoginResponse:
+            type: object
+            properties:
+                ceremonyId:
+                    type: string
+                options:
+                    type: object
+        BeginPasskeyRegistrationRequest:
+            type: object
+            properties: {}
+        BeginPasskeyRegistrationResponse:
+            type: object
+            properties:
+                ceremonyId:
+                    type: string
+                options:
+                    type: object
+        ChangePasswordRequest:
+            type: object
+            properties:
+                currentPassword:
+                    type: string
+                newPassword:
+                    type: string
+        ChangePasswordResponse:
+            type: object
+            properties:
+                session:
+                    $ref: '#/components/schemas/Session'
+        Comment:
+            type: object
+            properties:
+                id:
+                    type: string
+                echoId:
+                    type: string
+                parentId:
+                    type: string
+                authorName:
+                    type: string
+                authorWebsite:
+                    type: string
+                content:
+                    type: string
+                source:
+                    type: string
+                hot:
+                    type: boolean
+                deleted:
+                    type: boolean
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+                version:
+                    type: string
+            description: |-
+                Comment is the public projection: no email, address hash, user agent, or
+                 moderation status.
+        CommentForm:
+            type: object
+            properties:
+                echoId:
+                    type: string
+                enabled:
+                    type: boolean
+                requireApproval:
+                    type: boolean
+                captchaEnabled:
+                    type: boolean
+                formToken:
+                    type: string
+                minSubmitMs:
+                    type: string
+                maxAgeSeconds:
+                    type: string
+        CommentInput:
+            type: object
+            properties:
+                echoId:
+                    type: string
+                parentId:
+                    type: string
+                authorName:
+                    type: string
+                authorEmail:
+                    type: string
+                authorWebsite:
+                    type: string
+                content:
+                    type: string
+                formToken:
+                    type: string
+                honeypot:
+                    type: string
+                captchaToken:
+                    type: string
+        CreateCommentResponse:
+            type: object
+            properties:
+                comment:
+                    $ref: '#/components/schemas/Comment'
+        CreateEchoResponse:
+            type: object
+            properties:
+                echo:
+                    $ref: '#/components/schemas/Echo'
+        CreateFileLinkRequest:
+            type: object
+            properties:
+                url:
+                    type: string
+                name:
+                    type: string
+                contentType:
+                    type: string
+        CreateFileLinkResponse:
+            type: object
+            properties:
+                file:
+                    $ref: '#/components/schemas/File'
+        CreateTagRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+        CreateTagResponse:
+            type: object
+            properties:
+                tag:
+                    $ref: '#/components/schemas/Tag'
+        CreateTokenRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                scopes:
+                    type: array
+                    items:
+                        type: string
+                audience:
+                    type: string
+                expiresInDays:
+                    type: integer
+                    description: expires_in_days is 30 when unset; 365 is the maximum.
+                    format: int32
+        CreateTokenResponse:
+            type: object
+            properties:
+                token:
+                    type: string
+                    description: token is shown once and never stored in plaintext.
+                credential:
+                    $ref: '#/components/schemas/Credential'
+        CreateWebhookRequest:
+            type: object
+            properties:
+                name:
+                    type: string
+                url:
+                    type: string
+                events:
+                    type: array
+                    items:
+                        type: string
+                enabled:
+                    type: boolean
+        CreateWebhookResponse:
+            type: object
+            properties:
+                webhook:
+                    $ref: '#/components/schemas/Webhook'
+                secret:
+                    type: string
+        Credential:
+            type: object
+            properties:
+                id:
+                    type: string
+                kind:
+                    type: string
+                name:
+                    type: string
+                scopes:
+                    type: array
+                    items:
+                        type: string
+                audience:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                expiresAt:
+                    type: string
+                    format: date-time
+                current:
+                    type: boolean
+        DeleteEchoAttachmentResponse:
+            type: object
+            properties:
+                echo:
+                    $ref: '#/components/schemas/Echo'
+        Echo:
+            type: object
+            properties:
+                id:
+                    type: string
+                content:
+                    type: string
+                username:
+                    type: string
+                    description: username is resolved from author_id at read time, not a snapshot.
+                echoFiles:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/EchoFile'
+                    description: echo_files are attachments in render order.
+                layout:
+                    type: string
+                    description: layout is one of waterfall, grid, horizontal, carousel, stack, none.
+                visibility:
+                    type: string
+                    description: visibility is public, protected or private.
+                authorId:
+                    type: string
+                    description: author_id is immutable after creation.
+                extension:
+                    allOf:
+                        - $ref: '#/components/schemas/EchoExtension'
+                    description: extension is the optional rich card payload.
+                tags:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Tag'
+                createdAt:
+                    type: string
+                    description: created_at is the publish time.
+                    format: date-time
+                reactions:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ReactionCount'
+                    description: reactions are per-type aggregates computed on read, never stored on the Echo.
+                version:
+                    type: string
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: |-
+                Echo is the stored post returned by every Echo RPC. The author is a
+                 reference; username is resolved at read time and is never stored on the row.
+        EchoExtension:
+            type: object
+            properties:
+                type:
+                    type: string
+                schemaVersion:
+                    type: integer
+                    format: int32
+                payload:
+                    type: object
+            description: |-
+                EchoExtension is a typed rich card attached to an Echo. The server treats
+                 payload as opaque JSON; the web client decides how to render each type.
+                 It has no independent identity or version; the Echo row owns both.
+        EchoExtensionInput:
+            type: object
+            properties:
+                type:
+                    type: string
+                schemaVersion:
+                    type: integer
+                    format: int32
+                payload:
+                    type: object
+        EchoFile:
+            type: object
+            properties:
+                fileId:
+                    type: string
+                position:
+                    type: integer
+                    format: int32
+                file:
+                    $ref: '#/components/schemas/File'
+            description: |-
+                EchoFile is one attachment link plus the file it points at. Position is the
+                 render order and is unique per Echo.
+        EchoFileInput:
+            type: object
+            properties:
+                fileId:
+                    type: string
+                position:
+                    type: integer
+                    format: int32
+        EchoInput:
+            type: object
+            properties:
+                content:
+                    type: string
+                echoFiles:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/EchoFileInput'
+                layout:
+                    type: string
+                visibility:
+                    type: string
+                    description: visibility is public (default), protected or private.
+                extension:
+                    $ref: '#/components/schemas/EchoExtensionInput'
+                tagIds:
+                    type: array
+                    items:
+                        type: string
+                createdAt:
+                    type: string
+                    description: created_at overrides the publish time; omitted means now.
+                    format: date-time
+            description: |-
+                EchoInput is the writable state of an Echo, shared by create and update.
+                 tag_ids reference existing Tag rows; create tags through TagService first.
+        File:
+            type: object
+            properties:
+                kind:
+                    type: string
+                    description: kind is "managed" (bytes in a mount) or "linked" (upstream URL).
+                status:
+                    type: string
+                    description: 'status is derived, never stored: "active" or "deleting".'
+                id:
+                    type: string
+                storageId:
+                    type: string
+                    description: storage_id and storage_key are empty for a linked file.
+                storageKey:
+                    type: string
+                url:
+                    type: string
+                    description: url is the address of a linked file and empty for a managed one.
+                name:
+                    type: string
+                contentType:
+                    type: string
+                size:
+                    type: string
+                uploaderId:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+                checksum:
+                    type: string
+                version:
+                    type: string
+                deletingAt:
+                    type: string
+                    format: date-time
+                purgeAt:
+                    type: string
+                    format: date-time
+                gcLeaseUntil:
+                    type: string
+                    format: date-time
+            description: |-
+                File is the single stored-object resource a business row references by id.
+                 Bytes are never part of the contract: storage_id + storage_key locate them.
+        FinishPasskeyLoginRequest:
+            type: object
+            properties:
+                ceremonyId:
+                    type: string
+                credential:
+                    type: object
+        FinishPasskeyLoginResponse:
+            type: object
+            properties:
+                session:
+                    $ref: '#/components/schemas/Session'
+        FinishPasskeyRegistrationRequest:
+            type: object
+            properties:
+                ceremonyId:
+                    type: string
+                credential:
+                    type: object
+        GetEchoResponse:
+            type: object
+            properties:
+                echo:
+                    $ref: '#/components/schemas/Echo'
+        GetFileResponse:
+            type: object
+            properties:
+                file:
+                    $ref: '#/components/schemas/File'
+        GetRandomEchoResponse:
+            type: object
+            properties:
+                echo:
+                    $ref: '#/components/schemas/Echo'
+        GetSessionResponse:
+            type: object
+            properties:
+                session:
+                    $ref: '#/components/schemas/Session'
+        ListAdminCommentsRequest:
+            type: object
+            properties:
+                pageSize:
+                    type: integer
+                    format: int32
+                pageToken:
+                    type: string
+                status:
+                    type: string
+                echoId:
+                    type: string
+                search:
+                    type: string
+                hot:
+                    type: boolean
+        ListAdminCommentsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/AdminComment'
+                nextPageToken:
+                    type: string
+        ListAuthMethodsResponse:
+            type: object
+            properties:
+                methods:
+                    $ref: '#/components/schemas/AuthMethods'
+        ListCommentsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Comment'
+                nextPageToken:
+                    type: string
+        ListCredentialsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Credential'
+                currentId:
+                    type: string
+        ListEchoCommentsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Comment'
+        ListEchosRequest:
+            type: object
+            properties:
+                pageSize:
+                    type: integer
+                    description: page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+                    format: int32
+                search:
+                    type: string
+                    description: search is a substring match on Echo content.
+                tagIds:
+                    type: array
+                    items:
+                        type: string
+                    description: tag_ids match Echoes carrying any listed tag.
+                sortBy:
+                    type: string
+                    description: sort_by must be created_at when set; it is the only cursor key.
+                sortOrder:
+                    type: string
+                    description: sort_order is asc or desc (default).
+                dateFrom:
+                    type: string
+                    description: date_from keeps Echoes created at or after this instant.
+                    format: date-time
+                dateTo:
+                    type: string
+                    description: date_to keeps Echoes created at or before this instant.
+                    format: date-time
+                visibility:
+                    type: string
+                    description: |-
+                        visibility filters visibility: empty keeps everything the caller may see,
+                         otherwise public, protected or private.
+                mine:
+                    type: boolean
+                    description: mine keeps only Echoes authored by the authenticated caller.
+                pageToken:
+                    type: string
+                    description: |-
+                        page_token is opaque; empty starts at the first page. Pass next_page_token
+                         back unchanged.
+        ListEchosResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Echo'
+                nextPageToken:
+                    type: string
+                    description: next_page_token is empty when the collection has ended.
+        ListFilesResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/File'
+                nextPageToken:
+                    type: string
+                    description: next_page_token is empty when the collection has ended.
+        ListReactionCatalogResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ReactionEmoji'
+        ListTagsResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Tag'
+        ListUsersResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/User'
+                nextPageToken:
+                    type: string
+                    description: next_page_token is empty when the collection has ended.
+        ListWebhooksResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Webhook'
+        LoginRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+        LoginResponse:
+            type: object
+            properties:
+                session:
+                    $ref: '#/components/schemas/Session'
+        OAuthProvider:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+        PollDeviceTokenRequest:
+            type: object
+            properties:
+                deviceCode:
+                    type: string
+        PollDeviceTokenResponse:
+            type: object
+            properties:
+                status:
+                    type: string
+                    description: status is "authorization_pending", "slow_down", "approved" or "expired".
+                token:
+                    type: string
+                credential:
+                    $ref: '#/components/schemas/Credential'
+                retryAfter:
+                    type: integer
+                    format: int32
+        PublicSettings:
+            type: object
+            properties:
+                siteTitle:
+                    type: string
+                serverName:
+                    type: string
+                serverUrl:
+                    type: string
+                logoFileId:
+                    type: string
+                allowRegister:
+                    type: boolean
+                locale:
+                    type: string
+                icp:
+                    type: string
+                footer:
+                    type: string
+                metingApi:
+                    type: string
+                customCss:
+                    type: string
+                customJs:
+                    type: string
+                privacyPolicy:
+                    type: string
+                showPrivacyFooter:
+                    type: boolean
+                enableAgentDiscovery:
+                    type: boolean
+            description: PublicSettings is the stable anonymous subset of the system group.
+        PutEchoAttachmentRequest:
+            type: object
+            properties:
+                echoId:
+                    type: string
+                fileId:
+                    type: string
+                position:
+                    type: integer
+                    description: position is the render order; values past the end append.
+                    format: int32
+                expectedVersion:
+                    type: string
+        PutEchoAttachmentResponse:
+            type: object
+            properties:
+                echo:
+                    $ref: '#/components/schemas/Echo'
+        ReactionCount:
+            type: object
+            properties:
+                type:
+                    type: string
+                emoji:
+                    type: string
+                count:
+                    type: integer
+                    format: int32
+                reacted:
+                    type: boolean
+                    description: reacted reports whether the calling principal reacted with type.
+            description: ReactionCount is the aggregate for one type on one Echo.
+        ReactionEmoji:
+            type: object
+            properties:
+                type:
+                    type: string
+                emoji:
+                    type: string
+            description: ReactionEmoji is one selectable reaction. Clients store and send type.
+        RegisterRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                password:
+                    type: string
+                    description: password is write-only and never appears on User.
+                email:
+                    type: string
+                locale:
+                    type: string
+                timezone:
+                    type: string
+        RegisterResponse:
+            type: object
+            properties:
+                session:
+                    $ref: '#/components/schemas/Session'
+        RemoveReactionResponse:
+            type: object
+            properties:
+                items:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ReactionCount'
+        RenameFileRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+        RenameFileResponse:
+            type: object
+            properties:
+                file:
+                    $ref: '#/components/schemas/File'
+        RotateWebhookSecretResponse:
+            type: object
+            properties:
+                secret:
+                    type: string
+        Session:
+            type: object
+            properties:
+                kind:
+                    type: string
+                credentialId:
+                    type: string
+                scopes:
+                    type: array
+                    items:
+                        type: string
+                audience:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                expiresAt:
+                    type: string
+                    format: date-time
+                user:
+                    $ref: '#/components/schemas/User'
+        SettingGroup:
+            type: object
+            properties:
+                key:
+                    type: string
+                value:
+                    type: object
+                revision:
+                    type: string
+                appliedRevision:
+                    type: string
+                applyError:
+                    type: string
+                status:
+                    type: string
+                hasSecret:
+                    type: boolean
+                secretSet:
+                    type: object
+                    additionalProperties:
+                        type: boolean
+                appliedAt:
+                    type: string
+                updatedAt:
+                    type: string
+                updatedBy:
+                    type: string
+            description: |-
+                SettingGroup is the admin projection of one group. Secret fields are always
+                 redacted; secret_set reports which fields currently have a stored value.
+        StartDeviceAuthorizationRequest:
+            type: object
+            properties:
+                scopes:
+                    type: array
+                    items:
+                        type: string
+                audience:
+                    type: string
+        StartDeviceAuthorizationResponse:
+            type: object
+            properties:
+                deviceCode:
+                    type: string
+                userCode:
+                    type: string
+                verificationUri:
+                    type: string
+                expiresIn:
+                    type: string
+                interval:
+                    type: integer
+                    format: int32
+        Tag:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                    description: name is unique case-insensitively; an existing tag with the same name is reused.
+                usageCount:
+                    type: integer
+                    description: usage_count is computed on read.
+                    format: int32
+                createdAt:
+                    type: string
+                    format: date-time
+                slug:
+                    type: string
+                    description: slug is the unique normalized identifier.
+                version:
+                    type: string
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: |-
+                Tag is a shared label. usage_count is computed from echo_tags and is never
+                 stored; the row itself carries name, slug and version.
+        TestWebhookResponse:
+            type: object
+            properties:
+                ok:
+                    type: boolean
+                statusCode:
+                    type: integer
+                    format: int32
+                latencyMs:
+                    type: string
+                error:
+                    type: string
+        UpdateCommentHotRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                hot:
+                    type: boolean
+                expectedVersion:
+                    type: string
+        UpdateCommentHotResponse:
+            type: object
+            properties:
+                comment:
+                    $ref: '#/components/schemas/Comment'
+        UpdateCommentStatusRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    type: string
+                expectedVersion:
+                    type: string
+        UpdateCommentStatusResponse:
+            type: object
+            properties:
+                comment:
+                    $ref: '#/components/schemas/AdminComment'
+        UpdateCurrentUserRequest:
+            type: object
+            properties:
+                username:
+                    type: string
+                email:
+                    type: string
+                avatarFileId:
+                    type: string
+                locale:
+                    type: string
+                timezone:
+                    type: string
+                expectedVersion:
+                    type: string
+            description: |-
+                UpdateCurrentUserRequest carries the complete editable profile. An empty
+                 optional field clears it; expected_version enables optimistic concurrency.
+        UpdateCurrentUserResponse:
+            type: object
+            properties:
+                user:
+                    $ref: '#/components/schemas/User'
+        UpdateEchoResponse:
+            type: object
+            properties:
+                echo:
+                    $ref: '#/components/schemas/Echo'
+        UpdateUserRoleRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                role:
+                    type: string
+                    description: role is "admin" or "member"; owner changes only through transfer.
+                expectedVersion:
+                    type: string
+        UpdateUserStatusRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                status:
+                    type: string
+                    description: status is "active" or "disabled".
+                expectedVersion:
+                    type: string
+        UpdateWebhookRequest:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                url:
+                    type: string
+                events:
+                    type: array
+                    items:
+                        type: string
+                enabled:
+                    type: boolean
+                expectedVersion:
+                    type: string
+        UpdateWebhookResponse:
+            type: object
+            properties:
+                webhook:
+                    $ref: '#/components/schemas/Webhook'
+        User:
+            type: object
+            properties:
+                id:
+                    type: string
+                username:
+                    type: string
+                email:
+                    type: string
+                role:
+                    type: string
+                    description: role is "owner", "admin" or "member".
+                status:
+                    type: string
+                    description: status is "active" or "disabled".
+                avatarFileId:
+                    type: string
+                locale:
+                    type: string
+                timezone:
+                    type: string
+                    description: timezone is an IANA name; empty means the instance default.
+                version:
+                    type: string
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+            description: |-
+                User is an account as any client may see it. It is profile data only:
+                 passwords live in user_passwords, identities in auth_identities, and
+                 sessions/tokens in credentials. The avatar URL is derived from the file id.
+        Webhook:
+            type: object
+            properties:
+                id:
+                    type: string
+                name:
+                    type: string
+                url:
+                    type: string
+                events:
+                    type: array
+                    items:
+                        type: string
+                enabled:
+                    type: boolean
+                lastStatus:
+                    type: string
+                lastError:
+                    type: string
+                lastAttemptAt:
+                    type: string
+                    format: date-time
+                createdAt:
+                    type: string
+                    format: date-time
+                updatedAt:
+                    type: string
+                    format: date-time
+                version:
+                    type: string
+            description: Webhook is one stored endpoint. The secret is never part of a read.
+tags:
+    - name: AuthService
+      description: |-
+        AuthService owns browser sessions, password login, and API tokens. Every
+         method that authenticates a browser sets the session cookie; tokens are
+         returned as plaintext exactly once by CreateToken.
+    - name: CommentService
+      description: |-
+        CommentService is the conversation contract. Public reads only ever expose
+         approved, non-deleted comments; moderation reads expose the private fields.
+    - name: DeviceService
+      description: |-
+        DeviceService implements the OAuth 2.0 device authorization flow for
+         clients that cannot open a browser.
+    - name: EchoService
+      description: |-
+        EchoService is the timeline's public contract. JSON clients reach it through
+         the generated HTTP gateway; gRPC clients call the methods directly.
+
+         Free-form value fields stay strings on purpose: layout, extension type,
+         visibility, sort_by and sort_order are stored and rendered verbatim
+         ("waterfall", "public", "created_at"), so the wire format must not depend on
+         enum renaming.
+    - name: FileService
+      description: |-
+        FileService manages file metadata. Raw bytes stay outside this contract:
+         upload (multipart) and the content gateway (GET/HEAD /files/{id}/content)
+         are served by the HTTP layer, because neither fits a JSON RPC. Every RPC
+         here is JSON-only.
+
+         A File is either managed (storage_id + storage_key locate the bytes) or
+         linked (url is the address, and no mount is involved).
+    - name: PasskeyService
+      description: |-
+        PasskeyService runs the WebAuthn ceremonies. Options and credentials are
+         protocol JSON carried as Struct so the transport does not mirror WebAuthn.
+    - name: SettingsService
+      description: |-
+        SettingsService is the instance settings contract. Each group has a typed
+         schema in the service layer; the generic group endpoints carry that schema
+         as Struct so adding a field does not require a transport change.
+    - name: UserService
+      description: |-
+        UserService is the account contract. Authentication (login, logout, tokens,
+         OAuth) is a separate domain and stays out of it.
+    - name: WebhookService
+      description: |-
+        WebhookService manages outbound HTTP endpoints. Delivery is asynchronous and
+         best-effort; this contract only stores configuration and probes an endpoint.

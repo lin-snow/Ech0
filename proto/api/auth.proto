@@ -1,0 +1,284 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/api;apipb";
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+import "api/user.proto";
+
+// AuthService owns browser sessions, password login, and API tokens. Every
+// method that authenticates a browser sets the session cookie; tokens are
+// returned as plaintext exactly once by CreateToken.
+service AuthService {
+  rpc Register(RegisterRequest) returns (RegisterResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/register"
+      body: "*"
+    };
+  }
+
+  rpc Login(LoginRequest) returns (LoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/login"
+      body: "*"
+    };
+  }
+
+  rpc Logout(LogoutRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {post: "/api/v1/auth/logout"};
+  }
+
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse) {
+    option (google.api.http) = {get: "/api/v1/auth/session"};
+  }
+
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/password"
+      body: "*"
+    };
+  }
+
+  rpc ListCredentials(ListCredentialsRequest) returns (ListCredentialsResponse) {
+    option (google.api.http) = {get: "/api/v1/auth/credentials"};
+  }
+
+  rpc CreateToken(CreateTokenRequest) returns (CreateTokenResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/tokens"
+      body: "*"
+    };
+  }
+
+  rpc RevokeCredential(RevokeCredentialRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/auth/credentials/{id}"};
+  }
+
+  rpc ListAuthMethods(ListAuthMethodsRequest) returns (ListAuthMethodsResponse) {
+    option (google.api.http) = {get: "/api/v1/auth/methods"};
+  }
+}
+
+message Session {
+  string kind = 1;
+  string credential_id = 2;
+  repeated string scopes = 3;
+  string audience = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp expires_at = 6;
+  User user = 7;
+}
+
+message Credential {
+  string id = 1;
+  string kind = 2;
+  string name = 3;
+  repeated string scopes = 4;
+  string audience = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp expires_at = 7;
+  bool current = 8;
+}
+
+message RegisterRequest {
+  string username = 1;
+  // password is write-only and never appears on User.
+  string password = 2;
+  string email = 3;
+  string locale = 4;
+  string timezone = 5;
+}
+
+message RegisterResponse {
+  Session session = 1;
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  Session session = 1;
+}
+
+message LogoutRequest {}
+
+message GetSessionRequest {}
+
+message GetSessionResponse {
+  Session session = 1;
+}
+
+message ChangePasswordRequest {
+  string current_password = 1;
+  string new_password = 2;
+}
+
+message ChangePasswordResponse {
+  Session session = 1;
+}
+
+message ListCredentialsRequest {}
+
+message ListCredentialsResponse {
+  repeated Credential items = 1;
+  string current_id = 2;
+}
+
+message CreateTokenRequest {
+  string name = 1;
+  repeated string scopes = 2;
+  string audience = 3;
+  // expires_in_days is 30 when unset; 365 is the maximum.
+  optional int32 expires_in_days = 4;
+}
+
+message CreateTokenResponse {
+  // token is shown once and never stored in plaintext.
+  string token = 1;
+  Credential credential = 2;
+}
+
+message RevokeCredentialRequest {
+  string id = 1;
+}
+
+message ListAuthMethodsRequest {}
+
+message ListAuthMethodsResponse {
+  AuthMethods methods = 1;
+}
+
+message AuthMethods {
+  bool password = 1;
+  bool passkey = 2;
+  repeated OAuthProvider providers = 3;
+  bool allow_register = 4;
+}
+
+message OAuthProvider {
+  string id = 1;
+  string name = 2;
+}
+
+// PasskeyService runs the WebAuthn ceremonies. Options and credentials are
+// protocol JSON carried as Struct so the transport does not mirror WebAuthn.
+service PasskeyService {
+  rpc BeginPasskeyRegistration(BeginPasskeyRegistrationRequest) returns (BeginPasskeyRegistrationResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/passkey/register:begin"
+      body: "*"
+    };
+  }
+
+  rpc FinishPasskeyRegistration(FinishPasskeyRegistrationRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/passkey/register:finish"
+      body: "*"
+    };
+  }
+
+  rpc BeginPasskeyLogin(BeginPasskeyLoginRequest) returns (BeginPasskeyLoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/passkey/login:begin"
+      body: "*"
+    };
+  }
+
+  rpc FinishPasskeyLogin(FinishPasskeyLoginRequest) returns (FinishPasskeyLoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/passkey/login:finish"
+      body: "*"
+    };
+  }
+}
+
+message BeginPasskeyRegistrationRequest {}
+
+message BeginPasskeyRegistrationResponse {
+  string ceremony_id = 1;
+  google.protobuf.Struct options = 2;
+}
+
+message FinishPasskeyRegistrationRequest {
+  string ceremony_id = 1;
+  google.protobuf.Struct credential = 2;
+}
+
+message BeginPasskeyLoginRequest {
+  // username is optional: an empty value uses a discoverable credential.
+  string username = 1;
+}
+
+message BeginPasskeyLoginResponse {
+  string ceremony_id = 1;
+  google.protobuf.Struct options = 2;
+}
+
+message FinishPasskeyLoginRequest {
+  string ceremony_id = 1;
+  google.protobuf.Struct credential = 2;
+}
+
+message FinishPasskeyLoginResponse {
+  Session session = 1;
+}
+
+// DeviceService implements the OAuth 2.0 device authorization flow for
+// clients that cannot open a browser.
+service DeviceService {
+  rpc StartDeviceAuthorization(StartDeviceAuthorizationRequest) returns (StartDeviceAuthorizationResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/device:start"
+      body: "*"
+    };
+  }
+
+  rpc PollDeviceToken(PollDeviceTokenRequest) returns (PollDeviceTokenResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/device:poll"
+      body: "*"
+    };
+  }
+
+  rpc ApproveDevice(ApproveDeviceRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/device:approve"
+      body: "*"
+    };
+  }
+}
+
+message StartDeviceAuthorizationRequest {
+  repeated string scopes = 1;
+  string audience = 2;
+}
+
+message StartDeviceAuthorizationResponse {
+  string device_code = 1;
+  string user_code = 2;
+  string verification_uri = 3;
+  int64 expires_in = 4;
+  int32 interval = 5;
+}
+
+message PollDeviceTokenRequest {
+  string device_code = 1;
+}
+
+message PollDeviceTokenResponse {
+  // status is "authorization_pending", "slow_down", "approved" or "expired".
+  string status = 1;
+  string token = 2;
+  Credential credential = 3;
+  int32 retry_after = 4;
+}
+
+message ApproveDeviceRequest {
+  string user_code = 1;
+}

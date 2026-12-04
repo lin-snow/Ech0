@@ -1,0 +1,199 @@
+:root.dark {
+  --btn-bg-color: var(--color-bg-surface);
+  --btn-ring-color: var(--color-border-subtle);
+  --btn-hover-bg-color: var(--color-bg-muted);
+  --btn-hover-border-color: var(--color-border-strong);
+  --btn-focus-ring-color: var(--color-focus-ring);
+  --btn-text-color: var(--color-text-secondary);
+  --btn-radius: var(--radius-md);
+  --btn-shadow: 0 1px 2px rgb(0 0 0 / 24%);
+
+  --input-bg-color: var(--color-bg-surface);
+  --input-border-color: var(--color-border-subtle);
+  --input-hover-border-color: var(--color-border-strong);
+  --input-focus-ring-color: var(--color-focus-ring);
+  --input-text-color: var(--color-text-primary);
+  --textarea-bg-color: var(--color-bg-surface);
+  --placeholder-color: var(--color-text-muted);
+
+  --combobox-bg-color: var(--color-bg-surface);
+  --combobox-border-color: var(--color-border-subtle);
+  --combobox-hover-text-color: var(--color-accent);
+
+  --dialog-bg-color: var(--color-bg-surface);
+  --dialog-title-color: var(--color-text-primary);
+  --dialog-text-color: var(--color-text-secondary);
+  --dialog-cancel-btn-bg-color: var(--color-bg-surface);
+  --dialog-confirm-btn-bg-color: var(--color-accent);
+  --dialog-btn-text-color: var(--color-text-secondary);
+  --dialog-confirm-text-color: #110c08;
+  --dialog-hover-text-color: var(--color-accent);
+
+  --select-bg-color: var(--color-bg-surface);
+  --select-disabled-bg-color: #262626;
+  --select-border-color: var(--color-border-subtle);
+  --select-focus-ring-color: var(--color-focus-ring);
+  --select-label-text-color: var(--color-text-secondary);
+  --select-label-hover-bg-color: var(--color-accent-soft);
+  --select-label-clicked-bg-color: var(--color-bg-muted);
+  --select-icon-color: var(--color-text-muted);
+  --select-option-active-color: var(--color-text-primary);
+
+  --switch-track-off-color: #3c3a38;
+  --switch-track-on-color: var(--color-accent);
+  --switch-thumb-color: #f8f8f8;
+  --switch-label-color: var(--color-text-secondary);
+
+  --md-editor-bg-color: var(--color-bg-surface);
+  --md-editor-border-color: var(--color-border-subtle);
+  --md-editor-mini-shell-bg: #2d2c2c;
+  --md-editor-mini-shell-border: #3c3b39;
+  --md-editor-mini-shell-shadow: 0 1px 2px rgb(0 0 0 / 18%);
+  --md-editor-mini-bg: #252321;
+  --md-editor-mini-border: #3d3b39;
+  --md-editor-mini-btn-bg: #242120;
+  --md-editor-mini-btn-border: #3c3a39;
+  --md-editor-mini-btn-hover-bg: #2a2724;
+  --nav-link-active-bg: #211e1c;
+  --md-editor-mode-toggle-bg: #2b2929;
+  --md-editor-mode-toggle-hover-bg: #2d2b29;
+  --md-editor-actions-ring-color: #3a3837;
+  --md-editor-actions-hover-bg: #2d2c2a;
+  --md-editor-actions-hover-border: #555250;
+  --md-table-bg: rgb(32 29 27 / 86%);
+  --md-thead-bg: #2b2824;
+  --md-table-border: rgb(255 255 255 / 12%);
+  --md-table-row-border: rgb(255 255 255 / 8%);
+  --md-tbody-hover-bg: rgb(231 176 99 / 10%);
+  --md-code-toggle-border: rgb(255 255 255 / 18%);
+  --md-code-toggle-hover-border: rgb(255 255 255 / 30%);
+  --md-code-bg: #282c34;
+  --md-code-bg-transparent: rgb(40 44 52 / 0%);
+  --md-code-text: #abb2bf;
+  --md-code-border: #3a3f4b;
+  --md-code-header-bg: #22262d;
+  --md-code-header-border: rgb(255 255 255 / 12%);
+  --md-code-lang-text: #8a91a0;
+  --md-code-action-text: #a8b0be;
+  --md-code-action-hover-text: #e6e9ef;
+  --md-code-action-hover-bg: rgb(255 255 255 / 8%);
+  --md-code-action-border: rgb(255 255 255 / 14%);
+  --md-code-action-copied-text: #98c379;
+  --md-editor-divider-color: var(--color-border-subtle);
+  --md-editor-toolbar-btn-bg: var(--color-bg-surface);
+  --md-editor-toolbar-btn-text: var(--color-text-secondary);
+  --md-editor-toolbar-btn-hover-bg: var(--color-bg-muted);
+  --md-editor-toolbar-btn-hover-text: var(--color-text-primary);
+  --md-editor-toolbar-btn-hover-border: var(--color-border-strong);
+  --md-editor-input-text: var(--color-text-primary);
+  --md-editor-placeholder: var(--placeholder-color);
+  --md-editor-full-bg: var(--color-bg-surface);
+  --md-editor-full-border: var(--color-border-strong);
+  --md-editor-full-shadow: 0 14px 46px rgb(0 0 0 / 56%);
+  --md-editor-backdrop-color: rgb(0 0 0 / 46%);
+  --md-editor-full-grid-bg: #161513;
+  --md-editor-full-grid-line: rgb(204 202 198 / 7%);
+  --md-editor-full-grid-frame: rgb(218 215 210 / 16%);
+  --md-editor-preview-card-bg: #23211d;
+  --md-editor-preview-card-border: rgb(80 76 71 / 78%);
+  --md-editor-preview-card-divider: rgb(100 96 90 / 50%);
+  --md-editor-preview-card-head-text: #aeb5ba;
+  --md-editor-preview-card-dot: #63b8a0;
+  --md-editor-preview-card-dot-ring: rgb(35 33 29 / 84%);
+  --md-editor-preview-card-shadow: 0 20px 36px rgb(0 0 0 / 46%), 0 2px 4px rgb(0 0 0 / 24%);
+  --md-editor-preview-card-tilt-short: -0.8deg;
+  --md-editor-preview-card-tilt-long: 0.6deg;
+  --md-editor-preview-card-texture-fiber: rgb(212 208 203 / 5%);
+  --md-editor-preview-card-texture-grain: rgb(228 225 218 / 6%);
+
+  --md-link-color: var(--color-accent);
+  --md-inline-code-bg: #322d29;
+  --md-inline-code-text: #e0d4c5;
+
+  --comment-grid-bg: #313131;
+  --comment-sticky-border-color: #4f4a40;
+  --comment-sticky-before-bg: #4d4c49;
+  --comment-form-panel-bg: #434343;
+  --comment-form-panel-border: #5d584e;
+  --comment-input-border: #545046;
+  --comment-input-bg: rgb(51 51 51 / 92%);
+  --comment-input-placeholder: rgb(162 158 153 / 86%);
+  --comment-input-hover-border: #655f4e;
+  --comment-input-focus-border: #a07f52;
+  --comment-input-focus-bg: #3b3b3b;
+  --comment-input-focus-ring-inner: rgb(231 176 99 / 42%);
+  --comment-input-focus-ring-outer: rgb(231 176 99 / 16%);
+  --comment-widget-card-bg: rgb(32 29 27 / 78%);
+  --comment-widget-jump-border: rgb(62 60 58 / 88%);
+  --comment-widget-jump-bg: rgb(51 51 51 / 92%);
+  --comment-widget-card-before-bg: #4d4c49;
+  --comment-status-normal-bg: rgb(41 38 35 / 65%);
+  --comment-danger-border: #7c3f3e;
+  --comment-danger-bg: #33211f;
+  --comment-danger-hover-bg: #3d2221;
+  --comment-status-approved-border: rgb(16 185 129 / 45%);
+  --comment-status-approved-bg: rgb(16 185 129 / 12%);
+  --comment-status-rejected-border: rgb(245 158 11 / 45%);
+  --comment-status-rejected-bg: rgb(245 158 11 / 14%);
+  --comment-status-pending-border: rgb(56 189 248 / 45%);
+  --comment-status-pending-bg: rgb(56 189 248 / 14%);
+  --comment-status-hot-border: rgb(139 92 246 / 45%);
+  --comment-status-hot-bg: rgb(139 92 246 / 14%);
+
+  --filter-search-shell-bg: #272422;
+  --filter-search-input-border: rgb(62 60 58 / 55%);
+  --gallery-stack-frame-shadow: 0 0 0 1px rgb(62 60 58 / 85%);
+  --gallery-stack-frame-shadow-hover:
+    0 0 0 1px rgb(62 60 58 / 85%), 0 0.2rem 0.45rem rgb(240 233 224 / 9%),
+    0 0.55rem 1rem rgb(240 233 224 / 5%);
+  --recent-card-bg: rgb(32 29 27 / 78%);
+  --recent-card-before-bg: #4d4c49;
+  --card-focus-ring-outer: rgb(199 155 95 / 13.3%);
+  --video-provider-badge-bg: #211e1c;
+  --connect-status-checking-bg: rgb(41 38 35 / 65%);
+  --scrollbar-thumb-bg: rgb(62 60 58 / 75%);
+  --webhook-guide-hero-bg: rgb(41 38 35 / 45%);
+  --webhook-guide-section-bg: rgb(32 29 27 / 70%);
+  --webhook-topic-chip-bg: rgb(41 38 35 / 60%);
+  --webhook-guide-list-code-bg: rgb(41 38 35 / 65%);
+  --webhook-checklist-dot-bg: rgb(231 176 99 / 70%);
+  --webhook-guide-code-bg: rgb(41 38 35 / 55%);
+  --storage-tree-row-border: rgb(62 60 58 / 70%);
+  --storage-root-row-bg: rgb(41 38 35 / 45%);
+  --storage-tree-row-hover-bg: rgb(41 38 35 / 70%);
+  --storage-tree-row-selected-bg: rgb(73 62 48 / 85%);
+  --storage-root-mark-bg: rgb(73 62 48 / 70%);
+  --storage-root-mark-border: #796548;
+  --tag-pill-border: rgb(62 60 58 / 78%);
+  --tag-pill-shadow-outer: rgb(240 233 224 / 18%);
+  --tag-pill-shadow-inner: rgb(255 255 255 / 12%);
+  --md-blockquote-border: var(--color-border-strong);
+}
+
+@supports (color: oklch(0% 0 0)) {
+  :root.dark {
+    --btn-shadow: 0 1px 2px oklch(2% 0 0deg / 24%);
+    --dialog-confirm-text-color: oklch(16% 0.012 63.2deg);
+    --select-disabled-bg-color: oklch(27% 0 0deg);
+    --switch-track-off-color: oklch(35% 0.004 76deg);
+    --switch-thumb-color: oklch(98% 0 0deg);
+    --md-editor-mini-shell-shadow: 0 1px 2px oklch(0% 0 0deg / 18%);
+    --md-editor-full-shadow: 0 14px 46px oklch(0% 0 0deg / 56%);
+    --md-editor-backdrop-color: oklch(2% 0 0deg / 46%);
+    --md-editor-full-grid-bg: oklch(19.5% 0.004 70deg);
+    --md-editor-full-grid-line: oklch(84% 0.006 80deg / 7%);
+    --md-editor-full-grid-frame: oklch(88% 0.007 80deg / 16%);
+    --md-editor-preview-card-bg: oklch(24.8% 0.008 76.4deg);
+    --md-editor-preview-card-border: oklch(42% 0.01 78deg / 78%);
+    --md-editor-preview-card-divider: oklch(49% 0.01 78deg / 50%);
+    --md-editor-preview-card-head-text: oklch(77% 0.011 235deg);
+    --md-editor-preview-card-dot: oklch(72.1% 0.09 173.5deg);
+    --md-editor-preview-card-dot-ring: oklch(24.8% 0.008 76.4deg / 84%);
+    --md-editor-preview-card-shadow:
+      0 20px 36px oklch(0% 0 0deg / 46%), 0 2px 4px oklch(0% 0 0deg / 24%);
+    --md-editor-preview-card-texture-fiber: oklch(86% 0.008 82deg / 5%);
+    --md-editor-preview-card-texture-grain: oklch(91% 0.01 88deg / 6%);
+    --md-inline-code-bg: oklch(30.1% 0.01 62.8deg);
+    --md-inline-code-text: oklch(87.6% 0.024 75.1deg);
+  }
+}

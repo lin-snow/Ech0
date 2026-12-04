@@ -1,0 +1,13 @@
+version: v2
+# The OpenAPI document is for the web client, so it is generated from api/ only.
+# Including event/ would collide on plain message names (event.v1.Echo and
+# api.v1.Echo) and the later definition would overwrite the api one.
+plugins:
+  - local: protoc-gen-openapi
+    out: openapi
+    strategy: all
+    opt:
+      - default_response=false
+      - enum_type=string
+      - title=Ech0 API
+      - version=1.0

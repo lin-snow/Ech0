@@ -1,0 +1,348 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/api;apipb";
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+import "api/files.proto";
+
+// EchoService is the timeline's public contract. JSON clients reach it through
+// the generated HTTP gateway; gRPC clients call the methods directly.
+//
+// Free-form value fields stay strings on purpose: layout, extension type,
+// visibility, sort_by and sort_order are stored and rendered verbatim
+// ("waterfall", "public", "created_at"), so the wire format must not depend on
+// enum renaming.
+service EchoService {
+  // CreateEcho stores a new Echo and returns it with its server-assigned id.
+  rpc CreateEcho(CreateEchoRequest) returns (CreateEchoResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/echo"
+      body: "echo"
+    };
+  }
+
+  // GetEcho returns one Echo by id.
+  rpc GetEcho(GetEchoRequest) returns (GetEchoResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/echo/{id}"
+    };
+  }
+
+  // UpdateEcho replaces the editable state of an existing Echo. Send the
+  // complete desired state: an empty repeated field clears attachments/tags.
+  // expected_version enables optimistic concurrency.
+  rpc UpdateEcho(UpdateEchoRequest) returns (UpdateEchoResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/echo/{id}"
+      body: "echo"
+    };
+  }
+
+  // PutEchoAttachment adds a file or moves it to a new position. It is
+  // idempotent and bumps the Echo version.
+  rpc PutEchoAttachment(PutEchoAttachmentRequest) returns (PutEchoAttachmentResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/echo/{echo_id}/attachments/{file_id}"
+      body: "*"
+    };
+  }
+
+  // DeleteEchoAttachment detaches a file. An absent link is a no-op.
+  rpc DeleteEchoAttachment(DeleteEchoAttachmentRequest) returns (DeleteEchoAttachmentResponse) {
+    option (google.api.http) = {
+      delete: "/api/v1/echo/{echo_id}/attachments/{file_id}"
+    };
+  }
+
+  // DeleteEcho removes an Echo and its attachment links. File rows survive.
+  rpc DeleteEcho(DeleteEchoRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/echo/{id}"};
+  }
+
+  // ListEchos filters and paginates the timeline. Pass an empty page_token for
+  // the first page; an empty next_page_token means the collection ended.
+  rpc ListEchos(ListEchosRequest) returns (ListEchosResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/echo:query"
+      body: "*"
+    };
+  }
+
+  // GetRandomEcho returns one random Echo; an empty timeline yields NOT_FOUND.
+  rpc GetRandomEcho(GetRandomEchoRequest) returns (GetRandomEchoResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/echo:random"
+    };
+  }
+
+  // ListTags returns every tag; usage_count is computed on read.
+  rpc ListTags(ListTagsRequest) returns (ListTagsResponse) {
+    option (google.api.http) = {get: "/api/v1/tags"};
+  }
+
+  // CreateTag creates a tag, or returns the existing tag with the same name.
+  rpc CreateTag(CreateTagRequest) returns (CreateTagResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tags"
+      body: "*"
+    };
+  }
+
+  // DeleteTag removes a tag and detaches it from every Echo.
+  rpc DeleteTag(DeleteTagRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/tags/{id}"};
+  }
+
+  // ListReactionCatalog returns the selectable reaction types, in display order.
+  rpc ListReactionCatalog(ListReactionCatalogRequest) returns (ListReactionCatalogResponse) {
+    option (google.api.http) = {get: "/api/v1/reactions"};
+  }
+
+  // AddReaction is idempotent: reacting twice with the same type is a no-op.
+  rpc AddReaction(AddReactionRequest) returns (AddReactionResponse) {
+    option (google.api.http) = {put: "/api/v1/echo/{id}/reactions/{type}"};
+  }
+
+  // RemoveReaction is idempotent: removing an absent reaction is a no-op.
+  rpc RemoveReaction(RemoveReactionRequest) returns (RemoveReactionResponse) {
+    option (google.api.http) = {delete: "/api/v1/echo/{id}/reactions/{type}"};
+  }
+}
+
+// Echo is the stored post returned by every Echo RPC. The author is a
+// reference; username is resolved at read time and is never stored on the row.
+message Echo {
+  string id = 1;
+  string content = 2;
+  // username is resolved from author_id at read time, not a snapshot.
+  string username = 3;
+  // echo_files are attachments in render order.
+  repeated EchoFile echo_files = 4;
+  // layout is one of waterfall, grid, horizontal, carousel, stack, none.
+  string layout = 5;
+  // visibility is public, protected or private.
+  string visibility = 6;
+  // author_id is immutable after creation.
+  string author_id = 7;
+  // extension is the optional rich card payload.
+  EchoExtension extension = 8;
+  repeated Tag tags = 9;
+  // created_at is the publish time.
+  google.protobuf.Timestamp created_at = 10;
+  // reactions are per-type aggregates computed on read, never stored on the Echo.
+  repeated ReactionCount reactions = 11;
+  uint64 version = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+// EchoFile is one attachment link plus the file it points at. Position is the
+// render order and is unique per Echo.
+message EchoFile {
+  string file_id = 1;
+  int32 position = 2;
+  File file = 3;
+}
+
+// EchoExtension is a typed rich card attached to an Echo. The server treats
+// payload as opaque JSON; the web client decides how to render each type.
+// It has no independent identity or version; the Echo row owns both.
+message EchoExtension {
+  reserved 4, 5; // removed: created_at, updated_at
+
+  string type = 1;
+  int32 schema_version = 2;
+  google.protobuf.Struct payload = 3;
+}
+
+// Tag is a shared label. usage_count is computed from echo_tags and is never
+// stored; the row itself carries name, slug and version.
+message Tag {
+  string id = 1;
+  // name is unique case-insensitively; an existing tag with the same name is reused.
+  string name = 2;
+  // usage_count is computed on read.
+  int32 usage_count = 3;
+  google.protobuf.Timestamp created_at = 4;
+  // slug is the unique normalized identifier.
+  string slug = 5;
+  uint64 version = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+// EchoInput is the writable state of an Echo, shared by create and update.
+// tag_ids reference existing Tag rows; create tags through TagService first.
+message EchoInput {
+  string content = 1;
+  repeated EchoFileInput echo_files = 2;
+  string layout = 3;
+  // visibility is public (default), protected or private.
+  string visibility = 4;
+  EchoExtensionInput extension = 5;
+  repeated string tag_ids = 6;
+  // created_at overrides the publish time; omitted means now.
+  google.protobuf.Timestamp created_at = 7;
+}
+
+message EchoFileInput {
+  string file_id = 1;
+  int32 position = 2;
+}
+
+message EchoExtensionInput {
+  string type = 1;
+  int32 schema_version = 2;
+  google.protobuf.Struct payload = 3;
+}
+
+// ReactionCount is the aggregate for one type on one Echo.
+message ReactionCount {
+  string type = 1;
+  string emoji = 2;
+  int32 count = 3;
+  // reacted reports whether the calling principal reacted with type.
+  bool reacted = 4;
+}
+
+// ReactionEmoji is one selectable reaction. Clients store and send type.
+message ReactionEmoji {
+  string type = 1;
+  string emoji = 2;
+}
+
+message CreateEchoRequest {
+  EchoInput echo = 1;
+}
+
+message CreateEchoResponse {
+  Echo echo = 1;
+}
+
+message GetEchoRequest {
+  string id = 1;
+}
+
+message GetEchoResponse {
+  Echo echo = 1;
+}
+
+message UpdateEchoRequest {
+  string id = 1;
+  EchoInput echo = 2;
+  optional uint64 expected_version = 3;
+}
+
+message UpdateEchoResponse {
+  Echo echo = 1;
+}
+
+message PutEchoAttachmentRequest {
+  string echo_id = 1;
+  string file_id = 2;
+  // position is the render order; values past the end append.
+  int32 position = 3;
+  optional uint64 expected_version = 4;
+}
+
+message PutEchoAttachmentResponse {
+  Echo echo = 1;
+}
+
+message DeleteEchoAttachmentRequest {
+  string echo_id = 1;
+  string file_id = 2;
+  optional uint64 expected_version = 3;
+}
+
+message DeleteEchoAttachmentResponse {
+  Echo echo = 1;
+}
+
+message DeleteEchoRequest {
+  string id = 1;
+}
+
+message ListEchosRequest {
+  // page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+  int32 page_size = 2;
+  // search is a substring match on Echo content.
+  string search = 3;
+  // tag_ids match Echoes carrying any listed tag.
+  repeated string tag_ids = 4;
+  // sort_by must be created_at when set; it is the only cursor key.
+  string sort_by = 5;
+  // sort_order is asc or desc (default).
+  string sort_order = 6;
+  // date_from keeps Echoes created at or after this instant.
+  google.protobuf.Timestamp date_from = 7;
+  // date_to keeps Echoes created at or before this instant.
+  google.protobuf.Timestamp date_to = 8;
+  // visibility filters visibility: empty keeps everything the caller may see,
+  // otherwise public, protected or private.
+  string visibility = 9;
+  // mine keeps only Echoes authored by the authenticated caller.
+  bool mine = 10;
+  // page_token is opaque; empty starts at the first page. Pass next_page_token
+  // back unchanged.
+  string page_token = 11;
+}
+
+message ListEchosResponse {
+  repeated Echo items = 1;
+  // next_page_token is empty when the collection has ended.
+  string next_page_token = 3;
+}
+
+message GetRandomEchoRequest {}
+
+message GetRandomEchoResponse {
+  Echo echo = 1;
+}
+
+message ListTagsRequest {}
+
+message ListTagsResponse {
+  repeated Tag items = 1;
+}
+
+message CreateTagRequest {
+  string name = 1;
+}
+
+message CreateTagResponse {
+  Tag tag = 1;
+}
+
+message DeleteTagRequest {
+  string id = 1;
+}
+
+message ListReactionCatalogRequest {}
+
+message ListReactionCatalogResponse {
+  repeated ReactionEmoji items = 1;
+}
+
+message AddReactionRequest {
+  string id = 1;
+  // type is a catalog key: like, heart, haha, wow, sad, cry, party.
+  string type = 2;
+}
+
+message AddReactionResponse {
+  repeated ReactionCount items = 1;
+}
+
+message RemoveReactionRequest {
+  string id = 1;
+  string type = 2;
+}
+
+message RemoveReactionResponse {
+  repeated ReactionCount items = 1;
+}

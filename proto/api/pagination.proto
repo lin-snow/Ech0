@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/api;apipb";
+
+// PageToken is the internal wire format of an opaque page token. No RPC
+// references this message. Clients MUST treat page_token as an opaque string
+// and MUST NOT depend on this layout.
+message PageToken {
+  uint32 version = 1;      // 1
+  string kind = 2;         // echo | file | user
+  string order = 3;        // created_at:desc | created_at:asc
+  int64 sort_key = 4;      // unix nanoseconds
+  string id = 5;           // canonical resource id (UUID for current entities)
+  uint64 filter_hash = 6;  // canonical filters + caller scope
+}

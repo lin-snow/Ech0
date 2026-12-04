@@ -1,0 +1,202 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/api;apipb";
+
+import "google/api/annotations.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// CommentService is the conversation contract. Public reads only ever expose
+// approved, non-deleted comments; moderation reads expose the private fields.
+service CommentService {
+  // ListEchoComments returns the public thread under one Echo. Threads are not
+  // paginated: a personal timeline has a small, bounded discussion per Echo.
+  rpc ListEchoComments(ListEchoCommentsRequest) returns (ListEchoCommentsResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/echo/{echo_id}/comments"
+    };
+  }
+
+  // ListComments returns the global approved feed, newest first.
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse) {
+    option (google.api.http) = {get: "/api/v1/comments"};
+  }
+
+  // ListAdminComments filters every moderation state. Requires comment:moderate.
+  rpc ListAdminComments(ListAdminCommentsRequest) returns (ListAdminCommentsResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/comments/admin:query"
+      body: "*"
+    };
+  }
+
+  // GetCommentForm returns the submission policy and a signed form token. The
+  // token binds the Echo and the client address for a short window.
+  rpc GetCommentForm(GetCommentFormRequest) returns (CommentForm) {
+    option (google.api.http) = {get: "/api/v1/comments/form"};
+  }
+
+  // CreateComment accepts a guest or member comment. Guest comments wait for
+  // moderation unless the site disables approval.
+  rpc CreateComment(CreateCommentRequest) returns (CreateCommentResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/comments"
+      body: "comment"
+    };
+  }
+
+  // UpdateCommentStatus approves or rejects one comment.
+  rpc UpdateCommentStatus(UpdateCommentStatusRequest) returns (UpdateCommentStatusResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/comments/{id}/status"
+      body: "*"
+    };
+  }
+
+  // UpdateCommentHot pins or unpins one approved comment.
+  rpc UpdateCommentHot(UpdateCommentHotRequest) returns (UpdateCommentHotResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/comments/{id}/hot"
+      body: "*"
+    };
+  }
+
+  // DeleteComment soft-deletes a comment. A member may delete their own; a
+  // moderator may delete any. Replies keep their parent as a tombstone.
+  rpc DeleteComment(DeleteCommentRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/comments/{id}"};
+  }
+
+  // BatchUpdateComments approves, rejects, or deletes up to 100 comments.
+  rpc BatchUpdateComments(BatchUpdateCommentsRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/api/v1/comments:batch"
+      body: "*"
+    };
+  }
+}
+
+// Comment is the public projection: no email, address hash, user agent, or
+// moderation status.
+message Comment {
+  string id = 1;
+  string echo_id = 2;
+  string parent_id = 3;
+  string author_name = 4;
+  string author_website = 5;
+  string content = 6;
+  string source = 7;
+  bool hot = 8;
+  bool deleted = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  uint64 version = 12;
+}
+
+// AdminComment adds the fields only a moderator may see.
+message AdminComment {
+  Comment comment = 1;
+  string status = 2;
+  string author_id = 3;
+  string author_email = 4;
+  string ip_hash = 5;
+  string user_agent = 6;
+}
+
+message ListEchoCommentsRequest {
+  string echo_id = 1;
+}
+
+message ListEchoCommentsResponse {
+  repeated Comment items = 1;
+}
+
+message ListCommentsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message ListCommentsResponse {
+  repeated Comment items = 1;
+  string next_page_token = 3;
+}
+
+message ListAdminCommentsRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+  string status = 3;
+  string echo_id = 4;
+  string search = 5;
+  optional bool hot = 6;
+}
+
+message ListAdminCommentsResponse {
+  repeated AdminComment items = 1;
+  string next_page_token = 3;
+}
+
+message GetCommentFormRequest {
+  string echo_id = 1;
+}
+
+message CommentForm {
+  string echo_id = 1;
+  bool enabled = 2;
+  bool require_approval = 3;
+  bool captcha_enabled = 4;
+  string form_token = 5;
+  int64 min_submit_ms = 6;
+  int64 max_age_seconds = 7;
+}
+
+message CommentInput {
+  string echo_id = 1;
+  string parent_id = 2;
+  string author_name = 3;
+  string author_email = 4;
+  string author_website = 5;
+  string content = 6;
+  string form_token = 7;
+  string honeypot = 8;
+  string captcha_token = 9;
+}
+
+message CreateCommentRequest {
+  CommentInput comment = 1;
+}
+
+message CreateCommentResponse {
+  Comment comment = 1;
+}
+
+message UpdateCommentStatusRequest {
+  string id = 1;
+  string status = 2;
+  optional uint64 expected_version = 3;
+}
+
+message UpdateCommentStatusResponse {
+  AdminComment comment = 1;
+}
+
+message UpdateCommentHotRequest {
+  string id = 1;
+  bool hot = 2;
+  optional uint64 expected_version = 3;
+}
+
+message UpdateCommentHotResponse {
+  Comment comment = 1;
+}
+
+message DeleteCommentRequest {
+  string id = 1;
+}
+
+message BatchUpdateCommentsRequest {
+  // approve, reject, or delete.
+  string action = 1;
+  repeated string ids = 2;
+}

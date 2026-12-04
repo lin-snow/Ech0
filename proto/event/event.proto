@@ -1,0 +1,109 @@
+syntax = "proto3";
+
+package ech0.event.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/event;eventpb";
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Envelope is the only JSON a webhook receiver parses. Internal event structs
+// are projected here at the delivery boundary and never serialized directly.
+message Envelope {
+  // evt_<uuidv7 body>; stable for one event across every endpoint and retry.
+  string id = 1;
+  // echo.created, echo.updated, echo.deleted, comment.created,
+  // comment.status.updated, comment.deleted, webhook.test.
+  string type = 2;
+  // Envelope schema version. Additive fields keep 1.
+  uint32 version = 3;
+  google.protobuf.Timestamp occurred_at = 4;
+
+  oneof payload {
+    EchoCreated echo_created = 10;
+    EchoUpdated echo_updated = 11;
+    EchoDeleted echo_deleted = 12;
+    CommentCreated comment_created = 20;
+    CommentStatusUpdated comment_status_updated = 21;
+    CommentDeleted comment_deleted = 22;
+    WebhookTest webhook_test = 99;
+  }
+}
+
+message EchoCreated {
+  Echo echo = 1;
+}
+
+message EchoUpdated {
+  Echo echo = 1;
+}
+
+message EchoDeleted {
+  string id = 1;
+}
+
+message Echo {
+  string id = 1;
+  string author_id = 2;
+  string content = 3;
+  string layout = 4;
+  string visibility = 5;
+  repeated Attachment attachments = 6;
+  repeated string tag_ids = 7;
+  Extension extension = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  uint64 version = 11;
+}
+
+message Attachment {
+  string file_id = 1;
+  int32 position = 2;
+}
+
+message Extension {
+  string type = 1;
+  int32 schema_version = 2;
+  google.protobuf.Struct payload = 3;
+}
+
+message WebhookTest {
+  string webhook_id = 1;
+  string message = 2;
+}
+
+// Comment is the public projection. Email, address hash, user agent, and the
+// moderation status are deliberately absent.
+message Comment {
+  string id = 1;
+  string echo_id = 2;
+  string parent_id = 3;
+  string author_name = 4;
+  string author_website = 5;
+  string content = 6;
+  string source = 7;
+  bool hot = 8;
+  bool deleted = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  uint64 version = 12;
+}
+
+message CommentCreated {
+  Comment comment = 1;
+}
+
+// CommentStatusUpdated is a moderation transition. The body may be pending or
+// rejected, so only the identity and the new state leave the process.
+message CommentStatusUpdated {
+  string id = 1;
+  string echo_id = 2;
+  string status = 3;
+  uint64 version = 4;
+  google.protobuf.Timestamp updated_at = 5;
+}
+
+message CommentDeleted {
+  string id = 1;
+  string echo_id = 2;
+}

@@ -1,0 +1,56 @@
+:root.light {
+  --selection-text-color: #fffcf0;
+  --selection-bg-color: #393022;
+
+  --color-chrome-theme: #f4f1ec;
+  --color-bg-canvas: #f4f1ec;
+  --color-bg-surface: #fff;
+  --color-bg-muted: #fdf9f4;
+  --color-text-primary: #33251d;
+  --color-text-secondary: #5b4f46;
+  --color-text-muted: #8e847d;
+  --color-border-subtle: #e4dfdb;
+  --color-border-strong: #c2b9b2;
+  --color-accent: #b84200;
+  --color-accent-soft: #f4e3cd;
+  --color-danger: #ef3331;
+  --color-success: #2f8f55;
+  --color-focus-ring: rgb(211 172 124 / 48%);
+
+  --color-nav-active-bg: var(--color-accent-soft);
+  --color-nav-active-text: var(--color-text-primary);
+  --color-overlay-strong: rgb(51 37 29 / 45%);
+  --color-gallery-scrollbar: rgb(51 37 29 / 18%);
+  --color-gallery-hint: var(--color-text-muted);
+  --color-gallery-overlay-text: #fff;
+  --color-gallery-stamp-border: #fff;
+
+  --heatmap-bg-color-0: #fff;
+  --heatmap-bg-color-1: #c6e48b;
+  --heatmap-bg-color-2: #7bc96f;
+  --heatmap-bg-color-3: #239a3b;
+  --heatmap-bg-color-4: #196127;
+}
+
+@supports (color: oklch(0% 0 0)) {
+  :root.light {
+    --selection-text-color: oklch(99% 0.016 95.2deg);
+    --selection-bg-color: oklch(31.5% 0.027 78.5deg);
+    --color-chrome-theme: oklch(95.9% 0.007 80.7deg);
+    --color-bg-canvas: oklch(95.9% 0.007 80.7deg);
+    --color-bg-surface: oklch(100% 0 0deg);
+    --color-bg-muted: oklch(98.3% 0.008 74.6deg);
+    --color-text-primary: oklch(27.8% 0.026 52.1deg);
+    --color-text-secondary: oklch(43.6% 0.021 56.2deg);
+    --color-text-muted: oklch(61.9% 0.016 57.7deg);
+    --color-border-subtle: oklch(90.7% 0.008 63.5deg);
+    --color-border-strong: oklch(79.1% 0.014 57.2deg);
+    --color-accent: oklch(52% 0.17 43.78deg);
+    --color-accent-soft: oklch(92.3% 0.035 74.2deg);
+    --color-danger: oklch(62.1% 0.223 27.2deg);
+    --color-success: oklch(55% 0.115 152deg);
+    --color-focus-ring: oklch(76.9% 0.078 72.7deg / 48%);
+    --color-overlay-strong: oklch(27.8% 0.026 52.1deg / 45%);
+    --color-gallery-scrollbar: oklch(27.8% 0.026 52.1deg / 18%);
+  }
+}
