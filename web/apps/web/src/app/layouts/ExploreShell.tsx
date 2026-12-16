@@ -13,7 +13,6 @@ import {
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useInstanceIdentity } from "../../api/queries";
-import { useSession } from "../../api/session";
 import { LanguageToggle } from "./LanguageToggle";
 import { ThemeToggle } from "./ThemeToggle";
 import { useCenterBarLead } from "./useCenterBarLead";
@@ -45,18 +44,13 @@ export function ExploreShell({
 }) {
   const { t } = useTranslation();
   const identity = useInstanceIdentity();
-  const { data: session = null } = useSession();
   const label = identity.label || t("brand.name");
   const lead = useCenterBarLead();
-  // Search has no in-column page heading, so its bar title is the page's h1.
-  const BarTitle = lead?.kind === "search" ? "h1" : Title;
+  // Search and Explore have no in-column page heading, so their bar title is
+  // the page's h1.
+  const BarTitle = lead?.kind === "search" || lead?.kind === "explore" ? "h1" : Title;
 
-  const accountLink = session ? (
-    <Link to="/" className="explore-login">
-      <ArrowLeft size={18} strokeWidth={1.7} aria-hidden="true" />
-      {t("nav.back")}
-    </Link>
-  ) : (
+  const accountLink = (
     <Link to="/login" className="explore-login">
       <LogIn size={18} strokeWidth={1.7} aria-hidden="true" />
       {t("nav.login")}
@@ -103,17 +97,10 @@ export function ExploreShell({
                 <ThemeToggle />
                 <LanguageToggle />
               </span>
-              {session ? (
-                <Link to="/" className="explore-top__login">
-                  <ArrowLeft size={14} aria-hidden="true" />
-                  {t("nav.back")}
-                </Link>
-              ) : (
-                <Link to="/login" className="explore-top__login">
-                  {t("nav.login")}
-                  <ArrowRight size={14} aria-hidden="true" />
-                </Link>
-              )}
+              <Link to="/login" className="explore-top__login">
+                {t("nav.login")}
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
             </div>
           </header>
 

@@ -34,6 +34,7 @@ runs:
         go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
         go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
         go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@v2.32.0
+        go install github.com/google/gnostic/cmd/protoc-gen-openapi@v0.7.1
 
     # proto-lint and proto-breaking-http shell out to these.
     - name: Install API toolchain

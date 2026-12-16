@@ -1,6 +1,7 @@
 import type { ParseKeys } from "i18next";
 import {
   Bell,
+  Compass,
   FileText,
   Fingerprint,
   Globe,
@@ -25,8 +26,8 @@ export type RouteTo = FileRouteTypes["to"];
 export type NavLabelKey = ParseKeys;
 
 export interface NavItem {
-  to: "/" | "/notifications" | "/articles";
-  labelKey: "nav.timeline" | "nav.notifications" | "nav.articles";
+  to: "/" | "/explore" | "/notifications" | "/articles";
+  labelKey: "nav.timeline" | "nav.explore" | "nav.notifications" | "nav.articles";
   icon: LucideIcon;
   exact?: boolean;
 }
@@ -38,6 +39,7 @@ export interface NavItem {
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", labelKey: "nav.timeline", icon: Home, exact: true },
+  { to: "/explore", labelKey: "nav.explore", icon: Compass },
   { to: "/notifications", labelKey: "nav.notifications", icon: Bell },
   { to: "/articles", labelKey: "nav.articles", icon: FileText },
 ];

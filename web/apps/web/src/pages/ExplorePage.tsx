@@ -1,7 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { ExploreShell } from "@/app/layouts/ExploreShell";
 import { EmptyState } from "@/components/ui/Page";
 import { EchoFeedRow, EchoSkeleton, echoListQuery } from "@/entities/echo";
 
@@ -9,8 +8,9 @@ import { EchoFeedRow, EchoSkeleton, echoListQuery } from "@/entities/echo";
 const exploreQuery = echoListQuery({ visibility: "public" });
 
 /**
- * The signed-out landing page: a flat, chronological read of the public
- * timeline. The shell owns the three regions; this page owns the feed rows.
+ * The signed-out landing page and the member sidebar's Explore destination: a
+ * flat, chronological read of the public timeline. The shell owns the three
+ * regions; this page owns the feed rows.
  */
 export function ExplorePage() {
   const { t } = useTranslation();
@@ -38,7 +38,7 @@ export function ExplorePage() {
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   return (
-    <ExploreShell>
+    <>
       <section className="flex flex-col" aria-busy={isPending}>
         {isPending ? (
           <>
@@ -71,6 +71,6 @@ export function ExplorePage() {
       {isFetchingNextPage ? (
         <p className="py-4 text-center text-xs text-muted">{t("common.loading")}</p>
       ) : null}
-    </ExploreShell>
+    </>
   );
 }

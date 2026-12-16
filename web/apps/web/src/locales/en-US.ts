@@ -28,6 +28,7 @@ export const enUS = {
   },
   nav: {
     timeline: "Home",
+    explore: "Explore",
     search: "Search",
     tags: "Tags",
     articles: "Articles",

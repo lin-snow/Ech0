@@ -5,7 +5,7 @@ import type { HomeSearch } from "@/pages/HomePage";
  * reading surface behind the sheet, so it needs the tab the visitor left
  * behind without putting it in the panel's URL.
  */
-let lastHomeSearch: HomeSearch = { tab: "explore" };
+let lastHomeSearch: HomeSearch = {};
 let returnHref = "/";
 
 export function rememberHomeSearch(search: HomeSearch): void {

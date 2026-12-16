@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogTitle } from "@ech0/ui/dialog";
-import { ArrowLeft, Plus, ScanFace, Search, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Compass, Plus, ScanFace, Search, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type AnimationEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Session } from "@ech0/api-client";
@@ -89,6 +89,7 @@ export function HomeShell({
   overlay?: boolean;
 }) {
   const { data: session = null } = useQuery(sessionQuery);
+  const explore = useLocation({ select: (location) => location.pathname === "/explore" });
 
   return session ? (
     <MemberShell session={session} overlay={overlay}>
@@ -96,7 +97,7 @@ export function HomeShell({
     </MemberShell>
   ) : (
     <ExploreShell titleAs="span">
-      <div className="explore-body">{children}</div>
+      {explore ? children : <div className="explore-body">{children}</div>}
     </ExploreShell>
   );
 }
@@ -156,6 +157,16 @@ function MemberShell({
                   aria-hidden="true"
                 />
                 <span className="center-title__label">{t("search.title")}</span>
+              </h1>
+            ) : lead?.kind === "explore" ? (
+              <h1 className="center-title">
+                <Compass
+                  className="center-title__icon"
+                  size={18}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+                <span className="center-title__label">{t("explore.title")}</span>
               </h1>
             ) : (
               <Link to="/" className="app-center__brand" aria-label={label}>

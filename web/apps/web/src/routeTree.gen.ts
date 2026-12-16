@@ -15,7 +15,6 @@ import { Route as PanelRouteImport } from './routes/_panel'
 import { Route as PublicRouteImport } from './routes/_public'
 import { Route as SessionRouteImport } from './routes/_session'
 import { Route as SetupRouteImport } from './routes/_setup'
-import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as PublishRouteImport } from './routes/publish'
 import { Route as WidgetRouteImport } from './routes/widget'
 import { Route as GuestDeviceRouteImport } from './routes/_guest/device'
@@ -26,6 +25,7 @@ import { Route as OverlaySettingsRouteImport } from './routes/_overlay/settings'
 import { Route as PanelAdminRouteImport } from './routes/_panel/admin'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicAboutRouteImport } from './routes/_public/about'
+import { Route as PublicExploreRouteImport } from './routes/_public/explore'
 import { Route as PublicPrivacyRouteImport } from './routes/_public/privacy'
 import { Route as PublicSearchRouteImport } from './routes/_public/search'
 import { Route as SessionChatRouteImport } from './routes/_session/chat'
@@ -80,11 +80,6 @@ const SetupRoute = SetupRouteImport.update({
   id: '/_setup',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ExploreRoute = ExploreRouteImport.update({
-  id: '/explore',
-  path: '/explore',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const PublishRoute = PublishRouteImport.update({
   id: '/publish',
   path: '/publish',
@@ -133,6 +128,11 @@ const PublicIndexRoute = PublicIndexRouteImport.update({
 const PublicAboutRoute = PublicAboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => PublicRoute,
+} as any)
+const PublicExploreRoute = PublicExploreRouteImport.update({
+  id: '/explore',
+  path: '/explore',
   getParentRoute: () => PublicRoute,
 } as any)
 const PublicPrivacyRoute = PublicPrivacyRouteImport.update({
@@ -286,7 +286,6 @@ const PublicUUsernameRoute = PublicUUsernameRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
-  '/explore': typeof ExploreRoute
   '/publish': typeof PublishRoute
   '/widget': typeof WidgetRoute
   '/device': typeof GuestDeviceRoute
@@ -296,6 +295,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof OverlaySettingsRouteWithChildren
   '/admin': typeof PanelAdminRouteWithChildren
   '/about': typeof PublicAboutRoute
+  '/explore': typeof PublicExploreRoute
   '/privacy': typeof PublicPrivacyRoute
   '/search': typeof PublicSearchRoute
   '/chat': typeof SessionChatRoute
@@ -328,7 +328,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
-  '/explore': typeof ExploreRoute
   '/publish': typeof PublishRoute
   '/widget': typeof WidgetRoute
   '/device': typeof GuestDeviceRoute
@@ -336,6 +335,7 @@ export interface FileRoutesByTo {
   '/register': typeof GuestRegisterRoute
   '/notifications': typeof OverlayNotificationsRoute
   '/about': typeof PublicAboutRoute
+  '/explore': typeof PublicExploreRoute
   '/privacy': typeof PublicPrivacyRoute
   '/search': typeof PublicSearchRoute
   '/chat': typeof SessionChatRoute
@@ -374,7 +374,6 @@ export interface FileRoutesById {
   '/_public': typeof PublicRouteWithChildren
   '/_session': typeof SessionRouteWithChildren
   '/_setup': typeof SetupRouteWithChildren
-  '/explore': typeof ExploreRoute
   '/publish': typeof PublishRoute
   '/widget': typeof WidgetRoute
   '/_guest/device': typeof GuestDeviceRoute
@@ -384,6 +383,7 @@ export interface FileRoutesById {
   '/_overlay/settings': typeof OverlaySettingsRouteWithChildren
   '/_panel/admin': typeof PanelAdminRouteWithChildren
   '/_public/about': typeof PublicAboutRoute
+  '/_public/explore': typeof PublicExploreRoute
   '/_public/privacy': typeof PublicPrivacyRoute
   '/_public/search': typeof PublicSearchRoute
   '/_session/chat': typeof SessionChatRoute
@@ -419,7 +419,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/explore'
     | '/publish'
     | '/widget'
     | '/device'
@@ -429,6 +428,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/admin'
     | '/about'
+    | '/explore'
     | '/privacy'
     | '/search'
     | '/chat'
@@ -461,7 +461,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/explore'
     | '/publish'
     | '/widget'
     | '/device'
@@ -469,6 +468,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/notifications'
     | '/about'
+    | '/explore'
     | '/privacy'
     | '/search'
     | '/chat'
@@ -506,7 +506,6 @@ export interface FileRouteTypes {
     | '/_public'
     | '/_session'
     | '/_setup'
-    | '/explore'
     | '/publish'
     | '/widget'
     | '/_guest/device'
@@ -516,6 +515,7 @@ export interface FileRouteTypes {
     | '/_overlay/settings'
     | '/_panel/admin'
     | '/_public/about'
+    | '/_public/explore'
     | '/_public/privacy'
     | '/_public/search'
     | '/_session/chat'
@@ -555,7 +555,6 @@ export interface RootRouteChildren {
   PublicRoute: typeof PublicRouteWithChildren
   SessionRoute: typeof SessionRouteWithChildren
   SetupRoute: typeof SetupRouteWithChildren
-  ExploreRoute: typeof ExploreRoute
   PublishRoute: typeof PublishRoute
   WidgetRoute: typeof WidgetRoute
   StepupOauthRoute: typeof StepupOauthRoute
@@ -603,13 +602,6 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof SetupRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/explore': {
-      id: '/explore'
-      path: '/explore'
-      fullPath: '/explore'
-      preLoaderRoute: typeof ExploreRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/publish': {
@@ -680,6 +672,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof PublicAboutRouteImport
+      parentRoute: typeof PublicRoute
+    }
+    '/_public/explore': {
+      id: '/_public/explore'
+      path: '/explore'
+      fullPath: '/explore'
+      preLoaderRoute: typeof PublicExploreRouteImport
       parentRoute: typeof PublicRoute
     }
     '/_public/privacy': {
@@ -981,6 +980,7 @@ const PanelRouteWithChildren = PanelRoute._addFileChildren(PanelRouteChildren)
 
 interface PublicRouteChildren {
   PublicAboutRoute: typeof PublicAboutRoute
+  PublicExploreRoute: typeof PublicExploreRoute
   PublicPrivacyRoute: typeof PublicPrivacyRoute
   PublicSearchRoute: typeof PublicSearchRoute
   PublicIndexRoute: typeof PublicIndexRoute
@@ -994,6 +994,7 @@ interface PublicRouteChildren {
 
 const PublicRouteChildren: PublicRouteChildren = {
   PublicAboutRoute: PublicAboutRoute,
+  PublicExploreRoute: PublicExploreRoute,
   PublicPrivacyRoute: PublicPrivacyRoute,
   PublicSearchRoute: PublicSearchRoute,
   PublicIndexRoute: PublicIndexRoute,
@@ -1038,7 +1039,6 @@ const rootRouteChildren: RootRouteChildren = {
   PublicRoute: PublicRouteWithChildren,
   SessionRoute: SessionRouteWithChildren,
   SetupRoute: SetupRouteWithChildren,
-  ExploreRoute: ExploreRoute,
   PublishRoute: PublishRoute,
   WidgetRoute: WidgetRoute,
   StepupOauthRoute: StepupOauthRoute,

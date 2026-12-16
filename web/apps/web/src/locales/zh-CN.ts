@@ -28,6 +28,7 @@ export const zhCN: Messages = {
   },
   nav: {
     timeline: "首页",
+    explore: "探索",
     search: "搜索",
     tags: "标签",
     articles: "文章",

@@ -6,12 +6,12 @@ import { sessionQuery } from "../../api/session";
 import { HomePage } from "../../pages/HomePage";
 
 const homeSearchSchema = z.object({
-  tab: z.enum(["explore", "circle"]).catch("explore").default("explore"),
+  tab: z.literal("circle").optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/_public/")({
   validateSearch: homeSearchSchema,
-  // The timeline is the signed-in home. Visitors get the public Explore page.
+  // The timeline is the signed-in home at `/`. Visitors get the public Explore page.
   beforeLoad: async ({ context }) => {
     const session = await context.queryClient.ensureQueryData(sessionQuery);
     if (!session) throw redirect({ to: "/explore" });

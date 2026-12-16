@@ -11,9 +11,9 @@ import {
   timelineQuery,
 } from "../entities/echo";
 
-/** The home's URL state: which feed it shows. */
+/** The home's URL state: `?tab=circle` swaps the timeline for the Circle feed. */
 export interface HomeSearch {
-  tab: "explore" | "circle";
+  tab?: "circle";
 }
 
 export interface HomePageProps {
@@ -35,9 +35,9 @@ function hostOf(url: string): string {
 }
 
 /**
- * The member home: the timeline. The Circle feed is the same
- * surface one URL away (`?tab=circle`, offered by the rail), so it names itself
- * on arrival; the timeline needs no title, it is what the home is.
+ * The member home: the timeline at `/`. The Circle feed is the same surface one
+ * URL away (`?tab=circle`, offered by the rail), so it names itself on arrival;
+ * the timeline needs no title, it is what the home is.
  */
 export function HomePage({ search, background = false }: HomePageProps) {
   const { t } = useTranslation();
@@ -60,14 +60,14 @@ export function HomePage({ search, background = false }: HomePageProps) {
       ) : (
         <div className="home-feed">
           <EchoComposer />
-          <ExploreFeed />
+          <TimelineFeed />
         </div>
       )}
     </div>
   );
 }
 
-function ExploreFeed() {
+function TimelineFeed() {
   const { t } = useTranslation();
   const { data, isPending, isError, refetch, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery(timelineQuery);
