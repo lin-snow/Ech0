@@ -17,11 +17,14 @@ runs:
       with:
         tool: just@1.59.0
 
+    # install-action does not ship these Go tools; go install keeps the pins.
     - name: Install lint and generate tools
       if: inputs.full == 'true'
-      uses: taiki-e/install-action@v2
-      with:
-        tool: golangci-lint@2.13.2,buf@1.75.0,sqlc@1.31.1
+      shell: bash
+      run: |
+        go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.13.2
+        go install github.com/bufbuild/buf/cmd/buf@v1.75.0
+        go install github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 
     # buf.gen.yaml uses local plugins, so they must be on PATH.
     - name: Install protoc plugins
