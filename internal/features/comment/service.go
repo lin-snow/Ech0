@@ -38,9 +38,9 @@ const (
 	minCommentSubmit = 2 * time.Second
 	maxCommentForm   = 24 * time.Hour
 
-	commentMinute = time.Minute
-	commentHour   = time.Hour
-	commentDup    = 90 * time.Second
+	commentBurstWindow     = time.Minute
+	commentSustainedWindow = time.Hour
+	commentDup             = 90 * time.Second
 )
 
 // CommentCaptcha is the narrow proof-of-work surface the comment service uses.
@@ -596,20 +596,20 @@ func (s *CommentService) parent(ctx context.Context, echoID entity.EchoID, rawID
 
 func (s *CommentService) checkRate(ctx context.Context, now time.Time, ipHash, email string, author *entity.UserID) error {
 	minute, err := s.comments.CountRecent(ctx, CommentRate{
-		IPHash: ipHash, Email: email, AuthorID: author, Since: now.Add(-commentMinute),
+		IPHash: ipHash, Email: email, AuthorID: author, Since: now.Add(-commentBurstWindow),
 	})
 	if err != nil {
 		return apierror.Internal(err)
 	}
 	hour, err := s.comments.CountRecent(ctx, CommentRate{
-		IPHash: ipHash, Email: email, AuthorID: author, Since: now.Add(-commentHour),
+		IPHash: ipHash, Email: email, AuthorID: author, Since: now.Add(-commentSustainedWindow),
 	})
 	if err != nil {
 		return apierror.Internal(err)
 	}
 	if (ipHash != "" && minute.IP >= 3) || (ipHash != "" && hour.IP >= 20) ||
 		(email != "" && minute.Email >= 3) || (author != nil && minute.Author >= 3) {
-		return apierror.RateLimited(commentMinute, map[string]string{"scope": "comment"})
+		return apierror.RateLimited(commentBurstWindow, map[string]string{"scope": "comment"})
 	}
 	return nil
 }

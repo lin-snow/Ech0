@@ -18,7 +18,7 @@ import (
 
 	"github.com/lin-snow/ech0/internal/apierror"
 	"github.com/lin-snow/ech0/internal/setting"
-	"github.com/lin-snow/ech0/pkg/gocap/cap"
+	gocap "github.com/lin-snow/ech0/pkg/gocap/cap"
 )
 
 const (
@@ -41,7 +41,7 @@ type Settings interface {
 
 type Service struct {
 	settings Settings
-	engine   *cap.Engine
+	engine   *gocap.Engine
 	secret   string
 
 	mu         sync.Mutex
@@ -52,7 +52,7 @@ type Service struct {
 // difficulty. The site secret lives only in this process, matching the
 // in-memory challenge store: a restart invalidates every outstanding token.
 func New(settings Settings) (*Service, error) {
-	engine, err := cap.New(cap.WithRateLimit(0, 0))
+	engine, err := gocap.New(gocap.WithRateLimit(0, 0))
 	if err != nil {
 		return nil, fmt.Errorf("captcha: engine: %w", err)
 	}
@@ -137,7 +137,7 @@ func (s *Service) Verify(token string) error {
 func (s *Service) Close() error { return s.engine.Close() }
 
 func (s *Service) register(difficulty int) error {
-	err := s.engine.RegisterSite(cap.SiteRegistration{
+	err := s.engine.RegisterSite(gocap.SiteRegistration{
 		SiteKey:        SiteKey,
 		Secret:         s.secret,
 		Difficulty:     difficulty,

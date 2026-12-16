@@ -11,7 +11,7 @@ Ech0 is a self-hosted personal microblog: one instance hosts one Space, users
 author Echoes on a local timeline, and comments, reactions, tags, files,
 notifications, webhooks, and instance subscriptions sit around that timeline.
 
-- Backend: Go 1.27.4, net/http ServeMux, gRPC-Gateway over Protocol Buffers,
+- Backend: Go 1.27.5, net/http ServeMux, gRPC-Gateway over Protocol Buffers,
   SQLite through sqlc.
 - Frontend: Vue 3.5, TypeScript 6, Vite 8, UnoCSS, Pinia, Vue Router, Vue Query.
   A pnpm workspace with `apps/web` and the `@ech0/*` packages.
@@ -208,7 +208,7 @@ While iterating, use the narrowest check: `go test ./internal/features/<f> -run 
 ## CI Reference
 
 - `.github/workflows/ci.yml` is one job running `just ci`; generator versions
-  are pinned there. Toolchains come from `go.mod` (1.27.4), `.node-version`
+  are pinned there. Toolchains come from `go.mod` (1.27.5), `.node-version`
   (26), and `web/package.json` (12.16.1).
 - Releases are cut by pushing a `vX.Y.Z` or `vX.Y.Z-rc.N` tag; the workflow
   builds the SPA, cross-compiles linux amd64/arm64 with `-ldflags` version
