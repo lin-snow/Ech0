@@ -491,8 +491,10 @@ type MergeSettingsRequest struct {
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// payload is the partial group schema. Omitted fields keep their value; an
 	// omitted secret keeps its stored value.
-	Payload       *structpb.Struct `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
-	ClearSecrets  []string         `protobuf:"bytes,3,rep,name=clear_secrets,json=clearSecrets,proto3" json:"clear_secrets,omitempty"`
+	Payload *structpb.Struct `protobuf:"bytes,2,opt,name=payload,proto3" json:"payload,omitempty"`
+	// clear_secrets names stored secret fields to remove; omitted secrets keep
+	// their stored value.
+	ClearSecrets  []string `protobuf:"bytes,3,rep,name=clear_secrets,json=clearSecrets,proto3" json:"clear_secrets,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }

@@ -1689,7 +1689,10 @@ export interface components {
          *      resource reference; position is the render order and is unique per Echo.
          */
         Attachment: {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description position is the zero-based render order inside the Echo.
+             */
             position?: number;
             /** @description file is the resolved File the attachment points at. */
             file?: components["schemas"]["File"];
@@ -2376,6 +2379,10 @@ export interface components {
             payload: {
                 [key: string]: unknown;
             };
+            /**
+             * @description clear_secrets names stored secret fields to remove; omitted secrets keep
+             *      their stored value.
+             */
             clearSecrets?: string[];
         };
         /** @description ModerateCommentsRequest applies one action to a set of comments. */

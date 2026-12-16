@@ -280,8 +280,9 @@ func (x *Echo) GetPublishedTime() *timestamppb.Timestamp {
 // Attachment is one ordered file reference inside an Echo. The file is a
 // resource reference; position is the render order and is unique per Echo.
 type Attachment struct {
-	state    protoimpl.MessageState `protogen:"open.v1"`
-	Position int32                  `protobuf:"varint,1,opt,name=position,proto3" json:"position,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// position is the zero-based render order inside the Echo.
+	Position int32 `protobuf:"varint,1,opt,name=position,proto3" json:"position,omitempty"`
 	// file is the resolved File the attachment points at.
 	File *File `protobuf:"bytes,2,opt,name=file,proto3" json:"file,omitempty"`
 	// is_cover marks the Article cover. At most one attachment per Echo has it.

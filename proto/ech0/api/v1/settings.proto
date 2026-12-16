@@ -170,6 +170,8 @@ message MergeSettingsRequest {
   // omitted secret keeps its stored value.
   google.protobuf.Struct payload = 2 [(google.api.field_behavior) = REQUIRED];
 
+  // clear_secrets names stored secret fields to remove; omitted secrets keep
+  // their stored value.
   repeated string clear_secrets = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 

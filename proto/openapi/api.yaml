@@ -2341,6 +2341,7 @@ components:
       properties:
         position:
           type: integer
+          description: position is the zero-based render order inside the Echo.
           format: int32
         file:
           allOf:
@@ -3346,6 +3347,9 @@ components:
           type: array
           items:
             type: string
+          description: |-
+            clear_secrets names stored secret fields to remove; omitted secrets keep
+             their stored value.
       description: MergeSettingsRequest merges values into one group.
     ModerateCommentsRequest:
       required:

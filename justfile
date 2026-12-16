@@ -35,6 +35,9 @@ web:
     cd web && pnpm install --frozen-lockfile
     cd web && pnpm run build
 
+web-build:
+    cd web && pnpm run build
+
 build: web
     go build -trimpath -o bin/ech0 ./cmd/ech0
 
@@ -98,7 +101,7 @@ proto-breaking ref="":
 proto-breaking-http ref="":
     ref="{{ref}}"; [ -n "$ref" ] || ref=$(git describe --tags --abbrev=0 2>/dev/null || true); if [ -z "$ref" ]; then echo "proto-breaking-http: no release tag yet, nothing released to break"; exit 0; fi; base=$(mktemp -d) && trap 'rm -rf "$base"' EXIT && git archive "$ref" proto | tar -x -C "$base" && (cd "$base/proto" && buf generate --template buf.gen.openapi.yaml --path api) && oasdiff breaking --fail-on ERR "$base/proto/openapi/openapi.yaml" proto/openapi/api.yaml
 
-ci: check gen-check types-check web-check sqlc-check proto-lint proto-breaking proto-breaking-http
+ci: web-build check gen-check types-check web-check sqlc-check proto-lint proto-breaking proto-breaking-http
 
 run:
     go run ./cmd/ech0
