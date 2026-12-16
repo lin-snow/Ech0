@@ -1414,6 +1414,46 @@ a.rail-instance__host:hover {
   padding: 1.25rem 1rem 3rem;
 }
 
+/* The member shell keeps its navigation in the left track and mounts
+   Explore's own centre and right columns beside it. The centre and right
+   columns use the same rules as the signed-out reading shell. */
+@media (width >= 640px) {
+  .explore-layout--member {
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    min-height: 0;
+  }
+}
+
+@media (640px <= width < 900px) {
+  .explore-layout--member {
+    grid-template-columns: var(--app-nav-slot) minmax(0, 1fr);
+  }
+
+  .explore-layout--member .explore-center {
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .explore-layout--member .explore-center::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (width >= 900px) {
+  .explore-layout--member .explore-center {
+    border-inline-start: 1px solid var(--border-subtle);
+  }
+}
+
+@media (width < 640px) {
+  .explore-layout--member .explore-center {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+}
+
 /* ---------------------------------------------------------- centre header */
 
 .explore-top {
@@ -1960,7 +2000,8 @@ a.rail-instance__host:hover {
 }
 
 .echo-count__char--out {
-  animation: echo-count-out-up 260ms cubic-bezier(0.32, 0.72, 0, 1) var(--echo-count-delay, 0ms) both;
+  animation: echo-count-out-up 260ms cubic-bezier(0.32, 0.72, 0, 1) var(--echo-count-delay, 0ms)
+    both;
 }
 
 .echo-count__char--in {

@@ -15,7 +15,7 @@ import { isAdministrator } from "@/lib/auth";
 import { Avatar } from "@/shared/ui/Avatar";
 import { togglePanel } from "../panel-background";
 import { NAV_ITEMS } from "../navigation";
-import { ExploreShell } from "./ExploreShell";
+import { ExploreCenter, ExploreRightRail, ExploreShell } from "./ExploreShell";
 import { HomeRail } from "./home/HomeRail";
 import { useCenterBarLead } from "./useCenterBarLead";
 /**
@@ -92,7 +92,7 @@ export function HomeShell({
   const explore = useLocation({ select: (location) => location.pathname === "/explore" });
 
   return session ? (
-    <MemberShell session={session} overlay={overlay}>
+    <MemberShell session={session} overlay={overlay} explore={explore}>
       {children}
     </MemberShell>
   ) : (
@@ -105,10 +105,12 @@ export function HomeShell({
 function MemberShell({
   session,
   overlay,
+  explore,
   children,
 }: {
   session: Session;
   overlay: boolean;
+  explore: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -128,7 +130,8 @@ function MemberShell({
     const link = [
       ...document.querySelectorAll<HTMLAnchorElement>(".app-nav__link, .app-tabbar__link"),
     ].find(
-      (candidate) => candidate.getAttribute("href") === pathname && candidate.getClientRects().length > 0,
+      (candidate) =>
+        candidate.getAttribute("href") === pathname && candidate.getClientRects().length > 0,
     );
     if (!link) return;
 
@@ -138,58 +141,70 @@ function MemberShell({
 
   return (
     <div className="app-page">
-      <div className={studio ? "app-frame app-frame--studio" : "app-frame"}>
-        <Sidebar unreadCount={unreadCount} />
+      {explore ? (
+        <div className="explore-layout explore-layout--member">
+          <Sidebar unreadCount={unreadCount} />
+          <ExploreCenter signedIn>{children}</ExploreCenter>
+          <ExploreRightRail />
+        </div>
+      ) : (
+        <div className={studio ? "app-frame app-frame--studio" : "app-frame"}>
+          <Sidebar unreadCount={unreadCount} />
 
-        <main className="app-center" id="main">
-          <header className="app-center__head">
-            {lead?.kind === "back" ? (
-              <Link to={lead.to} className="center-back">
-                <ArrowLeft size={18} strokeWidth={1.8} aria-hidden="true" />
-                <span>{lead.label}</span>
-              </Link>
-            ) : lead?.kind === "search" ? (
-              <h1 className="center-title">
-                <Search
-                  className="center-title__icon"
-                  size={18}
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                />
-                <span className="center-title__label">{t("search.title")}</span>
-              </h1>
-            ) : lead?.kind === "explore" ? (
-              <h1 className="center-title">
-                <Compass
-                  className="center-title__icon"
-                  size={18}
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                />
-                <span className="center-title__label">{t("explore.title")}</span>
-              </h1>
-            ) : (
-              <Link to="/" className="app-center__brand" aria-label={label}>
-                <span className="app-center__logo">
-                  {identity.logoUrl ? <img src={identity.logoUrl} alt="" /> : <BrandMark size={30} />}
-                </span>
-                <span className="app-center__title">{label}</span>
-              </Link>
-            )}
-          </header>
-          {/* No `x-scrollbar`: styling the webkit scrollbar switches the
+          <main className="app-center" id="main">
+            <header className="app-center__head">
+              {lead?.kind === "back" ? (
+                <Link to={lead.to} className="center-back">
+                  <ArrowLeft size={18} strokeWidth={1.8} aria-hidden="true" />
+                  <span>{lead.label}</span>
+                </Link>
+              ) : lead?.kind === "search" ? (
+                <h1 className="center-title">
+                  <Search
+                    className="center-title__icon"
+                    size={18}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                  <span className="center-title__label">{t("search.title")}</span>
+                </h1>
+              ) : lead?.kind === "explore" ? (
+                <h1 className="center-title">
+                  <Compass
+                    className="center-title__icon"
+                    size={18}
+                    strokeWidth={1.8}
+                    aria-hidden="true"
+                  />
+                  <span className="center-title__label">{t("explore.title")}</span>
+                </h1>
+              ) : (
+                <Link to="/" className="app-center__brand" aria-label={label}>
+                  <span className="app-center__logo">
+                    {identity.logoUrl ? (
+                      <img src={identity.logoUrl} alt="" />
+                    ) : (
+                      <BrandMark size={30} />
+                    )}
+                  </span>
+                  <span className="app-center__title">{label}</span>
+                </Link>
+              )}
+            </header>
+            {/* No `x-scrollbar`: styling the webkit scrollbar switches the
               scroller to a classic one, which reserves a gutter and paints the
               thumb whenever the feed *can* scroll. The platform scrollbar shows
               up only while the reader scrolls. */}
-          <div className="app-center__card">{children}</div>
-        </main>
+            <div className="app-center__card">{children}</div>
+          </main>
 
-        <HomeRail
-          identity={identity}
-          administrator={isAdministrator(session)}
-          inert={overlay || undefined}
-        />
-      </div>
+          <HomeRail
+            identity={identity}
+            administrator={isAdministrator(session)}
+            inert={overlay || undefined}
+          />
+        </div>
+      )}
 
       <button
         type="button"
