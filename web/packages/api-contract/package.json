@@ -1,0 +1,24 @@
+{
+  "name": "@ech0/api-contract",
+  "version": "0.0.0",
+  "private": true,
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "vp pack",
+    "type-check": "tsc -p tsconfig.json --noEmit",
+    "generate": "openapi-typescript ../../../proto/openapi/api.yaml -o src/generated/schema.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0"
+  }
+}

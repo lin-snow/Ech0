@@ -1,0 +1,27 @@
+import { useMatchRoute } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
+
+/** What leads the centre bar instead of the Explore mark or instance brand. */
+export type CenterBarLead =
+  | { kind: "back"; to: "/" | "/articles"; label: string }
+  | { kind: "search" };
+
+/**
+ * Detail routes put a back link in the centre bar's leading slot; the search
+ * route puts the search title there. Other routes keep their default mark.
+ */
+export function useCenterBarLead(): CenterBarLead | null {
+  const { t } = useTranslation();
+  const matchRoute = useMatchRoute();
+
+  if (matchRoute({ to: "/echo/$echoId", fuzzy: false })) {
+    return { kind: "back", to: "/", label: t("nav.back") };
+  }
+  if (matchRoute({ to: "/articles/$articleId", fuzzy: false })) {
+    return { kind: "back", to: "/articles", label: t("articles.back") };
+  }
+  if (matchRoute({ to: "/search", fuzzy: false })) {
+    return { kind: "search" };
+  }
+  return null;
+}

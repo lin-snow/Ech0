@@ -1,0 +1,202 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+// WebhookService manages outbound HTTP endpoints. Delivery is asynchronous and
+// best-effort; this contract only stores configuration and probes an endpoint.
+service WebhookService {
+  // ListWebhooks returns every endpoint, newest first. The collection is
+  // bounded and is not paginated.
+  rpc ListWebhooks(ListWebhooksRequest) returns (ListWebhooksResponse) {
+    option (google.api.http) = {get: "/api/v1/webhooks"};
+  }
+
+  // GetWebhook returns one endpoint, with its secret redacted.
+  rpc GetWebhook(GetWebhookRequest) returns (Webhook) {
+    option (google.api.http) = {
+      get: "/api/v1/webhooks/{id}"
+    };
+  }
+
+  // RegisterWebhook stores an endpoint and returns its secret exactly once. It
+  // is a custom method because the one-time secret is not part of the resource.
+  rpc RegisterWebhook(RegisterWebhookRequest) returns (RegisterWebhookResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/webhooks:registerWebhook"
+      body: "*"
+    };
+  }
+
+  // UpdateWebhook replaces label, url, events, and enabled. It never changes
+  // the secret. An omitted enabled field keeps the stored value.
+  rpc UpdateWebhook(UpdateWebhookRequest) returns (Webhook) {
+    option (google.api.http) = {
+      patch: "/api/v1/webhooks/{id}"
+      body: "webhook"
+    };
+    option (google.api.method_signature) = "webhook,update_mask";
+  }
+
+  // DeleteWebhook removes the endpoint. Queued deliveries stop at their next
+  // registry check.
+  rpc DeleteWebhook(DeleteWebhookRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/webhooks/{id}"};
+    option (google.api.method_signature) = "id";
+  }
+
+  // TestWebhook performs exactly one probe without retry. It ignores enabled
+  // and the event filter, does not retry, and does not update status.
+  rpc TestWebhook(TestWebhookRequest) returns (TestWebhookResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/webhooks/{id}:test"
+      body: "*"
+    };
+  }
+
+  // RotateWebhookSecret replaces the secret and returns it exactly once.
+  rpc RotateWebhookSecret(RotateWebhookSecretRequest) returns (RotateWebhookSecretResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/webhooks/{id}:rotateSecret"
+      body: "*"
+    };
+  }
+}
+
+// Webhook is one stored endpoint. The secret is never part of a read.
+message Webhook {
+  // id is the server-assigned webhook id.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // label is the operator-supplied label.
+  string label = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // url is the absolute destination; only http and https are accepted.
+  string url = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // events filters delivery by event type; empty matches every type.
+  repeated string events = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // enabled gates delivery without deleting the endpoint. Omission on create
+  // means true; omission on update keeps the stored value.
+  optional bool enabled = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // last_status_code is the HTTP status of the most recent delivery attempt,
+  // or 0 when none has completed.
+  int32 last_status_code = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // last_error_message is the reason the most recent attempt failed, and is
+  // empty on success.
+  string last_error_message = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // last_attempt_time is when the most recent delivery was attempted.
+  google.protobuf.Timestamp last_attempt_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // create_time is when the endpoint was created.
+  google.protobuf.Timestamp create_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // update_time is when the endpoint was last modified.
+  google.protobuf.Timestamp update_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // version is the optimistic-concurrency counter; every write bumps it.
+  int64 version = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// RegisterWebhookRequest registers a new endpoint. It is not idempotent: a
+// retry creates a second endpoint, so a caller that must not duplicate stores
+// the returned name.
+message RegisterWebhookRequest {
+  // webhook carries label, url, events, and enabled. Read-only fields are
+  // ignored.
+  Webhook webhook = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RegisterWebhookResponse returns the stored endpoint and its new secret.
+message RegisterWebhookResponse {
+  // webhook is the stored endpoint, with the secret redacted.
+  Webhook webhook = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // secret is the plaintext signing secret. It is returned once and never
+  // stored in plaintext.
+  string secret = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// UpdateWebhookRequest replaces the endpoint's configuration.
+message UpdateWebhookRequest {
+  // id selects the Webhook to write; the body carries the desired state.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // webhook carries the replacement fields.
+  Webhook webhook = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // update_mask lists the fields to write. An empty mask writes every field
+  // present on webhook.
+  google.protobuf.FieldMask update_mask = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// DeleteWebhookRequest names the endpoint to remove.
+message DeleteWebhookRequest {
+  // id is the server-assigned webhook id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetWebhookRequest selects one endpoint.
+message GetWebhookRequest {
+  // id is the server-assigned webhook id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// TestWebhookRequest names the endpoint to probe.
+message TestWebhookRequest {
+  // id is the server-assigned webhook id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// TestWebhookResponse reports the single probe's outcome.
+message TestWebhookResponse {
+  // ok is true when the probe returned a 2xx status.
+  bool ok = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // status_code is the HTTP status the endpoint returned, or 0 when no
+  // response arrived.
+  int32 status_code = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // latency is the probe round trip.
+  google.protobuf.Duration latency = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // error_message is the transport failure, and is empty when a response
+  // arrived.
+  string error_message = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// RotateWebhookSecretRequest names the endpoint whose secret is replaced.
+message RotateWebhookSecretRequest {
+  // id is the server-assigned webhook id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RotateWebhookSecretResponse returns the new secret.
+message RotateWebhookSecretResponse {
+  // secret is the new plaintext signing secret. It is returned once and never
+  // stored in plaintext.
+  string secret = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListWebhooksRequest has no fields: the endpoint collection is bounded, so
+// ListWebhooks returns every endpoint in one response.
+message ListWebhooksRequest {}
+
+// ListWebhooksResponse is the whole endpoint collection.
+message ListWebhooksResponse {
+  // webhooks is every endpoint, newest first.
+  repeated Webhook webhooks = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

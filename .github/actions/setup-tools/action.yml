@@ -1,0 +1,41 @@
+name: Setup Tools
+description: "Install the pinned CLI toolchain. Set full to false for workflows that only build."
+
+inputs:
+  full:
+    description: Install the lint, generate and API toolchain in addition to `just`.
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    # Versions that write committed files are pinned; a floating generator would
+    # turn upstream formatting changes into a red build.
+    - name: Install just
+      uses: taiki-e/install-action@v2
+      with:
+        tool: just@1.59.0
+
+    - name: Install lint and generate tools
+      if: inputs.full == 'true'
+      uses: taiki-e/install-action@v2
+      with:
+        tool: golangci-lint@2.13.2,buf@1.75.0,sqlc@1.31.1
+
+    # buf.gen.yaml uses local plugins, so they must be on PATH.
+    - name: Install protoc plugins
+      if: inputs.full == 'true'
+      shell: bash
+      run: |
+        go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+        go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.2
+        go install github.com/grpc-ecosystem/grpc-gateway/v2/protoc-gen-grpc-gateway@v2.32.0
+
+    # proto-lint and proto-breaking-http shell out to these.
+    - name: Install API toolchain
+      if: inputs.full == 'true'
+      shell: bash
+      run: |
+        go install github.com/googleapis/api-linter/cmd/api-linter@v1.72.0
+        go install github.com/oasdiff/oasdiff@v1.42.0

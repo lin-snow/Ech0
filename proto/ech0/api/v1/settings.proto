@@ -1,0 +1,180 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// SettingsService is the instance settings contract. Each group has a typed
+// schema in the service layer; the group resource carries that schema as
+// Struct so adding a field does not require a transport change.
+service SettingsService {
+  // GetPublicSettings returns the anonymous site configuration. It never
+  // contains a secret or an admin-only field.
+  rpc GetPublicSettings(GetPublicSettingsRequest) returns (PublicSettings) {
+    option (google.api.http) = {
+      get: "/api/v1/public-settings"
+    };
+  }
+
+  // GetSetting returns one group with its revision and apply status. The name
+  // is always "settings/<key>", where <key> is the stable key such as
+  // "setting.storage".
+  rpc GetSetting(GetSettingRequest) returns (Setting) {
+    option (google.api.http) = {
+      get: "/api/v1/settings/{id}"
+    };
+    option (google.api.method_signature) = "id";
+  }
+
+  // ListSettings returns every group, newest revision first. It is the admin
+  // index; the public view is GetPublicSettings.
+  rpc ListSettings(ListSettingsRequest) returns (ListSettingsResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/settings"
+    };
+    option (google.api.method_signature) = "";
+  }
+
+  // MergeSettings merges payload into one group. Omitted fields keep their
+  // value; an omitted secret keeps its stored value. clear_secrets erases the
+  // named secret fields.
+  rpc MergeSettings(MergeSettingsRequest) returns (Setting) {
+    option (google.api.http) = {
+      post: "/api/v1/settings/{id}:merge"
+      body: "*"
+    };
+  }
+
+  // ReconcileSettings retries the current desired revision without changing
+  // it. It is idempotent and returns the resulting view.
+  rpc ReconcileSettings(ReconcileSettingsRequest) returns (Setting) {
+    option (google.api.http) = {
+      post: "/api/v1/settings/{id}:reconcile"
+      body: "*"
+    };
+  }
+}
+
+// GetPublicSettingsRequest selects the singleton.
+message GetPublicSettingsRequest {}
+
+// PublicSettings is the stable anonymous subset of the system group.
+message PublicSettings {
+  // site_title is the browser title and the header wordmark.
+  string site_title = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // instance_label is the human-readable instance name.
+  string instance_label = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // server_url is the canonical external address of the instance.
+  string server_url = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // logo_file_id is the logo File; empty when no logo is set.
+  string logo_file_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // allow_register reports whether self-registration is open.
+  bool allow_register = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // locale is the instance default UI locale.
+  string locale = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // icp is the Chinese ICP filing number shown in the footer.
+  string icp = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // footer is the operator-supplied footer HTML.
+  string footer = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // meting_api is the music API endpoint used by the audio player.
+  string meting_api = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // custom_css is operator CSS injected into every page.
+  string custom_css = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // custom_js is operator JavaScript injected into every page.
+  string custom_js = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // privacy_policy is the privacy statement Markdown.
+  string privacy_policy = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // show_privacy_footer controls the privacy link in the footer.
+  bool show_privacy_footer = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GetSettingsRequest selects one group.
+message GetSettingRequest {
+  // id is the group key, such as "core" or "media".
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Setting is one configuration group. Secret fields are always redacted;
+// secret_set reports which fields currently have a stored value.
+message Setting {
+  // id is the group key, such as "core" or "media".
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // payload is the group's typed schema, decoded into Struct. Secret fields
+  // are redacted.
+  google.protobuf.Struct payload = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // revision is the desired revision of the group; every write bumps it.
+  int64 revision = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // applied_revision is the revision the runtime has actually applied.
+  int64 applied_revision = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // status is the last apply result: "applied", "pending", or "failed".
+  string status = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // apply_error carries the reason when status is "failed", and is empty
+  // otherwise.
+  string apply_error = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // has_secret reports whether the group has any stored secret.
+  bool has_secret = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // secret_set marks, per secret field, whether a value is stored.
+  map<string, bool> secret_set = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // applied_time is when the runtime last applied a revision.
+  google.protobuf.Timestamp applied_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // update_time is when the group was last written.
+  google.protobuf.Timestamp update_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // updater_id is the principal that last wrote the group.
+  string updater_id = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListSettingsRequest has no fields: the group index is bounded, so
+// ListSettings returns every group in one response.
+message ListSettingsRequest {}
+
+// ListSettingsResponse is the whole group index.
+message ListSettingsResponse {
+  // settings are every group, newest revision first.
+  repeated Setting settings = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// MergeSettingsRequest merges values into one group.
+message MergeSettingsRequest {
+  // id is the group key, such as "core" or "media".
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // payload is the partial group schema. Omitted fields keep their value; an
+  // omitted secret keeps its stored value.
+  google.protobuf.Struct payload = 2 [(google.api.field_behavior) = REQUIRED];
+
+  repeated string clear_secrets = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ReconcileSettingsRequest selects the group to retry.
+message ReconcileSettingsRequest {
+  // id is the group key, such as "core" or "media".
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}

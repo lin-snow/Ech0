@@ -1,0 +1,155 @@
+syntax = "proto3";
+
+package ech0.event.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/event/v1;eventpb";
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// Envelope is the only JSON a webhook receiver parses. Internal event structs
+// are projected here at the delivery boundary and never serialized directly.
+//
+// The payload vocabulary follows the API contract exactly: a resource carries
+// its `id`, a reference is a `*_id`, an instant is `*_time`, and version is the
+// same int64 counter the API exposes. A receiver can therefore apply the same
+// parsing rules to a webhook body and a REST response.
+message Envelope {
+  // id is the event id, "evt_<uuidv7>"; stable for one event across every
+  // endpoint and retry.
+  string id = 1;
+  // type is the dotted event type, one of echo.created, echo.published,
+  // echo.updated, echo.deleted, comment.created, comment.status.updated,
+  // comment.deleted, webhook.test.
+  string type = 2;
+  // version is the envelope schema version; additive fields keep 1.
+  uint32 version = 3;
+  // occurred_time is when the event was produced.
+  google.protobuf.Timestamp occurred_time = 4;
+
+  oneof payload {
+    EchoCreated echo_created = 5;
+    EchoPublished echo_published = 12;
+    EchoUpdated echo_updated = 6;
+    EchoDeleted echo_deleted = 7;
+    CommentCreated comment_created = 8;
+    CommentStatusUpdated comment_status_updated = 9;
+    CommentDeleted comment_deleted = 10;
+    WebhookTest webhook_test = 11;
+  }
+}
+
+message EchoCreated {
+  Echo echo = 1;
+}
+
+// EchoPublished is emitted when a draft Article becomes public, including a
+// re-publish after an unpublish.
+message EchoPublished {
+  Echo echo = 1;
+}
+
+message EchoUpdated {
+  Echo echo = 1;
+}
+
+message EchoDeleted {
+  // id is the deleted Echo id.
+  string id = 1;
+}
+
+// Echo is the public projection of an Echo.
+message Echo {
+  // id is the Echo id.
+  string id = 1;
+  // author_id is the immutable author id.
+  string author_id = 2;
+  string content = 3;
+  string layout = 4;
+  string visibility = 5;
+  repeated Attachment attachments = 6;
+  // tags are the attached tags, as "tags/{id}".
+  repeated string tag_ids = 7;
+  Extension extension = 8;
+  google.protobuf.Timestamp create_time = 9;
+  google.protobuf.Timestamp update_time = 10;
+  // version matches the Echo's optimistic-concurrency counter.
+  int64 version = 11;
+  // kind is "echo" or "article".
+  string kind = 12;
+  // title is empty for a short Echo.
+  string title = 13;
+  // status is "draft" or "published".
+  string status = 14;
+  // published_time is when the Echo became readable; unset for a draft.
+  google.protobuf.Timestamp published_time = 15;
+}
+
+// Attachment is one ordered file reference inside an Echo.
+message Attachment {
+  // file_id is the attached File id.
+  string file_id = 1;
+  // position is the render order within the Echo; 0 is first.
+  int32 position = 2;
+  // is_cover marks the Article cover.
+  bool is_cover = 3;
+}
+
+// Extension is the rich-card payload, opaque to the server.
+message Extension {
+  // type selects the renderer.
+  string type = 1;
+  int32 schema_version = 2;
+  google.protobuf.Struct payload = 3;
+}
+
+message WebhookTest {
+  // webhook is the probed endpoint, as "webhooks/{id}".
+  string webhook_id = 1;
+  string message = 2;
+}
+
+// Comment is the public projection. Email, address hash, user agent, and the
+// moderation status are deliberately absent.
+message Comment {
+  // id is the Comment id.
+  string id = 1;
+  // echo_id is the parent Echo id.
+  string echo_id = 2;
+  // parent_id is the parent Comment; empty for a top-level comment.
+  string parent_id = 3;
+  string author_name = 4;
+  string author_website = 5;
+  string content = 6;
+  string source = 7;
+  bool pinned = 8;
+  bool deleted = 9;
+  google.protobuf.Timestamp create_time = 10;
+  google.protobuf.Timestamp update_time = 11;
+  // version matches the Comment's optimistic-concurrency counter.
+  int64 version = 12;
+}
+
+message CommentCreated {
+  Comment comment = 1;
+}
+
+// CommentStatusUpdated is a moderation transition. The body may be pending or
+// rejected, so only the identity and the new state leave the process.
+message CommentStatusUpdated {
+  // id is the moderated Comment id.
+  string id = 1;
+  // echo_id is the parent Echo id.
+  string echo_id = 2;
+  // status is the new moderation state.
+  string status = 3;
+  int64 version = 4;
+  google.protobuf.Timestamp update_time = 5;
+}
+
+message CommentDeleted {
+  // id is the deleted Comment id.
+  string id = 1;
+  // echo_id is the parent Echo id.
+  string echo_id = 2;
+}

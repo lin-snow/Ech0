@@ -1,0 +1,378 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+// FileService manages file metadata. Raw bytes stay outside this contract:
+// upload (multipart) and the content gateway (GET/HEAD /files/{id}/content)
+// are served by the HTTP layer, because neither fits a JSON RPC. Every RPC
+// here is JSON-only.
+//
+// A File is either managed (the server locates its bytes) or linked (url is
+// the address, and no mount is involved). Storage handles never cross this
+// boundary; a client reaches bytes through the file id.
+service FileService {
+  // ListFiles returns one page of every file.
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse) {
+    option (google.api.http) = {get: "/api/v1/files"};
+    option (google.api.method_signature) = "page_size,page_token";
+  }
+
+  // QueryFiles returns one filtered page of the file browser. Filtering is a
+  // custom method because AIP-132 reserves List fields for paging.
+  rpc QueryFiles(QueryFilesRequest) returns (QueryFilesResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/files:query"
+      body: "*"
+    };
+  }
+
+  // GetFile returns one file by id.
+  rpc GetFile(GetFileRequest) returns (File) {
+    option (google.api.http) = {get: "/api/v1/files/{id}"};
+    option (google.api.method_signature) = "id";
+  }
+
+  // CreateFile registers a linked file. Bytes never travel through this
+  // contract: the upload and content gateway are hand-written HTTP.
+  rpc CreateFile(CreateFileRequest) returns (File) {
+    option (google.api.http) = {
+      post: "/api/v1/files"
+      body: "file"
+    };
+    option (google.api.method_signature) = "file";
+  }
+
+  // UpdateFile renames a file, stores its description, or records measured
+  // metadata; content is immutable. A non-empty update_mask limits the write.
+  rpc UpdateFile(UpdateFileRequest) returns (File) {
+    option (google.api.http) = {
+      patch: "/api/v1/files/{id}"
+      body: "file"
+    };
+    option (google.api.method_signature) = "file,update_mask";
+  }
+
+  // DeleteFile removes an unreferenced file. Linked rows are deleted
+  // immediately; managed rows are tombstoned and their bytes swept.
+  rpc DeleteFile(DeleteFileRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/files/{id}"};
+    option (google.api.method_signature) = "id";
+  }
+}
+
+// File is the single stored-object resource a business row references. Bytes
+// are never part of the contract; the file id is the only handle a client
+// needs. How the server locates the bytes is not API surface.
+message File {
+  // id is the server-assigned file id.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // status is derived, never stored: "active" or "deleting".
+  string status = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // label is the display name shown in the file browser.
+  string label = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // mime_type is the IANA media type recorded at upload time.
+  string mime_type = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // size_bytes is the byte length of the content.
+  int64 size_bytes = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // checksum is the content digest, as "sha256:<hex>".
+  string checksum = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // external_url is the upstream address of a linked file, and empty for a
+  // managed one whose bytes the server holds. Presence is the only statement
+  // of how the file is stored.
+  string external_url = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // uploader_id is the principal that created the row.
+  string uploader_id = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // meta is display metadata measured by the uploading client. Absent when
+  // nothing is known; never used for authorization, quota, or byte handling.
+  FileMeta meta = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // create_time is when the row was created.
+  google.protobuf.Timestamp create_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // update_time is when the row was last modified.
+  google.protobuf.Timestamp update_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // deleting_time is when deletion started, and empty while the file is active.
+  optional google.protobuf.Timestamp deleting_time = 12
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // version is the optimistic-concurrency counter; every write bumps it.
+  int64 version = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // alt is the author's description of the content, for assistive technology
+  // and feed readers. Empty means the file has none; readers fall back to
+  // label. It is never a display name and never authorization input.
+  string alt = 14 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// FileMeta describes a File before its bytes arrive. Exactly one branch is
+// set and the branch IS the media kind; there is no separate kind field to
+// disagree with it. It is display-only: never used for authorization, quota,
+// or bytes.
+message FileMeta {
+  // payload is the measured metadata of exactly one media kind; the set branch
+  // is the kind.
+  oneof payload {
+    // image describes a still or motion image.
+    ImageMeta image = 1 [(google.api.field_behavior) = OPTIONAL];
+    // video describes a video stream.
+    VideoMeta video = 2 [(google.api.field_behavior) = OPTIONAL];
+    // audio describes an audio stream.
+    AudioMeta audio = 3 [(google.api.field_behavior) = OPTIONAL];
+    // document describes a paginated or textual document.
+    DocumentMeta document = 4 [(google.api.field_behavior) = OPTIONAL];
+  }
+}
+
+// ImageMeta is the measured metadata of an image.
+message ImageMeta {
+  // width is the pixel width in the stored orientation.
+  int32 width = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // height is the pixel height in the stored orientation.
+  int32 height = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // format is the detected format, such as "jpeg" or "png".
+  string format = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // has_alpha reports whether the image carries an alpha channel.
+  bool has_alpha = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // color_space is the detected color space, such as "srgb".
+  string color_space = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // exif is the capture metadata, when the image carries it.
+  ExifMeta exif = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // motion links a Live Photo's still to its motion component.
+  MotionMeta motion = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ExifMeta is camera metadata. GPS is intentionally absent: it is
+// physical-safety data, and the stored bytes still carry the original header.
+message ExifMeta {
+  // orientation is the EXIF orientation tag, 1 through 8.
+  int32 orientation = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // captured_local is the local wall time as written by the camera, with no
+  // zone invented.
+  string captured_local = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // captured_offset is the recorded UTC offset, such as "+08:00", when the
+  // camera wrote one.
+  string captured_offset = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // camera_make is the camera manufacturer string.
+  string camera_make = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // camera_model is the camera model string.
+  string camera_model = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // lens_model is the lens description string.
+  string lens_model = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // f_number is the aperture as an f-stop value.
+  double f_number = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // exposure_time_s is the shutter time in seconds.
+  double exposure_time_s = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // iso is the sensor sensitivity.
+  int32 iso = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // focal_length_mm is the focal length in millimetres.
+  double focal_length_mm = 10 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// VideoMeta is the measured metadata of a video.
+message VideoMeta {
+  // width is the pixel width.
+  int32 width = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // height is the pixel height.
+  int32 height = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // duration is the playback duration.
+  google.protobuf.Duration duration = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // codec is the detected video codec, such as "h264".
+  string codec = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // frame_rate is the exact rational frame rate.
+  FrameRate frame_rate = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // motion links a Live Photo's motion component to its still.
+  MotionMeta motion = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// MotionMeta describes a Live Photo without moving its bytes. It is written by
+// the analyze endpoint, never by a client.
+message MotionMeta {
+  // family is "pair" for a still plus motion component, or "single".
+  string family = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // role is "motion", "still", or "video".
+  string role = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // group_id ties the components of one Live Photo together.
+  string group_id = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // still_delay is how far into the motion component the still appears.
+  google.protobuf.Duration still_delay = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // video_offset_bytes is the motion segment's start in the container.
+  int64 video_offset_bytes = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // video_length_bytes is the motion segment's length in the container.
+  int64 video_length_bytes = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // video_format is the container of the motion component, such as "mov".
+  string video_format = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// FrameRate is an exact rational frame rate.
+message FrameRate {
+  // numerator is the frames-per-second numerator.
+  int64 numerator = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // denominator is the frames-per-second denominator.
+  int64 denominator = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// AudioMeta is the measured metadata of an audio stream.
+message AudioMeta {
+  // duration is the playback duration.
+  google.protobuf.Duration duration = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // codec is the detected audio codec, such as "aac".
+  string codec = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // sample_rate is the sample rate in hertz.
+  int32 sample_rate = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // channels is the channel count; 1 is mono and 2 is stereo.
+  int32 channels = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// DocumentMeta is the measured metadata of a document.
+message DocumentMeta {
+  // format is the detected format, such as "pdf" or "epub".
+  string format = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_count is the number of pages; 0 when the format is unpaginated.
+  int32 page_count = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // title is the document's own title, when it declares one.
+  string title = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // author is the document's own author, when it declares one.
+  string author = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // word_count is the extracted word count; 0 when extraction is skipped.
+  int64 word_count = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // is_encrypted reports whether the document needs a password to open.
+  bool is_encrypted = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListFilesRequest pages the file collection.
+message ListFilesRequest {
+  // page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is opaque; empty starts at the first page.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListFilesResponse is one page of the file browser.
+message ListFilesResponse {
+  // files is the requested page, newest first.
+  repeated File files = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // next_page_token is empty when the collection has ended.
+  string next_page_token = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// QueryFilesRequest filters and paginates the file browser.
+message QueryFilesRequest {
+  // search is a substring match on the display label.
+  string search = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // status is active or deleting; empty keeps both.
+  string status = 2 [(google.api.field_behavior) = OPTIONAL];
+
+
+  // uploader_id keeps only files uploaded by that principal.
+  string uploader_id = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+  int32 page_size = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is opaque; empty starts at the first page.
+  string page_token = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// QueryFilesResponse is one filtered page of the file browser.
+message QueryFilesResponse {
+  // files is the requested page, newest first.
+  repeated File files = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // next_page_token is empty when the collection has ended.
+  string next_page_token = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GetFileRequest names one file.
+message GetFileRequest {
+  // id is the server-assigned file id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// CreateFileRequest registers a linked file.
+message CreateFileRequest {
+  // file carries url, label, alt, and mime_type. Read-only fields are ignored.
+  File file = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateFileRequest writes the masked fields of one file.
+message UpdateFileRequest {
+  // id selects the File to write; the body carries the desired state.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // file carries the new values.
+  File file = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // update_mask lists the paths to write; empty writes label, alt, and meta.
+  google.protobuf.FieldMask update_mask = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// DeleteFileRequest names the file to remove.
+message DeleteFileRequest {
+  // id is the server-assigned file id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UploadFilesResponse answers the multipart upload route, which is not
+// transcoded because its body is multipart. The message is that route's
+// contract: the same File projection every other file response uses.
+message UploadFilesResponse {
+  // files are the created files, in request order.
+  repeated File files = 1;
+}

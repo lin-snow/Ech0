@@ -1,0 +1,161 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+// UserService is the account contract. Authentication (login, logout, tokens,
+// OAuth) is a separate domain and stays out of it.
+service UserService {
+  // ListUsers returns one page of accounts. Administrators only.
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+    option (google.api.http) = {get: "/api/v1/users"};
+  }
+
+  // GetUser returns one account. Administrators may read any account; every
+  // other caller may read only their own.
+  rpc GetUser(GetUserRequest) returns (User) {
+    option (google.api.http) = {
+      get: "/api/v1/users/{id}"
+    };
+  }
+
+  // UpdateUser edits profile fields, role, or status. Use "users/me" to target
+  // the calling principal; "role" and "status" require an administrator.
+  rpc UpdateUser(UpdateUserRequest) returns (User) {
+    option (google.api.http) = {
+      patch: "/api/v1/users/{id}"
+      body: "user"
+    };
+    option (google.api.method_signature) = "user,update_mask";
+  }
+
+  // TransferOwnership makes another account the space owner. The current owner
+  // becomes an admin in the same transaction.
+  rpc TransferOwnership(TransferOwnershipRequest) returns (User) {
+    option (google.api.http) = {
+      post: "/api/v1/users/{id}:transferOwnership"
+      body: "*"
+    };
+  }
+
+  // PurgeUser permanently deletes a non-owner account, its Echoes, its
+  // attachments, and its comments. The owner cannot purge themselves; transfer
+  // ownership first. Requires a fresh session and the exact username.
+  rpc PurgeUser(PurgeUserRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      post: "/api/v1/users/{id}:purge"
+      body: "*"
+    };
+  }
+}
+
+// User is an account as any client may see it. It is profile data only:
+// passwords live in user_passwords, identities in auth_identities, and
+// sessions/tokens in credentials. The avatar URL is derived from the file id.
+message User {
+  // id is the server-assigned account id. The special id "me" resolves to the
+  // calling principal on write.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // username is the login name and is unique.
+  string username = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // email is the account address and is unique when non-empty.
+  string email = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // role is "owner", "admin" or "member".
+  string role = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // status is "active" or "disabled".
+  string status = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // avatar_file_id is the File used as the avatar; the avatar
+  // URL is derived from it.
+  string avatar_file_id = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // locale is the user's preferred UI locale, such as "zh-CN".
+  string locale = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // time_zone is an IANA name; empty means the instance default.
+  string time_zone = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // create_time is when the account was created.
+  google.protobuf.Timestamp create_time = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // update_time is when the account was last modified.
+  google.protobuf.Timestamp update_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // version is the optimistic-concurrency counter; every write bumps it.
+  int64 version = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // nickname is the display name shown in the UI. Empty means "use username".
+  // It is not a login handle and need not be unique.
+  string nickname = 12 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListUsersRequest pages the account index.
+message ListUsersRequest {
+  // page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is opaque; empty starts at the first page.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListUsersResponse is one page of accounts.
+message ListUsersResponse {
+  // users is the requested page, newest first.
+  repeated User users = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // next_page_token is empty when the collection has ended.
+  string next_page_token = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GetUserRequest selects one account.
+message GetUserRequest {
+  // id is the account id, or "me" for the calling principal.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateUserRequest carries the fields to write. update_mask selects them;
+// without a mask every field present on user is written.
+message UpdateUserRequest {
+  // id selects the User to write; the body carries the desired state.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // user carries the masked fields; an
+  // omitted optional field keeps its stored value.
+  User user = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // update_mask lists the fields to write, such as "username" or "status".
+  // An empty mask writes every field present on user.
+  google.protobuf.FieldMask update_mask = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// PurgeUserRequest selects one account and requires its username as a typed
+// confirmation. The server compares the exact stored username.
+message PurgeUserRequest {
+  // id is the account to delete.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // confirm_username must equal the target's username.
+  string confirm_username = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// TransferOwnershipRequest promotes one account to owner.
+message TransferOwnershipRequest {
+  // id is the account that becomes the owner.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // expected_version rejects the write with 409 when it does not match; 0
+  // means the caller is not asserting a version.
+  int64 expected_version = 2 [(google.api.field_behavior) = OPTIONAL];
+}

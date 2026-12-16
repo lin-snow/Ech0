@@ -1,0 +1,266 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+// NotificationService is the caller's inbox and channel preferences. Every read
+// and write is scoped to the authenticated subject; a name the caller was not
+// addressed by reads as not found. In-app needs no channel: the recipient row
+// is the inbox.
+service NotificationService {
+  // QueryNotifications returns the caller's inbox, newest first. It is a custom
+  // query method because unread filtering is not an AIP-132 standard field.
+  rpc QueryNotifications(QueryNotificationsRequest) returns (QueryNotificationsResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/notifications:query"
+      body: "*"
+    };
+  }
+
+  // CountUnreadNotifications returns the caller's unread total without loading
+  // a page, so a badge can poll cheaply.
+  rpc CountUnreadNotifications(CountUnreadNotificationsRequest) returns (CountUnreadNotificationsResponse) {
+    option (google.api.http) = {get: "/api/v1/notifications:count"};
+  }
+
+  // AcknowledgeNotification marks one notification read. Acknowledging an
+  // already-read notification is a no-op, not an error.
+  rpc AcknowledgeNotification(AcknowledgeNotificationRequest) returns (AcknowledgeNotificationResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/{name=notifications/*}:acknowledge"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // AcknowledgeAllNotifications clears the caller's unread state in one action.
+  rpc AcknowledgeAllNotifications(AcknowledgeAllNotificationsRequest) returns (AcknowledgeAllNotificationsResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/notifications:acknowledge"
+      body: "*"
+    };
+  }
+
+  // TestNotification sends one message to the caller's own mailbox. It is a
+  // custom method because a probe has no resource to create; mail settings use
+  // it to report the exact transport error.
+  rpc TestNotification(TestNotificationRequest) returns (TestNotificationResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/notifications:testNotification"
+      body: "*"
+    };
+  }
+
+  // QueryNotificationPreferences returns every implemented outbound channel for
+  // every category, with the caller's overrides applied. The set is bounded, so
+  // this is a custom query rather than a paginated AIP-158 list.
+  rpc QueryNotificationPreferences(QueryNotificationPreferencesRequest) returns (QueryNotificationPreferencesResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/notificationPreferences:query"
+      body: "*"
+    };
+  }
+
+  // ConfigureNotificationPreference writes or clears one override. Omitting
+  // `enabled` clears it, so the caller follows the site policy again.
+  rpc ConfigureNotificationPreference(ConfigureNotificationPreferenceRequest) returns (ConfigureNotificationPreferenceResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/notificationPreferences:configureNotificationPreference"
+      body: "*"
+    };
+  }
+}
+
+// Notification is one fact addressed to the caller. The payload is a safe
+// projection; it never carries another user's email, address, or agent.
+message Notification {
+  // id is the server-assigned notification id.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // kind is the catalog entry that produced this notification, such as
+  // "comment.created".
+  string kind = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // category groups kinds for preference and UI filtering: "comment", "like",
+  // "account", "security", or "system".
+  string category = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // actor_id is the member who caused the notification, empty for system
+  // notifications or a guest author.
+  string actor_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // subject_type names the kind of resource the notification is about, such as
+  // "comment".
+  string subject_type = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // subject_id is the resource id inside subject_type.
+  string subject_id = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // create_time is when the notification was recorded.
+  google.protobuf.Timestamp create_time = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // read_time is when the caller read it; absent while unread.
+  google.protobuf.Timestamp read_time = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // payload is the kind-specific projection. Clients switch on kind and ignore
+  // an unknown variant.
+  oneof payload {
+    // comment_created is set when kind is "comment.created".
+    CommentCreatedNotification comment_created = 9;
+
+    // comment_moderated is set when kind is "comment.moderated".
+    CommentModeratedNotification comment_moderated = 10;
+
+    // echo_liked is set when kind is "echo.liked".
+    EchoLikedNotification echo_liked = 11;
+  }
+}
+
+// CommentCreatedNotification is the safe projection of a new comment.
+message CommentCreatedNotification {
+  // comment_id is the comment that was created.
+  string comment_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // echo_id is the Echo the comment belongs to.
+  string echo_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // author is the display name the commenter supplied.
+  string author = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // content is a bounded excerpt of the comment body.
+  string content = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// CommentModeratedNotification tells an author their comment changed state.
+message CommentModeratedNotification {
+  // comment_id is the comment whose state changed.
+  string comment_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // echo_id is the Echo the comment belongs to.
+  string echo_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // status is the new moderation state: "approved" or "rejected".
+  string status = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// EchoLikedNotification is the safe projection of a new like.
+message EchoLikedNotification {
+  // echo_id is the Echo that was liked.
+  string echo_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // actor is the display name of the member who liked the Echo.
+  string actor = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // excerpt is a bounded excerpt of the liked Echo.
+  string excerpt = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// NotificationPreference is one effective user setting: the override when
+// present, else the site policy. Only outbound channels are configurable.
+message NotificationPreference {
+  // category is the notification category, such as "comment".
+  string category = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // channel is the outbound channel, currently "email".
+  string channel = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // enabled is the effective state after applying the override.
+  bool enabled = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // overridden reports whether a user row exists; false means site policy.
+  bool overridden = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // site_enabled is the instance policy floor. A preference can only narrow
+  // it; when false, the channel is off for everyone and the override is inert.
+  bool site_enabled = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// QueryNotificationsRequest pages the caller's inbox.
+message QueryNotificationsRequest {
+  // page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is opaque; empty starts at the first page.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // unread_only keeps only unread notifications.
+  bool unread_only = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// QueryNotificationsResponse is one inbox page.
+message QueryNotificationsResponse {
+  // notifications is the requested page, newest first.
+  repeated Notification notifications = 1;
+
+  // next_page_token is empty when the collection has ended.
+  string next_page_token = 2;
+}
+
+// CountUnreadNotificationsRequest is empty: the caller is the target.
+message CountUnreadNotificationsRequest {}
+
+// CountUnreadNotificationsResponse carries the caller's unread total.
+message CountUnreadNotificationsResponse {
+  // count is the number of unread notifications.
+  int32 count = 1;
+}
+
+// AcknowledgeNotificationRequest names the notification to mark read.
+message AcknowledgeNotificationRequest {
+  // name is the full resource name, "notifications/{notification}".
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// AcknowledgeNotificationResponse returns the updated inbox view.
+message AcknowledgeNotificationResponse {
+  // notification is the notification after marking read.
+  Notification notification = 1;
+}
+
+// AcknowledgeAllNotificationsRequest is empty: the caller is the target.
+message AcknowledgeAllNotificationsRequest {}
+
+// AcknowledgeAllNotificationsResponse reports how many rows changed.
+message AcknowledgeAllNotificationsResponse {
+  // updated is the number of notifications that were unread.
+  int32 updated = 1;
+}
+
+// TestNotificationRequest is empty: the caller's mailbox is the target.
+message TestNotificationRequest {}
+
+// TestNotificationResponse is empty on success.
+message TestNotificationResponse {}
+
+// QueryNotificationPreferencesRequest is empty: the caller is the target.
+message QueryNotificationPreferencesRequest {}
+
+// QueryNotificationPreferencesResponse is the bounded preference matrix.
+message QueryNotificationPreferencesResponse {
+  // preferences is one entry per category and implemented channel.
+  repeated NotificationPreference preferences = 1;
+}
+
+// ConfigureNotificationPreferenceRequest writes or clears one override.
+message ConfigureNotificationPreferenceRequest {
+  // category is the notification category, such as "comment".
+  string category = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // channel is the outbound channel, currently "email".
+  string channel = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // enabled is the override. Omit it to clear the override and follow policy.
+  optional bool enabled = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ConfigureNotificationPreferenceResponse returns the effective setting.
+message ConfigureNotificationPreferenceResponse {
+  // preference is the setting after the write.
+  NotificationPreference preference = 1;
+}

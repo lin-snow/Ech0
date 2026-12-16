@@ -1,0 +1,18 @@
+version: v2
+modules:
+  - path: .
+    excludes:
+      - gen
+      - openapi
+lint:
+  use:
+    - STANDARD
+  except:
+    - RPC_REQUEST_RESPONSE_UNIQUE
+    - RPC_RESPONSE_STANDARD_NAME
+  disallow_comment_ignores: true
+breaking:
+  use:
+    - PACKAGE
+deps:
+  - buf.build/googleapis/googleapis

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 96 96" role="img" aria-label="Ech0 app icon — sage">
+  <title>Ech0 app icon — sage</title>
+  <defs>
+    <filter id="rough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+  <rect width="96" height="96" rx="21.1" fill="#DEE4D3"/>
+  <g transform="translate(13.44 13.44) scale(.72)" color="#1A1814">
+    <g filter="url(#rough)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 46c1 13 11 21 28 21c17 0 27-8 28-21" stroke-width="4.8"/>
+      <path d="M17 45c6-5 13-6 20-3c5 2 10 2 15 0c7-3 14-1 20 4" stroke-width="4.2"/>
+      <path d="M24 50c7 5 15 7 24 6c9-1 16-3 23-7" stroke-width="2.6"/>
+      <path d="M27 58c6-2 13-2 19 0c6 2 13 1 19-2" stroke-width="2.4"/>
+      <path d="M31 46c4 6 10 9 17 9c8 0 14-3 18-9" stroke-width="2.8"/>
+      <path d="M23 46c-5 1-8 4-9 9" stroke-width="2.4"/>
+      <path d="M73 47c5 1 8 4 8 9" stroke-width="2.4"/>
+      <path d="M36 64c0 4-2 7-5 9" stroke-width="2.2"/>
+      <path d="M58 64c2 3 4 5 7 6" stroke-width="2.2"/>
+      <path d="M20 53c0 5 2 9 5 12" stroke-width="2.2"/>
+      <path d="M76 53c0 5-2 9-5 12" stroke-width="2.2"/>
+      <path d="M74 44c6-2 9-6 10-12" stroke-width="2.4"/>
+      <path d="M22 44c-5-1-8-4-9-8" stroke-width="2.2"/>
+      <ellipse cx="45" cy="41" rx="7.2" ry="9.2" transform="rotate(-9 45 41)" fill="#DEE4D3" stroke="currentColor" stroke-width="2"/>
+      <path d="M30 49c11 4 23 4 34-1" stroke-width="3"/>
+    </g>
+  </g>
+</svg>

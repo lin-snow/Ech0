@@ -1,0 +1,111 @@
+// Tag service: the shared label set every Echo draws from.
+//
+// A tag has its own identity and lifetime, so it is a resource with its own
+// service rather than a field of EchoService. Attaching and detaching a tag
+// writes the Echo aggregate and therefore lives in EchoService; creating,
+// renaming and deleting a tag is owned here.
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// TagService owns the shared label set.
+service TagService {
+  // ListTags returns every tag; usage_count is computed on read.
+  rpc ListTags(ListTagsRequest) returns (ListTagsResponse) {
+    option (google.api.http) = {get: "/api/v1/tags"};
+  }
+
+  // GetTag returns one tag by id.
+  rpc GetTag(GetTagRequest) returns (Tag) {
+    option (google.api.http) = {
+      get: "/api/v1/tags/{id}"
+    };
+  }
+
+  // CreateTag creates a tag, or returns the existing tag with the same label.
+  rpc CreateTag(CreateTagRequest) returns (Tag) {
+    option (google.api.http) = {
+      post: "/api/v1/tags"
+      body: "tag"
+    };
+    option (google.api.method_signature) = "tag";
+  }
+
+  // DeleteTag removes a tag and detaches it from every Echo.
+  rpc DeleteTag(DeleteTagRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/tags/{id}"};
+    option (google.api.method_signature) = "id";
+  }
+}
+
+// TagRef is how an Echo carries the tags attached to it: the tag id plus the
+// display label, without embedding the Tag resource itself.
+message TagRef {
+  // id is the server-assigned tag id.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // label is the display text shown to readers.
+  string label = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Tag is a shared label. usage_count is computed from echo_tags and is never
+// stored; the row itself carries name, slug and version.
+message Tag {
+  // id is the server-assigned tag id.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // label is the display text; it is unique case-insensitively and an existing
+  // tag with the same label is reused.
+  string label = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // slug is the unique normalized identifier.
+  string slug = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // usage_count is computed on read.
+  int32 usage_count = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // create_time is when the tag was first created.
+  google.protobuf.Timestamp create_time = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // update_time is when the tag was last modified.
+  google.protobuf.Timestamp update_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // version is the optimistic-concurrency counter; every write bumps it.
+  int64 version = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListTagsRequest has no fields: the tag set is bounded, so ListTags returns
+// the whole set in one response.
+message ListTagsRequest {}
+
+// ListTagsResponse is the whole tag set.
+message ListTagsResponse {
+  // tags are every tag, ordered by label.
+  repeated Tag tags = 1;
+}
+
+// CreateTagRequest creates or returns one tag.
+message CreateTagRequest {
+  // existing tag with the same label is returned instead.
+  Tag tag = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetTagRequest names one tag.
+message GetTagRequest {
+  // id is the server-assigned tag id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// DeleteTagRequest names the tag to remove.
+message DeleteTagRequest {
+  // id is the server-assigned tag id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}

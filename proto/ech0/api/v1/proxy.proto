@@ -1,0 +1,44 @@
+// Proxy service: the outbound proxy policy the process is currently using.
+//
+// This is a read-only projection of the egress setting. The setting stores the
+// requested value (mode may be "inherit"); this resource reports the value in
+// force after environment overrides and redaction. Secret material, revision
+// bookkeeping and apply status stay out of the contract: apply status belongs
+// to the setting resource.
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+// ProxyService exposes the proxy policy the process is currently using.
+service ProxyService {
+  // GetProxyPolicy returns the effective outbound proxy policy.
+  rpc GetProxyPolicy(GetProxyPolicyRequest) returns (ProxyPolicy) {
+    option (google.api.http) = {get: "/api/v1/proxy-policy"};
+  }
+}
+
+// ProxyPolicy is the singleton effective policy.
+message ProxyPolicy {
+  // source is where the policy came from: "setting", "env" or "system".
+  string source = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // mode is "proxy" when traffic goes through a proxy, otherwise "direct".
+  string mode = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // proxy is the redacted proxy summary; credentials never appear.
+  string proxy = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // no_proxy is the comma-separated host list that bypasses the proxy.
+  string no_proxy = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // bypass_private reports whether private address ranges skip the proxy.
+  bool bypass_private = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GetProxyPolicyRequest selects the singleton.
+message GetProxyPolicyRequest {}

@@ -1,0 +1,272 @@
+/*
+ * The echo bird loading mark. index.html links this file directly so the
+ * first paint shows the animated bird before the React bundle loads;
+ * components/ui/BirdLoader.tsx renders the same classes once the app owns
+ * the screen. Keep the markup and this stylesheet in step.
+ */
+
+:root {
+  --bird-ink: #2a2521;
+  --bird-accent: #ad522b;
+  --bird-canvas: #f5f3ee;
+}
+
+:root.dark {
+  --bird-ink: #ededed;
+  --bird-accent: #f08a4f;
+  --bird-canvas: #0c0c0c;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: var(--bg-canvas, var(--bird-canvas));
+}
+
+#root {
+  min-height: 100dvh;
+}
+
+/* ------------------------------------------------------------ bird loader */
+
+.bird-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--bg-canvas, var(--bird-canvas));
+  text-align: center;
+}
+
+.bird-loader__stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 26vw, 200px);
+  aspect-ratio: 1;
+}
+
+.bird-loader__glow {
+  position: absolute;
+  inset: -14%;
+  border-radius: 9999px;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--accent, var(--bird-accent)) 15%, transparent),
+    transparent
+  );
+  animation: bird-loader-glow 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.bird-loader__bird {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  color: var(--text-primary, var(--bird-ink));
+  overflow: visible;
+}
+
+.bird-loader__beak {
+  fill: var(--accent, var(--bird-accent));
+}
+
+.bird-loader__bob {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+  animation: bird-loader-bob 3.2s ease-in-out infinite;
+}
+
+.bird-loader__shadow {
+  transform-box: view-box;
+  transform-origin: 33px 60px;
+  animation: bird-loader-shadow 3.2s ease-in-out infinite;
+}
+
+.bird-loader__tail {
+  transform-box: view-box;
+}
+
+.bird-loader__tail--a {
+  transform-origin: 44px 41px;
+  animation: bird-loader-wag 2.6s ease-in-out infinite;
+  animation-fill-mode: backwards;
+}
+
+.bird-loader__tail--b {
+  transform-origin: 45px 41.5px;
+  animation: bird-loader-wag 2.6s ease-in-out infinite;
+  animation-delay: 0.08s;
+  animation-fill-mode: backwards;
+}
+
+.bird-loader__crest {
+  transform-box: view-box;
+}
+
+.bird-loader__crest--a {
+  transform-origin: 28.5px 12.5px;
+  animation: bird-loader-crest 3.2s ease-in-out infinite;
+}
+
+.bird-loader__crest--b {
+  transform-origin: 33.5px 11.5px;
+  animation: bird-loader-crest 3.2s ease-in-out infinite;
+  animation-delay: 0.18s;
+  animation-fill-mode: backwards;
+}
+
+.bird-loader__eye {
+  transform-box: view-box;
+  transform-origin: 24px 24px;
+  animation: bird-loader-blink 4.6s linear infinite;
+}
+
+.bird-loader__caption {
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: var(--text-muted, color-mix(in oklab, var(--bird-ink) 65%, transparent));
+}
+
+/* The boot copy carries both locales; React renders the translated string. */
+.bird-loader__caption-zh,
+.bird-loader__caption-en {
+  display: none;
+}
+
+html[lang="en-US"] .bird-loader__caption-en {
+  display: inline;
+}
+
+html:not([lang="en-US"]) .bird-loader__caption-zh {
+  display: inline;
+}
+
+/* -------------------------------------------------------------- keyframes */
+
+@keyframes bird-loader-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-1.6px) rotate(-0.7deg);
+  }
+}
+
+@keyframes bird-loader-wag {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+
+  10% {
+    transform: rotate(-14deg);
+  }
+
+  25% {
+    transform: rotate(-3deg);
+  }
+
+  40% {
+    transform: rotate(-12deg);
+  }
+
+  55% {
+    transform: rotate(-4deg);
+  }
+
+  70% {
+    transform: rotate(-10deg);
+  }
+
+  85% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes bird-loader-crest {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(4.5deg);
+  }
+}
+
+@keyframes bird-loader-blink {
+  0%,
+  88%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+
+  90% {
+    transform: scaleY(0.14);
+  }
+}
+
+@keyframes bird-loader-glow {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(0.94);
+  }
+
+  50% {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes bird-loader-shadow {
+  0%,
+  100% {
+    opacity: 0.9;
+    transform: scaleX(1);
+  }
+
+  50% {
+    opacity: 0.55;
+    transform: scaleX(0.86);
+  }
+}
+
+@keyframes bird-loader-fade {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ------------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .bird-loader__bob,
+  .bird-loader__tail,
+  .bird-loader__crest,
+  .bird-loader__eye,
+  .bird-loader__shadow,
+  .bird-loader__glow {
+    animation: none;
+  }
+
+  .bird-loader__bird {
+    animation: bird-loader-fade 3.6s ease-in-out infinite;
+  }
+}

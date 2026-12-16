@@ -1,0 +1,10 @@
+version: v2
+plugins:
+  - local: protoc-gen-openapi
+    out: openapi
+    strategy: all
+    opt:
+      - default_response=false
+      - enum_type=string
+      - title=Ech0 API
+      - version=1.0

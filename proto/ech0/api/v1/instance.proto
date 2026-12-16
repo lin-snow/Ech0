@@ -1,0 +1,99 @@
+// Instance service: the running installation itself.
+//
+// "Instance" replaces the old SystemService: build identity and the
+// initialized flag are properties of this deployment, and the one-time claim
+// (create the owner, apply initial settings) is the lifecycle action on it.
+// Runtime configuration belongs to SettingsService and the effective outbound
+// policy belongs to OutboundPolicyService; neither is folded in here.
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+import "ech0/api/v1/user.proto";
+
+// InstanceService exposes the installation's identity and lifecycle.
+service InstanceService {
+  // GetInstance reports the running binary's build identity and whether the
+  // instance has been initialized.
+  rpc GetInstance(GetInstanceRequest) returns (Instance) {
+    option (google.api.http) = {get: "/api/v1/instance"};
+  }
+
+  // InitializeInstance claims a fresh instance: it creates the owner account
+  // and applies the initial settings. The call is refused once initialized.
+  rpc InitializeInstance(InitializeInstanceRequest) returns (InitializeInstanceResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/instance:initialize"
+      body: "*"
+    };
+  }
+}
+
+// Instance is the singleton describing this deployment.
+message Instance {
+  // release_version is the release version, or "dev" for a local build.
+  string release_version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // commit is the source revision the binary was built from.
+  string commit = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // build_time is when the binary was built; unset when the build did not
+  // record a timestamp.
+  google.protobuf.Timestamp build_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // go_version is the toolchain the binary was built with.
+  string go_version = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // os is the target operating system, such as "linux".
+  string os = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // arch is the target CPU architecture, such as "arm64".
+  string arch = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // initialized is false until an owner has been created.
+  bool initialized = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GetInstanceRequest selects the singleton.
+message GetInstanceRequest {}
+
+// InitializeInstanceRequest carries the owner account and the initial
+// settings. Every field is write-only; the response returns the resulting
+// instance and owner.
+message InitializeInstanceRequest {
+  // username is the owner's login name.
+  string username = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // password is the owner's initial password.
+  string password = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // email is the owner's address; empty means unset.
+  string email = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // site_title is the instance title shown in the UI.
+  string site_title = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // server_url is the absolute public address of this instance.
+  string server_url = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // locale is the default UI language.
+  string locale = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // allow_register controls whether self-service registration is open.
+  bool allow_register = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// InitializeInstanceResponse is the account the claim produced.
+message InitializeInstanceResponse {
+  // owner is the created owner account.
+  User owner = 1;
+
+  // settings_applied reports whether the initial settings were persisted.
+  bool settings_applied = 2;
+}

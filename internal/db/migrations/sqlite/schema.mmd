@@ -1,0 +1,328 @@
+---
+title: Ech0 SQLite schema
+---
+erDiagram
+    accTitle: Ech0 SQLite schema
+    accDescr: Tables, columns and foreign keys from internal/db/migrations/sqlite/0001_init.sql
+
+    files {
+        text id PK
+        text uploader_id FK
+        text owner_kind "upload | echo | avatar | system"
+        text owner_id
+        integer owner_since
+        text kind "managed | linked"
+        text name
+        text mime_type
+        integer size
+        text checksum
+        text storage_id
+        text storage_key
+        text url
+        integer deleting_at
+        integer purge_at
+        integer gc_lease_until
+        integer version
+        integer created_at
+        integer updated_at
+    }
+
+    users {
+        text id PK
+        text username
+        text nickname
+        text email
+        text role "owner | admin | member"
+        text status
+        text avatar_file_id FK
+        text locale
+        text timezone
+        integer version
+        integer created_at
+        integer updated_at
+    }
+
+    user_passwords {
+        text user_id PK, FK
+        text password_hash
+        integer updated_at
+    }
+
+    auth_identities {
+        text id PK
+        text user_id FK
+        text provider
+        text subject
+        integer created_at
+    }
+
+    credentials {
+        text id PK
+        text user_id FK
+        text kind
+        blob secret_hash UK
+        text name
+        text scopes "JSON array"
+        text audience
+        integer expires_at
+        integer revoked_at
+        integer last_used_at
+        integer created_at
+        integer updated_at
+    }
+
+    webauthn_credentials {
+        text id PK
+        text user_id FK
+        blob credential_id UK
+        blob public_key
+        integer sign_count
+        text transports "JSON array"
+        integer backup_eligible
+        integer backup_state
+        integer created_at
+        integer last_used_at
+        integer compromised_at
+    }
+
+    webauthn_sessions {
+        text ceremony_id PK
+        text kind
+        text user_id FK
+        text data
+        integer expires_at
+        integer created_at
+    }
+
+    oauth_login_states {
+        blob state_hash PK
+        text provider
+        text verifier
+        text redirect_uri
+        integer expires_at
+        integer created_at
+        text nonce
+    }
+
+    oauth_codes {
+        blob code_hash PK
+        text client_id
+        text user_id FK
+        text redirect_uri
+        text scopes "JSON array"
+        text audience
+        text code_challenge
+        integer expires_at
+        integer consumed_at
+        integer created_at
+    }
+
+    device_codes {
+        blob device_hash PK
+        text user_code UK
+        text user_id FK
+        text scopes "JSON array"
+        text audience
+        text status
+        integer interval_seconds
+        integer expires_at
+        integer last_polled_at
+        integer created_at
+        integer approved_at
+    }
+
+    oauth_refresh_tokens {
+        blob token_hash PK
+        text family_id
+        text client_id
+        text user_id FK
+        text scopes "JSON array"
+        text audience
+        text status
+        integer expires_at
+        integer rotated_at
+        integer revoked_at
+        integer created_at
+    }
+
+    settings {
+        text key PK
+        text value
+        integer revision
+        integer applied_revision
+        text apply_error
+        integer applied_at
+        integer updated_at
+        text updated_by
+    }
+
+    app_kv {
+        text namespace PK
+        text key PK
+        text value
+        integer expires_at
+        integer created_at
+        integer updated_at
+    }
+
+    tags {
+        text id PK
+        text name
+        text slug UK
+        integer version
+        integer created_at
+        integer updated_at
+    }
+
+    echoes {
+        text id PK
+        text author_id FK
+        text content
+        text layout
+        text visibility "public | protected | private"
+        integer version
+        integer created_at
+        integer updated_at
+    }
+
+    echo_files {
+        text file_id PK, FK
+        text echo_id FK
+        integer position "unique per echo"
+    }
+
+    echo_tags {
+        text echo_id PK, FK
+        text tag_id PK, FK
+    }
+
+    echo_extensions {
+        text echo_id PK, FK
+        text type
+        integer schema_version
+        text payload "JSON"
+        integer created_at
+        integer updated_at
+    }
+
+    file_metadata {
+        text file_id PK, FK
+        text kind
+        text payload "JSON"
+        integer updated_at
+    }
+
+    reactions {
+        text echo_id PK, FK
+        text type PK
+        text user_id PK, FK
+        integer created_at
+    }
+
+    comments {
+        text id PK
+        text echo_id FK
+        text parent_id FK
+        text author_id FK
+        text author_name
+        text author_email
+        text author_website
+        text content
+        text status "pending | approved | ..."
+        text source "guest | user"
+        integer pinned
+        text ip_hash
+        text user_agent
+        integer created_at
+        integer updated_at
+        integer version
+        integer deleted_at
+    }
+
+    webhooks {
+        text id PK
+        text name UK
+        text url
+        text secret
+        text events
+        integer enabled
+        integer last_status_code
+        text last_error
+        integer last_attempt_at
+        integer version
+        integer created_at
+        integer updated_at
+    }
+
+    notifications {
+        text id PK
+        text kind
+        text category "comment | account | security | system"
+        text actor_id FK
+        text subject_type
+        text subject_id
+        text payload "JSON"
+        integer payload_version
+        integer created_at
+    }
+
+    notification_recipients {
+        text notification_id PK, FK
+        text user_id PK, FK
+        integer read_at
+        integer archived_at
+        integer created_at
+    }
+
+    notification_deliveries {
+        text notification_id PK, FK
+        text user_id PK, FK
+        text channel PK "email | push | sms"
+        text status "pending | sending | sent | failed"
+        integer attempts
+        integer next_attempt_at
+        text last_error
+        integer sent_at
+    }
+
+    notification_preferences {
+        text user_id PK, FK
+        text category PK
+        text channel PK
+        integer enabled
+        integer updated_at
+    }
+
+    users }o--o| files : "avatar"
+    users |o--o{ files : "uploads"
+
+    users ||--o| user_passwords : "password"
+    users ||--o{ auth_identities : "identities"
+    users ||--o{ credentials : "credentials"
+    users ||--o{ webauthn_credentials : "passkeys"
+    users |o--o{ webauthn_sessions : "ceremony"
+    users ||--o{ oauth_codes : "authorizes"
+    users |o--o{ device_codes : "approves"
+    users ||--o{ oauth_refresh_tokens : "sessions"
+    users ||--o{ echoes : "authors"
+    users |o--o{ comments : "writes"
+    users |o--o{ notifications : "acts"
+    notifications ||--o{ notification_recipients : "inbox"
+    users ||--o{ notification_recipients : "receives"
+    notifications ||--o{ notification_deliveries : "outbox"
+    users ||--o{ notification_deliveries : "delivers"
+    users ||--o{ notification_preferences : "prefers"
+    users ||--o{ reactions : "reacts"
+
+    echoes ||--o{ echo_files : "attaches"
+    files ||--o| echo_files : "used by"
+
+    echoes ||--o{ echo_tags : "tagged"
+    tags ||--o{ echo_tags : "labels"
+
+    echoes ||--o| echo_extensions : "extended by"
+    files ||--o| file_metadata : "described by"
+
+    echoes ||--o{ reactions : "receives"
+    echoes ||--o{ comments : "comments"
+    comments |o--o{ comments : "replies"

@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+// PageToken is the internal wire format of an opaque page token. No RPC
+// references this message. Clients MUST treat page_token as an opaque string
+// and MUST NOT depend on this layout.
+message PageToken {
+  // version is the token layout version and is always 1. A change to any other
+  // field is paired with a version bump so old tokens can be rejected.
+  int32 version = 1;
+
+  // kind names the collection the token belongs to: echo or file. A
+  // token is never accepted by a different collection.
+  string kind = 2;
+
+  // order is the active sort as "<field>:<direction>", such as
+  // "create_time:desc". A token is invalid against a different order.
+  string order = 3;
+
+  // sort_key is the cursor position in unix milliseconds.
+  int64 sort_key = 4;
+
+  // id breaks ties between rows that share one sort_key.
+  string id = 5;
+
+  // filter_hash fingerprints the canonical filters and the caller's scope, so
+  // a token minted under different filters is rejected instead of silently
+  // skipping or repeating rows.
+  int64 filter_hash = 6;
+}

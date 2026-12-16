@@ -1,0 +1,513 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+import "ech0/api/v1/files.proto";
+import "ech0/api/v1/tag.proto";
+import "ech0/api/v1/user.proto";
+
+// EchoService is the timeline's public contract. JSON clients reach it through
+// the generated HTTP gateway; gRPC clients call the methods directly.
+//
+// Every method is addressed by a prefixed id ("echo_..."), never by a path,
+// and every write returns the Echo it changed, so a client never
+// needs a second read to see the result.
+//
+// Free-form value fields stay strings on purpose: layout, extension type,
+// visibility, sort_by and sort_order are stored and rendered verbatim
+// ("waterfall", "public", "create_time"), so the wire format must not depend on
+// enum renaming.
+service EchoService {
+  // CreateEcho stores a new Echo and returns it with its server-assigned id.
+  rpc CreateEcho(CreateEchoRequest) returns (Echo) {
+    option (google.api.http) = {
+      post: "/api/v1/echoes"
+      body: "echo"
+    };
+    option (google.api.method_signature) = "echo";
+  }
+
+  // GetEcho returns one Echo by id.
+  rpc GetEcho(GetEchoRequest) returns (Echo) {
+    option (google.api.http) = {
+      get: "/api/v1/echoes/{id}"
+    };
+    option (google.api.method_signature) = "id";
+  }
+
+  // UpdateEcho replaces the editable state of an existing Echo. Send the
+  // complete desired state: an empty repeated field clears attachments/tags.
+  // A stale Echo.version is rejected with 409.
+  rpc UpdateEcho(UpdateEchoRequest) returns (Echo) {
+    option (google.api.http) = {
+      patch: "/api/v1/echoes/{id}"
+      body: "echo"
+    };
+    option (google.api.method_signature) = "echo,update_mask";
+  }
+
+  // AttachEchoFile adds a file or moves it to a new position. It is idempotent
+  // and bumps the Echo version.
+  rpc AttachEchoFile(AttachEchoFileRequest) returns (Echo) {
+    option (google.api.http) = {
+      post: "/api/v1/echoes/{id}:attachFile"
+      body: "*"
+    };
+  }
+
+  // DetachEchoFile detaches a file. An absent link is a no-op.
+  rpc DetachEchoFile(DetachEchoFileRequest) returns (Echo) {
+    option (google.api.http) = {
+      post: "/api/v1/echoes/{id}:detachFile"
+      body: "*"
+    };
+  }
+
+  // DeleteEcho removes an Echo and its attachment links. File rows survive.
+  rpc DeleteEcho(DeleteEchoRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/api/v1/echoes/{id}"
+    };
+    option (google.api.method_signature) = "id";
+  }
+
+  // PublishEcho makes an Article readable to its audience. Publishing an
+  // already published Article is a no-op.
+  rpc PublishEcho(PublishEchoRequest) returns (Echo) {
+    option (google.api.http) = {
+      post: "/api/v1/echoes/{id}:publish"
+      body: "*"
+    };
+    option (google.api.method_signature) = "id";
+  }
+
+  // UnpublishEcho returns a published Article to draft. Unpublishing a draft
+  // is a no-op.
+  rpc UnpublishEcho(UnpublishEchoRequest) returns (Echo) {
+    option (google.api.http) = {
+      post: "/api/v1/echoes/{id}:unpublish"
+      body: "*"
+    };
+    option (google.api.method_signature) = "id";
+  }
+
+  // SetEchoCover chooses an attached image as the Article cover. An empty file
+  // id clears the cover. A short Echo has no cover.
+  rpc SetEchoCover(SetEchoCoverRequest) returns (Echo) {
+    option (google.api.http) = {
+      post: "/api/v1/echoes/{id}:setCover"
+      body: "*"
+    };
+    option (google.api.method_signature) = "id,file_id";
+  }
+
+  // ListEchoes filters and paginates the timeline by structured criteria.
+  // Pass an empty page_token for the first page; an empty next_page_token
+  // means the collection ended.
+  rpc ListEchoes(ListEchoesRequest) returns (ListEchoesResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/echoes"
+    };
+  }
+
+  // Sample returns one random Echo; an empty timeline yields NOT_FOUND.
+  rpc SampleEcho(SampleEchoRequest) returns (SampleEchoResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/echoes:sampleEcho"
+    };
+  }
+
+  // AddReaction is idempotent: reacting twice with the same reaction is a no-op.
+  // The response is the Echo with its refreshed reaction aggregates.
+  rpc AddReaction(AddReactionRequest) returns (Echo) {
+    option (google.api.http) = {
+      post: "/api/v1/echoes/{id}:addReaction"
+      body: "*"
+    };
+  }
+
+  // RemoveReaction is idempotent: removing an absent reaction is a no-op.
+  // The response is the Echo with its refreshed reaction aggregates.
+  rpc RemoveReaction(RemoveReactionRequest) returns (Echo) {
+    option (google.api.http) = {
+      post: "/api/v1/echoes/{id}:removeReaction"
+      body: "*"
+    };
+  }
+
+  // LikeEcho records the caller's binary endorsement. It is idempotent and is
+  // open to an anonymous browser Visitor; visitors and members never merge.
+  // The response is the Echo with its refreshed like aggregate.
+  rpc LikeEcho(LikeEchoRequest) returns (Echo) {
+    option (google.api.http) = {
+      post: "/api/v1/echoes/{id}:like"
+      body: "*"
+    };
+  }
+
+  // UnlikeEcho removes the caller's like. An absent like is a no-op.
+  rpc UnlikeEcho(UnlikeEchoRequest) returns (Echo) {
+    option (google.api.http) = {
+      post: "/api/v1/echoes/{id}:unlike"
+      body: "*"
+    };
+  }
+
+  // ListEchoLikes returns the member actors who liked one Echo, newest first,
+  // plus the number of anonymous Visitor likes. Visitors are never listed.
+  rpc ListEchoLikes(ListEchoLikesRequest) returns (ListEchoLikesResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/echoes/{id}/likes"
+    };
+  }
+}
+
+// Echo is the stored post returned by every Echo RPC. The author is a
+// reference; author_username is resolved at read time and is never stored on the
+// row.
+message Echo {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // author_id is the immutable author's user id.
+  string author_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // author_username is the author's login handle, resolved at read time so a
+  // reader can render the byline without a second call. It is never stored on
+  // the row.
+  string author_username = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // content is the Markdown body. An Article may be empty only while it is a
+  // draft; a short Echo may be empty when it carries only attachments.
+  string content = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // layout is one of waterfall, grid, horizontal, carousel, stack, none.
+  string layout = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // visibility is public, protected or private.
+  string visibility = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // attachments are the files attached to this Echo, in render order.
+  repeated Attachment attachments = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // tags are the labels attached to this Echo, ordered by label. They are
+  // references, not embedded Tag resources, so an Echo read never drags the
+  // whole Tag table with it.
+  repeated TagRef tags = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // extension is the optional rich card payload.
+  EchoExtension extension = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // reactions are per-reaction aggregates computed on read, never stored on the Echo.
+  repeated ReactionCount reactions = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // create_time is when the row was created. It is not the publish time: an
+  // Article may be written as a draft and published later.
+  google.protobuf.Timestamp create_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // update_time is when the Echo was last modified.
+  google.protobuf.Timestamp update_time = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // version is the optimistic-concurrency counter; every write bumps it.
+  int64 version = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // author_nickname is the author's display name, resolved at read time. Empty
+  // means the reader should fall back to author_username.
+  string author_nickname = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // like_count is the total number of likes, including anonymous Visitors.
+  int32 like_count = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // liked reports whether the calling principal liked this Echo.
+  bool liked = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // author_avatar_file_id is the author's avatar File, resolved at read time.
+  // Empty means the author has no avatar; the client then renders the instance
+  // mark instead of a letter.
+  string author_avatar_file_id = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // kind is "echo" for a short post or "article" for a long-form post. It is
+  // chosen on create and never changes. A client that omits it is rejected.
+  string kind = 18 [(google.api.field_behavior) = OPTIONAL];
+
+  // title is the Article title. It is empty for a short Echo and non-empty for
+  // every published Article.
+  string title = 19 [(google.api.field_behavior) = OPTIONAL];
+
+  // status is "draft" or "published". A short Echo is always published; an
+  // Article starts as a draft and is published explicitly.
+  string status = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // comment_count is the number of comments on this Echo, computed on read.
+  // The client uses it to label the reply control; it never stores the value.
+  int32 comment_count = 22 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // published_time is when the Echo became readable. It is also the timeline
+  // and article sort key. Unset for a draft.
+  google.protobuf.Timestamp published_time = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Attachment is one ordered file reference inside an Echo. The file is a
+// resource reference; position is the render order and is unique per Echo.
+message Attachment {
+  int32 position = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // file is the resolved File the attachment points at.
+  File file = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // is_cover marks the Article cover. At most one attachment per Echo has it.
+  bool is_cover = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// EchoExtension is a typed rich card attached to an Echo. The server treats
+// payload as opaque JSON; the web client decides how to render each type.
+// It has no independent identity or version; the Echo row owns both.
+message EchoExtension {
+  // type selects the renderer, such as "link" or "music".
+  string type = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // schema_version is the payload layout version for this type.
+  int32 schema_version = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // payload is the opaque card data interpreted by the renderer.
+  google.protobuf.Struct payload = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ReactionCount is the aggregate for one reaction on one Echo.
+message ReactionCount {
+  // reaction is the catalog key, such as "haha" or "wow". Like is not a
+  // reaction key; it has its own aggregate on Echo.
+  string reaction = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // emoji is the catalog glyph for reaction.
+  string emoji = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // count is the number of principals that reacted with reaction.
+  int32 count = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // reacted reports whether the calling principal reacted with reaction.
+  bool reacted = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// CreateEchoRequest stores one new Echo.
+message CreateEchoRequest {
+  // echo is the Echo to store; server-assigned fields are ignored.
+  Echo echo = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetEchoRequest names one Echo.
+message GetEchoRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateEchoRequest replaces one Echo's editable state.
+message UpdateEchoRequest {
+  // id selects the Echo to write; the body carries the desired state.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // echo is the complete desired state; empty repeated fields clear. Its
+  // version must match the stored version.
+  Echo echo = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // update_mask limits the write to the listed fields; omitted updates all.
+  google.protobuf.FieldMask update_mask = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// AttachEchoFileRequest adds or moves one attachment.
+message AttachEchoFileRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // file_id is the File to attach.
+  string file_id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // position is the render order; values past the end append.
+  int32 position = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // expected_version rejects the write with 409 when it does not match.
+  int64 expected_version = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// DetachEchoFileRequest detaches one attachment.
+message DetachEchoFileRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // file_id is the File to detach.
+  string file_id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // expected_version rejects the write with 409 when it does not match.
+  int64 expected_version = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// PublishEchoRequest names the Article to publish.
+message PublishEchoRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UnpublishEchoRequest names the Article to return to draft.
+message UnpublishEchoRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// SetEchoCoverRequest names the Article and the attached image to use as its
+// cover.
+message SetEchoCoverRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // file_id is an attached image; empty clears the cover.
+  string file_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// DeleteEchoRequest names the Echo to remove.
+message DeleteEchoRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListEchoesRequest filters the timeline. The filters are typed fields rather
+// than a free-form AIP-160 string so an invalid filter is rejected, not
+// silently ignored.
+message ListEchoesRequest {
+  // search is a substring match on Echo content; empty keeps everything.
+  string search = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // tag_ids keep Echoes carrying any listed tag.
+  repeated string tag_ids = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // visibility keeps one visibility level; empty keeps everything the caller
+  // may see.
+  string visibility = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // mine keeps only Echoes authored by the authenticated caller.
+  bool mine = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // start_time is the inclusive lower bound on create_time; unset leaves the
+  // range open on that side.
+  google.protobuf.Timestamp start_time = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // end_time is the inclusive upper bound on create_time; unset leaves the
+  // range open on that side.
+  google.protobuf.Timestamp end_time = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // order is "create_time" (descending, the default) or "create_time asc".
+  // create_time is the only supported cursor key.
+  string order = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_size is the maximum number of Echoes to return; 0 selects 20 and
+  // anything above 100 is coerced to 100.
+  int32 page_size = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is the cursor from a previous response; empty starts over.
+  string page_token = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // kind keeps one Echo kind; empty keeps both. A draft listing requires
+  // kind=article.
+  string kind = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // status keeps "published" (the default) or "draft". Drafts are visible only
+  // to the author, so a draft listing also requires mine=true.
+  string status = 11 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListEchoesResponse is one page of the filtered timeline.
+message ListEchoesResponse {
+  // echoes are the Echoes on this page, already ordered.
+  repeated Echo echoes = 1;
+
+  // next_page_token is empty when the collection ended.
+  string next_page_token = 2;
+}
+
+// SampleEchoRequest has no fields: the pick is instance-wide.
+message SampleEchoRequest {}
+
+// SampleEchoResponse reports the random pick.
+message SampleEchoResponse {
+  // echo is the sampled Echo.
+  Echo echo = 1;
+}
+
+// AddReactionRequest adds one reaction.
+message AddReactionRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // reaction is the catalog key, such as "haha" or "wow".
+  string reaction = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // expected_version rejects the write with 409 when it does not match.
+  int64 expected_version = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// RemoveReactionRequest removes one reaction.
+message RemoveReactionRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // reaction is the catalog key, such as "haha" or "wow".
+  string reaction = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // expected_version rejects the write with 409 when it does not match.
+  int64 expected_version = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// LikeEchoRequest likes one Echo as the calling principal.
+message LikeEchoRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UnlikeEchoRequest removes the calling principal's like.
+message UnlikeEchoRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// LikeActor is one member in an Echo's like list. Visitor likes are reported
+// only as a count and never resolved to an account.
+message LikeActor {
+  // user is the member who liked the Echo.
+  User user = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // liked_time is when the like was recorded.
+  google.protobuf.Timestamp liked_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListEchoLikesRequest names one Echo and a cursor position.
+message ListEchoLikesRequest {
+  // id is the server-assigned echo id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // page_size is 1-100; zero selects the server default.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is the opaque cursor from next_page_token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListEchoLikesResponse is one page of member likes plus the Visitor count.
+message ListEchoLikesResponse {
+  // actors are the members who liked the Echo, newest first.
+  repeated LikeActor actors = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // visitor_count is the number of anonymous Visitor likes on the Echo.
+  int32 visitor_count = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // next_page_token is the cursor for the next page; empty ends the list.
+  string next_page_token = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

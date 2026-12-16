@@ -1,0 +1,32 @@
+{
+  "name": "ech0-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp run -F @ech0/web#dev",
+    "build": "vp run -r build",
+    "check": "vp check",
+    "lint": "vp lint",
+    "fmt": "vp fmt",
+    "fmt:check": "vp fmt --check",
+    "test": "vp run -r test",
+    "pack": "vp pack",
+    "prepare": "vp config",
+    "contract": "node scripts/build-contract.mjs"
+  },
+  "devDependencies": {
+    "js-yaml": "4.3.3",
+    "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.28.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}
