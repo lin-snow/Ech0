@@ -1,6 +1,6 @@
 <div align="center">
 
-<img alt="Ech0" src="./resources/assets/ech0-bird.svg" width="150">
+<img alt="Ech0" src="./resources/assets/ech0-icon-paper.svg" width="150">
 
 # Ech0
 
