@@ -89,3 +89,23 @@ func TestRedirectToLoginDropsOffSiteTarget(t *testing.T) {
 		t.Fatalf("redirect = %q, want /", got)
 	}
 }
+
+func TestOAuthRedirectRejectsUnsafeTarget(t *testing.T) {
+	targets := []string{
+		"javascript:alert(1)",
+		"http://client.example/cb",
+		"https://user@client.example/cb",
+		"https://client.example/cb#fragment",
+	}
+	for _, target := range targets {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/oauth/authorize", nil)
+		redirectOAuthError(rec, req, target, "state", "access_denied", "", "https://ech0.example")
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("target %q: status = %d, want 400", target, rec.Code)
+		}
+		if location := rec.Header().Get("Location"); location != "" {
+			t.Errorf("target %q: unexpected Location %q", target, location)
+		}
+	}
+}

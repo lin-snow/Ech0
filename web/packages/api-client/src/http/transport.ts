@@ -7,10 +7,11 @@ import type {
   UploadSpec,
   UnauthorizedHandler,
 } from "./types";
+import { trimLeadingSlashes, trimTrailingSlashes } from "./url";
 
 function joinURL(baseURL: string, path: string): string {
   if (!baseURL) return path;
-  return `${baseURL.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+  return `${trimTrailingSlashes(baseURL)}/${trimLeadingSlashes(path)}`;
 }
 
 function appendQuery(url: string, query: RequestSpec["query"]): string {

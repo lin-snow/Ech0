@@ -143,6 +143,10 @@ func (r *Resolver) Resolve(ctx context.Context, rawURL string) (Metadata, error)
 		return Metadata{}, ErrInvalidClient
 	}
 	req.Header.Set("Accept", "application/json")
+	// CIMD must fetch the client's chosen HTTPS URL. The transport only dials
+	// vetted addresses and refuses redirects; CodeQL cannot see that policy
+	// through the custom dialer.
+	// codeql[go/request-forgery]
 	resp, err := r.client.Do(req)
 	if err != nil {
 		return Metadata{}, fmt.Errorf("%w: %w", ErrUnavailable, err)
@@ -186,7 +190,7 @@ func validateDocument(rawURL string, doc document) (Metadata, error) {
 		return Metadata{}, fmt.Errorf("%w: redirect_uris is required", ErrInvalidClient)
 	}
 	for _, redirect := range doc.RedirectURIs {
-		if err := validateRedirectURI(redirect); err != nil {
+		if err := ValidateRedirectURI(redirect); err != nil {
 			return Metadata{}, fmt.Errorf("%w: %w", ErrInvalidClient, err)
 		}
 	}
@@ -264,7 +268,9 @@ func validateClientIDURL(rawURL string) error {
 	return nil
 }
 
-func validateRedirectURI(raw string) error {
+// ValidateRedirectURI checks that raw is an absolute http(s) redirect target
+// without userinfo or a fragment. Plain http is allowed only on loopback.
+func ValidateRedirectURI(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil || u.Host == "" {
 		return errors.New("redirect_uri must be an absolute URL")

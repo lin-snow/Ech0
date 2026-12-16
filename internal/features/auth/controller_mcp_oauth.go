@@ -15,6 +15,7 @@ import (
 
 	"github.com/lin-snow/ech0/internal/apierror"
 	"github.com/lin-snow/ech0/internal/auth/authn"
+	"github.com/lin-snow/ech0/internal/auth/authn/cimd"
 	"github.com/lin-snow/ech0/internal/auth/authz"
 	"github.com/lin-snow/ech0/internal/entity"
 	"github.com/lin-snow/ech0/internal/ratelimit"
@@ -252,7 +253,7 @@ func (s *Server) resolveGrant(
 		return nil, &oauthFailure{field: "client_id", code: "invalid_client", description: "unknown or invalid client"}
 	}
 	redirectURI := values.Get("redirect_uri")
-	if !client.allowsRedirect(redirectURI) {
+	if !client.allowsRedirect(redirectURI) || !isValidRedirectURI(redirectURI) {
 		return nil, &oauthFailure{field: "redirect_uri", code: "invalid_request", description: "is not registered for this client"}
 	}
 	fail := func(code, description string) (*oauthGrant, *oauthFailure) {
@@ -732,7 +733,12 @@ func redirectOAuthSuccess(w http.ResponseWriter, r *http.Request, redirectURI, c
 	}
 	values.Set("iss", issuer)
 	target.RawQuery = values.Encode()
-	http.Redirect(w, r, target.String(), http.StatusFound)
+	location := target.String()
+	if !isValidRedirectURI(location) {
+		apierror.Write(w, r, apierror.InvalidField("redirect_uri", "must be a safe redirect URI"))
+		return
+	}
+	http.Redirect(w, r, location, http.StatusFound)
 }
 
 func redirectOAuthError(w http.ResponseWriter, r *http.Request, redirectURI, state, code, description, issuer string) {
@@ -751,7 +757,18 @@ func redirectOAuthError(w http.ResponseWriter, r *http.Request, redirectURI, sta
 	}
 	values.Set("iss", issuer)
 	target.RawQuery = values.Encode()
-	http.Redirect(w, r, target.String(), http.StatusFound)
+	location := target.String()
+	if !isValidRedirectURI(location) {
+		apierror.Write(w, r, apierror.InvalidField("redirect_uri", "must be a safe redirect URI"))
+		return
+	}
+	http.Redirect(w, r, location, http.StatusFound)
+}
+
+// isValidRedirectURI reports whether raw is an absolute http(s) redirect target
+// without userinfo or a fragment; plain http is allowed only on loopback.
+func isValidRedirectURI(raw string) bool {
+	return cimd.ValidateRedirectURI(raw) == nil
 }
 
 func oauthRandom(size int) (string, error) {

@@ -34,6 +34,31 @@ func TestValidateClientIDURL(t *testing.T) {
 	}
 }
 
+func TestValidateRedirectURI(t *testing.T) {
+	valid := []string{
+		"https://client.example/cb",
+		"http://127.0.0.1:8080/cb",
+		"http://localhost:8080/cb",
+	}
+	invalid := []string{
+		"/relative",
+		"javascript:alert(1)",
+		"http://client.example/cb",
+		"https://user@client.example/cb",
+		"https://client.example/cb#fragment",
+	}
+	for _, raw := range valid {
+		if err := ValidateRedirectURI(raw); err != nil {
+			t.Errorf("valid %q: %v", raw, err)
+		}
+	}
+	for _, raw := range invalid {
+		if err := ValidateRedirectURI(raw); err == nil {
+			t.Errorf("invalid %q accepted", raw)
+		}
+	}
+}
+
 func TestResolveClientMetadata(t *testing.T) {
 	var document map[string]any
 	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

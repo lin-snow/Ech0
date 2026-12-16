@@ -1,6 +1,7 @@
 import type { Present, RequestBody, ResponseBody, Schema } from "@ech0/api-contract";
 import type { ApiContext } from "../http/types";
 import { ApiError } from "../http/errors";
+import { trimTrailingSlashes } from "../http/url";
 import type {
   Ech0File,
   FileMeta,
@@ -282,7 +283,7 @@ function toUploadMeta(meta: FileMetaPayload | undefined): Record<string, unknown
 
 /** The gateway serves file bytes at a stable path; version busts cached images. */
 export function fileContentURL(baseURL: string, id: string, version?: string): string {
-  const prefix = baseURL.replace(/\/+$/, "");
+  const prefix = trimTrailingSlashes(baseURL);
   const query = version ? `?v=${encodeURIComponent(version)}` : "";
   return `${prefix}/files/${id}/content${query}`;
 }

@@ -142,7 +142,7 @@ export function ExploreRightRail() {
 
   return (
     <aside className="explore-rail explore-rail--right">
-      <header className="explore-side__head">
+      <header className="rail-side__head">
         <Sparkles size={16} strokeWidth={1.8} aria-hidden="true" />
         {t("explore.discover")}
       </header>

@@ -95,11 +95,11 @@ proto-lint:
 
 # Baseline is the newest release tag. buf ignores google.api.http, so this gate cannot see REST paths; proto-breaking-http guards those.
 proto-breaking ref="":
-    ref="{{ref}}"; [ -n "$ref" ] || ref=$(git describe --tags --abbrev=0 2>/dev/null || true); if [ -z "$ref" ]; then echo "proto-breaking: no release tag yet, nothing released to break"; exit 0; fi; base=$(mktemp -d) && trap 'rm -rf "$base"' EXIT && git archive "$ref" proto | tar -x -C "$base" && (cd "$base/proto" && buf build -o "$base/image.bin") && buf breaking proto --against "$base/image.bin"
+    ref="{{ref}}"; [ -n "$ref" ] || ref=$(git describe --tags --abbrev=0 2>/dev/null || true); if [ -z "$ref" ]; then echo "proto-breaking: no release tag yet, nothing released to break"; exit 0; fi; if ! git cat-file -e "$ref:proto/ech0/api/v1" 2>/dev/null; then echo "proto-breaking: release tag $ref has no proto/ech0/api/v1 API surface, nothing to compare"; exit 0; fi; base=$(mktemp -d) && trap 'rm -rf "$base"' EXIT && git archive "$ref" proto | tar -x -C "$base" && (cd "$base/proto" && buf build -o "$base/image.bin") && buf breaking proto --against "$base/image.bin"
 
 # oasdiff guards the REST surface buf cannot see; the baseline is regenerated from the ref's proto because the committed document can lag behind it.
 proto-breaking-http ref="":
-    ref="{{ref}}"; [ -n "$ref" ] || ref=$(git describe --tags --abbrev=0 2>/dev/null || true); if [ -z "$ref" ]; then echo "proto-breaking-http: no release tag yet, nothing released to break"; exit 0; fi; base=$(mktemp -d) && trap 'rm -rf "$base"' EXIT && git archive "$ref" proto | tar -x -C "$base" && (cd "$base/proto" && buf generate --template buf.gen.openapi.yaml --path api) && oasdiff breaking --fail-on ERR "$base/proto/openapi/openapi.yaml" proto/openapi/api.yaml
+    ref="{{ref}}"; [ -n "$ref" ] || ref=$(git describe --tags --abbrev=0 2>/dev/null || true); if [ -z "$ref" ]; then echo "proto-breaking-http: no release tag yet, nothing released to break"; exit 0; fi; if ! git cat-file -e "$ref:proto/ech0/api/v1" 2>/dev/null; then echo "proto-breaking-http: release tag $ref has no proto/ech0/api/v1 API surface, nothing to compare"; exit 0; fi; base=$(mktemp -d) && trap 'rm -rf "$base"' EXIT && git archive "$ref" proto | tar -x -C "$base" && (cd "$base/proto" && buf generate --template buf.gen.openapi.yaml --path ech0/api/v1) && oasdiff breaking --fail-on ERR "$base/proto/openapi/openapi.yaml" proto/openapi/api.yaml
 
 ci: web-build check gen-check types-check web-check sqlc-check proto-lint proto-breaking proto-breaking-http
 

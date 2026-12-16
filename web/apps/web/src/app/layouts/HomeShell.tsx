@@ -142,7 +142,7 @@ function MemberShell({
   return (
     <div className="app-page">
       {explore ? (
-        <div className="explore-layout explore-layout--member">
+        <div className="app-frame app-frame--explore">
           <Sidebar unreadCount={unreadCount} />
           <ExploreCenter signedIn>{children}</ExploreCenter>
           <ExploreRightRail />

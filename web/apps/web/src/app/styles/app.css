@@ -546,7 +546,7 @@
   /* No inline padding: a section's rule has to start on the seam, otherwise the
      two columns read as a line with a 12px stub beside it. The inset lives on
      the section, so the content still clears the line. */
-  padding: 1.25rem 0 1.5rem;
+  padding: 0 0 1.5rem;
   background: var(--bg-canvas);
   scrollbar-width: none;
 }
@@ -555,17 +555,46 @@
   display: none;
 }
 
+/* Both rails open with the same sticky title bar: accent icon, one word,
+   a hairline along the column seam. */
+.rail-side__head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  height: 4rem;
+  padding-inline: 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.rail-side__head svg {
+  flex: none;
+  color: var(--accent-strong);
+}
+
+.rail-side__head h2 {
+  margin: 0;
+  font: inherit;
+}
+
+/* Home's centre header is 4.25rem; the rail's title bar shares its line. */
+.app-rail .rail-side__head {
+  height: 4.25rem;
+}
+
 /* A section is a heading line and its content, divided by a hairline. */
 .rail-card {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  padding: 1.125rem 1.5rem 1.25rem 0.875rem;
+  padding: 1.125rem 1.25rem 1.25rem;
   border-bottom: 1px solid var(--border-subtle);
-}
-
-.rail-card:first-child {
-  padding-top: 0;
 }
 
 .rail-card:last-child {
@@ -1414,43 +1443,49 @@ a.rail-instance__host:hover {
   padding: 1.25rem 1rem 3rem;
 }
 
-/* The member shell keeps its navigation in the left track and mounts
-   Explore's own centre and right columns beside it. The centre and right
-   columns use the same rules as the signed-out reading shell. */
+/* The member shell mounts Explore's own centre and right rails in the same
+   frame tracks as Home, so the columns keep Home's widths and positions. */
 @media (width >= 640px) {
-  .explore-layout--member {
-    grid-template-rows: minmax(0, 1fr);
+  .app-frame--explore .explore-center {
+    grid-column: 2;
+    width: auto;
+    max-width: none;
     height: 100%;
     min-height: 0;
-  }
-}
-
-@media (640px <= width < 900px) {
-  .explore-layout--member {
-    grid-template-columns: var(--app-nav-slot) minmax(0, 1fr);
-  }
-
-  .explore-layout--member .explore-center {
-    height: 100%;
+    margin-inline: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
+    border-inline-start: 1px solid var(--border-subtle);
+    border-inline-end: 0;
   }
 
-  .explore-layout--member .explore-center::-webkit-scrollbar {
+  .app-frame--explore .explore-center::-webkit-scrollbar {
     display: none;
   }
 }
 
-@media (width >= 900px) {
-  .explore-layout--member .explore-center {
-    border-inline-start: 1px solid var(--border-subtle);
+@media (width >= 768px) {
+  .app-frame--explore .explore-rail--right {
+    display: flex;
+    flex-direction: column;
+    grid-column: 3;
+    width: var(--app-rail-slot);
+    max-width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    border-inline: 1px solid var(--border-subtle);
   }
-}
 
-@media (width < 640px) {
-  .explore-layout--member .explore-center {
-    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  .app-frame--explore .explore-rail--right::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-frame--explore .explore-top__utils {
+    display: none;
   }
 }
 
@@ -1578,25 +1613,6 @@ a.rail-instance__host:hover {
 
 /* ------------------------------------------------------------- right rail */
 
-.explore-side__head {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 0.45rem;
-  height: 4rem;
-  padding-inline: 1.25rem;
-  border-bottom: 1px solid var(--border-subtle);
-  background: var(--bg-canvas);
-  font-size: 0.9375rem;
-  font-weight: 650;
-}
-
-.explore-side__head svg {
-  color: var(--accent-strong);
-}
 
 .explore-section {
   padding: 1.2rem 1.25rem;

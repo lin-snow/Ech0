@@ -38,8 +38,14 @@ export function HomeRail({
   administrator: boolean;
   inert?: boolean;
 }) {
+  const { t } = useTranslation();
+
   return (
     <aside className="app-rail" aria-label={identity.label} inert={inert}>
+      <header className="rail-side__head">
+        <Activity size={16} strokeWidth={1.8} aria-hidden="true" />
+        <h2>{t("home.rail.stats")}</h2>
+      </header>
       <StatsCard />
       <TagsCard />
       {administrator ? <PeersCard /> : null}
@@ -95,7 +101,6 @@ function StatsCard() {
 
   return (
     <section className="rail-card">
-      <RailHeading icon={Activity} title={t("home.rail.stats")} />
       <SearchField />
       <div
         className="heatmap"

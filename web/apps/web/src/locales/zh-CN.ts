@@ -60,7 +60,7 @@ export const zhCN: Messages = {
     circle: "圈子",
 
     rail: {
-      stats: "统计 / Stats",
+      stats: "统计",
       heatmapSummary: "最近 {{weeks}} 周的发布情况",
       heatmapDay: "{{date}}：{{count}} 条 Echo",
       heatmapTotal: "{{total}} 条",
