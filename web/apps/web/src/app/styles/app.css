@@ -658,32 +658,30 @@
   color: var(--text-primary);
 }
 
-.rail-card__link:focus-visible,
-.rail-instance__host:focus-visible {
+.rail-card__link:focus-visible {
   border-radius: 2px;
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* A filled field, not an outlined box: the rail draws no other border. */
+/* A full-width row between two hairlines, flush with the rail's column seams. */
 .rail-search {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0.5rem;
-  height: 2.125rem;
-  margin-bottom: 0.875rem;
-  padding: 0 0.6875rem;
-  border-radius: var(--radius-md);
-  background: var(--bg-muted);
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid var(--border-subtle);
   color: var(--text-muted);
   transition:
     background-color 0.14s ease,
-    box-shadow 0.14s ease;
+    border-color 0.14s ease;
 }
 
 .rail-search:focus-within {
-  background: var(--bg-surface);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  border-bottom-color: var(--accent);
+  background: var(--bg-hover);
 }
 
 .rail-search input {
@@ -715,7 +713,6 @@
   place-items: center;
   width: 1.25rem;
   height: 1.25rem;
-  margin-right: -0.25rem;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -742,6 +739,11 @@
 /* The hint has done its job once the field has focus. */
 .rail-search:focus-within .rail-search__kbd {
   opacity: 0;
+}
+
+.rail-search__icon {
+  flex: none;
+  color: var(--text-muted);
 }
 
 .rail-peers {
@@ -830,40 +832,11 @@
   white-space: nowrap;
 }
 
-/* The instance's address: the one fact on this card a visitor can act on. */
-.rail-instance__host {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.1875rem;
-  color: var(--text-secondary);
-  font-family: var(--font-family-mono);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  transition: color 0.14s ease;
-}
-
-a.rail-instance__host:hover {
-  color: var(--text-primary);
-}
-
-.rail-instance__host svg {
-  flex: none;
-  color: var(--text-muted);
-}
-
-.rail-instance__hostName {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* The rail's tag cloud: the index's chip, tightened to a 280px column. */
+/* The rail's tag cloud: quiet hairline chips for a 280px column. */
 .rail-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3125rem;
+  gap: 0.375rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -876,37 +849,56 @@ a.rail-instance__host:hover {
 
 .rail-tags .tag-link[data-variant="chip"],
 .rail-tag--toggle {
-  gap: 0.25rem;
-  padding: 0.2rem 0.5rem;
-  border-radius: 9999px;
+  min-height: 1.75rem;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
   font-size: 0.75rem;
   font-weight: 500;
-  line-height: 1.5;
+  line-height: 1.4;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .rail-tags .tag-link[data-variant="chip"] {
   border-color: var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.rail-tags .tag-link[data-variant="chip"]:hover {
+  border-color: var(--border-strong);
   background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.rail-tags .tag-link__hash {
+  margin-inline-end: 0.22em;
+  color: var(--text-muted);
+  font-weight: 400;
 }
 
 .rail-tags .tag-link__count {
-  font-size: 0.7rem;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  letter-spacing: 0.01em;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-/* The tail of the cloud: the same pill as a tag, wearing a word instead. */
+/* The tail of the cloud: the same shape as a tag, wearing a word instead. */
 .rail-tag--toggle {
   border: 1px solid var(--border-subtle);
-  background: var(--bg-hover);
+  background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition:
-    border-color 0.14s ease,
-    color 0.14s ease;
 }
 
 .rail-tag--toggle:hover {
   border-color: var(--border-strong);
+  background: var(--bg-hover);
   color: var(--text-primary);
 }
 
@@ -917,9 +909,24 @@ a.rail-instance__host:hover {
 
 /* The heatmap: a month axis, the seven-row grid, one readout line. */
 .heatmap {
+  /* Rote's five-step green ramp over the canvas, plus its quiet empty tint. */
+  --heatmap-empty: #cccccc20;
+  --heatmap-level-1: #3ecf4a30;
+  --heatmap-level-2: #3ecf4a50;
+  --heatmap-level-3: #3ecf4a70;
+  --heatmap-level-4: #3ecf4a90;
+  --heatmap-level-5: #3ecf4a;
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
+}
+
+/* Weekday labels live in the left gutter; the axis spans the week columns. */
+.heatmap__plot {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.375rem;
+  row-gap: 0.375rem;
 }
 
 /* Axis and grid share one template, set inline from the query's week count. */
@@ -932,6 +939,7 @@ a.rail-instance__host:hover {
 /* A 10px axis, not a second heading: labels sit on their first column and
    may overflow into the gap the three-column rule guarantees. */
 .heatmap__axis {
+  grid-column: 2;
   color: var(--text-muted);
   font-size: 0.625rem;
   letter-spacing: 0.01em;
@@ -941,6 +949,30 @@ a.rail-instance__host:hover {
 .heatmap__axis span {
   min-width: 0;
   white-space: nowrap;
+}
+
+.heatmap__days {
+  display: grid;
+  grid-column: 1;
+  grid-row: 2;
+  grid-template-rows: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  color: var(--text-muted);
+  font-size: 0.625rem;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
+.heatmap__days span {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.heatmap__grid {
+  grid-column: 2;
+  grid-row: 2;
 }
 
 .heatmap__column {
@@ -958,11 +990,9 @@ a.rail-instance__host:hover {
   background: transparent;
 }
 
-/* The floor of the scale. Muted-on-canvas is a 2% step in the light theme, so
-   the empty days would vanish; tint the canvas with the accent instead and the
-   step holds in both themes. */
+/* The floor of the scale: a translucent gray that stays visible on both canvases. */
 .heatmap__cell {
-  background: color-mix(in oklab, var(--accent) 8%, var(--bg-canvas));
+  background: var(--heatmap-empty);
 }
 
 /* The ring rides the gap, so it never touches the neighbouring cell. */
@@ -997,22 +1027,36 @@ a.rail-instance__host:hover {
 
 .heatmap__cell[data-level="1"],
 .heatmap__scale i[data-level="1"] {
-  background: color-mix(in oklab, var(--accent) 22%, var(--bg-surface));
+  background: var(--heatmap-level-1);
 }
 
 .heatmap__cell[data-level="2"],
 .heatmap__scale i[data-level="2"] {
-  background: color-mix(in oklab, var(--accent) 42%, var(--bg-surface));
+  background: var(--heatmap-level-2);
 }
 
 .heatmap__cell[data-level="3"],
 .heatmap__scale i[data-level="3"] {
-  background: color-mix(in oklab, var(--accent) 66%, var(--bg-surface));
+  background: var(--heatmap-level-3);
 }
 
 .heatmap__cell[data-level="4"],
 .heatmap__scale i[data-level="4"] {
-  background: var(--accent);
+  background: var(--heatmap-level-4);
+}
+
+.heatmap__cell[data-level="5"],
+.heatmap__scale i[data-level="5"] {
+  background: var(--heatmap-level-5);
+}
+
+/* Rote's tooltip: the date over a centered, slightly dimmed count line. */
+.heatmap__tooltip {
+  text-align: center;
+}
+
+.heatmap__tooltipCount {
+  opacity: 0.8;
 }
 
 /* Readout and legend face each other; the old pair of right-aligned lines is gone. */
@@ -1051,7 +1095,7 @@ a.rail-instance__host:hover {
   width: 7px;
   height: 7px;
   border-radius: 2px;
-  background: color-mix(in oklab, var(--accent) 8%, var(--bg-canvas));
+  background: var(--heatmap-empty);
 }
 
 /* The home card itself: feed and the Circle's own header. */
@@ -1137,6 +1181,10 @@ a.rail-instance__host:hover {
 .tag-link__label {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.tag-link__hash {
+  margin-inline-end: 0.08em;
 }
 
 .tag-link[data-variant="inline"] {
@@ -1552,6 +1600,75 @@ a.rail-instance__host:hover {
   outline-offset: 2px;
 }
 
+/* The tag detail bar: the index's back link, the tag, and its count share one
+   line, so the feed starts directly below the bar. */
+.center-tag {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.center-tag .center-back {
+  flex: none;
+  gap: 0.35rem;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.center-tag .center-back:hover {
+  color: var(--text-primary);
+}
+
+.center-tag__rule {
+  width: 1px;
+  height: 1.05rem;
+  flex: none;
+  background: var(--border-subtle);
+}
+
+.center-tag__title {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.05rem;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.center-tag__hash {
+  flex: none;
+  color: var(--accent-strong);
+}
+
+.center-tag__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.center-tag__count {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  background: var(--bg-hover);
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
 .explore-top__actions {
   display: flex;
   align-items: center;
@@ -1631,40 +1748,47 @@ a.rail-instance__host:hover {
   font-size: 0.75rem;
 }
 
-.explore-side__name {
-  margin: 0.75rem 0 0;
+.explore-about__name {
+  margin: 0.7rem 0 0;
   overflow: hidden;
   font-family: var(--font-family-display);
-  font-size: 1.05rem;
+  font-size: 1.1rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.explore-facts {
+.explore-about__facts {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  margin: 0.6rem 0 0;
+  gap: 0.45rem;
+  margin: 0.7rem 0 0;
 }
 
-.explore-fact {
+.explore-about__fact {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 0.75rem;
+  min-width: 0;
   font-size: 0.75rem;
+  line-height: 1.5;
 }
 
-.explore-fact dt {
+.explore-about__fact dt {
+  flex: none;
   color: var(--text-muted);
 }
 
-.explore-fact dd {
+.explore-about__fact dd {
+  min-width: 0;
   margin: 0;
   overflow: hidden;
-  font-family: var(--font-family-mono);
   color: var(--text-secondary);
+  font-family: var(--font-family-mono);
+  letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1801,10 +1925,8 @@ a.rail-instance__host:hover {
   --echo-action-surface: rgb(0 0 0 / 3%);
   --echo-action-edge: var(--border-subtle);
   --echo-action-active-surface: var(--accent-soft);
-  --echo-action-active-edge: var(--border-strong);
   --echo-like-fg: #f60043;
   --echo-like-surface: #fff1f2;
-  --echo-like-edge: #ffcbd4;
 }
 
 :root.dark .echo-actions,
@@ -1812,7 +1934,6 @@ a.rail-instance__host:hover {
   --echo-action-surface: rgb(255 255 255 / 7%);
   --echo-like-fg: #ff5c7a;
   --echo-like-surface: rgb(246 0 67 / 16%);
-  --echo-like-edge: rgb(246 0 67 / 38%);
 }
 
 .echo-actions {
@@ -1890,7 +2011,6 @@ a.rail-instance__host:hover {
 
 .echo-action--reaction[aria-pressed="true"] {
   background: var(--echo-action-active-surface);
-  border-color: var(--echo-action-active-edge);
   color: var(--text-primary);
 }
 
@@ -1908,7 +2028,6 @@ a.rail-instance__host:hover {
 
 .echo-action--like[aria-pressed="true"] {
   background: var(--echo-like-surface);
-  border-color: var(--echo-like-edge);
   color: var(--echo-like-fg);
 }
 
@@ -3978,5 +4097,269 @@ a.rail-instance__host:hover {
 
   .article-studio__editor {
     flex: 1;
+  }
+}
+
+/* ---------------------------------------------------------------- privacy */
+
+/* The public privacy page renders the operator's Markdown on a quiet sheet. */
+.privacy-policy {
+  padding: 1.75rem 2rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.privacy-policy .prose > :first-child {
+  margin-top: 0;
+}
+
+.privacy-policy .prose > :last-child {
+  margin-bottom: 0;
+}
+
+.privacy-policy .prose ul {
+  list-style: disc;
+}
+
+.privacy-policy .prose ol {
+  list-style: decimal;
+}
+
+.privacy-policy .prose li::marker {
+  color: var(--text-muted);
+}
+
+@media (width < 640px) {
+  .privacy-policy {
+    padding: 1.25rem 1.125rem;
+  }
+}
+
+.privacy-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 3.5rem 1rem;
+  text-align: center;
+}
+
+.privacy-state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 0.375rem;
+  border-radius: 9999px;
+  color: var(--text-muted);
+  background: var(--bg-hover);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+.privacy-state__title {
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.privacy-state__hint {
+  max-width: 22rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
+.about-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.about-hero {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.about-hero__mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 4rem;
+  height: 4rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.about-hero__copy {
+  min-width: 0;
+}
+
+.about-hero__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.625rem;
+}
+
+.about-hero__name {
+  color: var(--text-primary);
+  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+}
+
+.about-hero__version {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1875rem 0.5rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9999px;
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.about-hero__tagline {
+  margin-top: 0.375rem;
+  color: var(--text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.about-lead {
+  max-width: 36rem;
+  margin-top: 1.5rem;
+  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.75;
+  text-wrap: pretty;
+}
+
+.about-links-section {
+  margin-top: 2rem;
+}
+
+.about-section-title {
+  margin-bottom: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.about-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.about-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4375rem;
+  min-width: 0;
+  padding: 0.9375rem 1.125rem;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.about-link:nth-child(even) {
+  border-inline-start: 1px solid var(--border-subtle);
+}
+
+.about-link:nth-child(n + 3) {
+  border-block-start: 1px solid var(--border-subtle);
+}
+
+.about-link:hover {
+  background: var(--bg-hover);
+}
+
+.about-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.about-link__label {
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.about-link__value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.about-link__arrow {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+.about-link:hover .about-link__arrow {
+  color: var(--text-primary);
+  transform: translate(2px, -2px);
+}
+
+@media (width < 480px) {
+  .about-hero {
+    gap: 0.875rem;
+  }
+
+  .about-hero__mark {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .about-hero__mark svg {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .about-links {
+    grid-template-columns: 1fr;
+  }
+
+  .about-link {
+    padding: 0.875rem 1rem;
+  }
+
+  .about-link:nth-child(even) {
+    border-inline-start: 0;
+  }
+
+  .about-link:nth-child(n + 2) {
+    border-block-start: 1px solid var(--border-subtle);
   }
 }

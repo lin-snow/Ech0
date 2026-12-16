@@ -69,7 +69,7 @@ export function EchoMenu({ echo, onDeleted, className }: EchoMenuProps) {
               type="button"
               variant="ghost"
               size="icon"
-              className={cn("h-[30px] w-9 p-0 text-muted", className)}
+              className={cn("h-[30px] w-9 p-0 text-muted/60", className)}
               aria-label={t("echoCard.actions.more")}
             />
           }

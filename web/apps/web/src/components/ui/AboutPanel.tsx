@@ -25,35 +25,51 @@ export function AboutPanel() {
   ];
 
   return (
-    <div className="flex flex-col gap-lg">
-      <div className="flex items-center gap-md">
-        <BrandMark size={40} />
-        <div className="flex min-w-0 flex-1 flex-col gap-2xs">
-          <span className="text-base font-semibold">{t("brand.name")}</span>
-          <span className="text-xs text-muted">
-            {t("about.versionLine", { version: identity.version })}
-          </span>
-        </div>
-      </div>
-
-      <dl className="flex flex-col gap-sm text-sm">
-        {rows.map((row) => (
-          <div key={row.label} className="flex items-center gap-md">
-            <dt className="text-muted">{row.label}</dt>
-            <dd className="ml-auto min-w-0 truncate">
-              <a
-                href={row.href}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2xs font-medium transition-colors hover:text-muted"
-              >
-                {row.value}
-                <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" />
-              </a>
-            </dd>
+    <div className="about-panel">
+      <header className="about-hero">
+        <span className="about-hero__mark">
+          <BrandMark size={44} />
+        </span>
+        <div className="about-hero__copy">
+          <div className="about-hero__title">
+            <h2 className="about-hero__name">{t("brand.name")}</h2>
+            <span className="about-hero__version">
+              {t("about.versionLine", { version: identity.version })}
+            </span>
           </div>
-        ))}
-      </dl>
+          <p className="about-hero__tagline">{t("about.tagline")}</p>
+        </div>
+      </header>
+
+      <p className="about-lead">{t("about.lead")}</p>
+
+      <section className="about-links-section" aria-labelledby="about-links-title">
+        <h3 id="about-links-title" className="about-section-title">
+          {t("about.linksTitle")}
+        </h3>
+        <div className="about-links">
+          {rows.map((row) => (
+            <a
+              key={row.label}
+              href={row.href}
+              target="_blank"
+              rel="noreferrer"
+              className="about-link"
+            >
+              <span className="about-link__label">{row.label}</span>
+              <span className="about-link__value">
+                {row.value}
+                <ArrowUpRight
+                  className="about-link__arrow"
+                  size={15}
+                  strokeWidth={1.8}
+                  aria-hidden="true"
+                />
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

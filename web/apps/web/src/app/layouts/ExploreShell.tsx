@@ -1,18 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import {
-  ArrowLeft,
-  ArrowRight,
-  Code2,
-  Compass,
-  Info,
-  LogIn,
-  Search,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, Code2, Compass, Info, LogIn, Search, ShieldCheck, Sparkles } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useInstanceIdentity } from "../../api/queries";
+import { CenterBarLeadContent } from "./CenterBarLeadContent";
 import { LanguageToggle } from "./LanguageToggle";
 import { ThemeToggle } from "./ThemeToggle";
 import { useCenterBarLead } from "./useCenterBarLead";
@@ -80,39 +71,22 @@ export function ExploreCenter({
 }) {
   const { t } = useTranslation();
   const lead = useCenterBarLead();
-  // Search and Explore have no in-column page heading, so their bar title is
-  // the page's h1.
-  const BarTitle = lead?.kind === "search" || lead?.kind === "explore" ? "h1" : Title;
 
   return (
     <main id="main" className="explore-center x-scrollbar">
       <header className="explore-top">
-        {lead?.kind === "back" ? (
-          <Link to={lead.to} className="center-back">
-            <ArrowLeft size={18} strokeWidth={1.8} aria-hidden="true" />
-            <span>{lead.label}</span>
-          </Link>
+        {lead ? (
+          <CenterBarLeadContent lead={lead} />
         ) : (
-          <BarTitle className="center-title">
-            {lead?.kind === "search" ? (
-              <Search
-                className="center-title__icon"
-                size={18}
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            ) : (
-              <Compass
-                className="center-title__icon"
-                size={18}
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
-            )}
-            <span className="center-title__label">
-              {t(lead?.kind === "search" ? "search.title" : "explore.title")}
-            </span>
-          </BarTitle>
+          <Title className="center-title">
+            <Compass
+              className="center-title__icon"
+              size={18}
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+            <span className="center-title__label">{t("explore.title")}</span>
+          </Title>
         )}
 
         <div className="explore-top__actions">
@@ -139,6 +113,7 @@ export function ExploreRightRail() {
   const { t } = useTranslation();
   const identity = useInstanceIdentity();
   const label = identity.label || t("brand.name");
+  const serverHost = hostOf(identity.serverUrl);
 
   return (
     <aside className="explore-rail explore-rail--right">
@@ -150,13 +125,15 @@ export function ExploreRightRail() {
       <section className="explore-section">
         <h2 className="explore-section__title">{t("explore.about.title")}</h2>
         <p className="explore-section__hint">{t("explore.about.hint")}</p>
-        <p className="explore-side__name">{label}</p>
-        <dl className="explore-facts">
-          <div className="explore-fact">
+        <p className="explore-about__name" title={label}>
+          {label}
+        </p>
+        <dl className="explore-about__facts">
+          <div className="explore-about__fact">
             <dt>{t("explore.about.server")}</dt>
-            <dd>{hostOf(identity.serverUrl)}</dd>
+            <dd title={serverHost}>{serverHost}</dd>
           </div>
-          <div className="explore-fact">
+          <div className="explore-about__fact">
             <dt>{t("explore.about.version")}</dt>
             <dd>{identity.version}</dd>
           </div>

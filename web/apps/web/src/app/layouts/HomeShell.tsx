@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogTitle } from "@ech0/ui/dialog";
-import { ArrowLeft, Compass, Plus, ScanFace, Search, type LucideIcon } from "lucide-react";
+import { Plus, ScanFace, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type AnimationEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Session } from "@ech0/api-client";
@@ -15,6 +15,7 @@ import { isAdministrator } from "@/lib/auth";
 import { Avatar } from "@/shared/ui/Avatar";
 import { togglePanel } from "../panel-background";
 import { NAV_ITEMS } from "../navigation";
+import { CenterBarLeadContent } from "./CenterBarLeadContent";
 import { ExploreCenter, ExploreRightRail, ExploreShell } from "./ExploreShell";
 import { HomeRail } from "./home/HomeRail";
 import { useCenterBarLead } from "./useCenterBarLead";
@@ -71,7 +72,7 @@ function NavGlyph({
  *
  * - left: primary navigation, publish, and the account;
  * - centre: the instance brand header over one card that never disappears;
- * - right: the activity/search/peer/instance rail, which drops at 768px once
+ * - right: the activity/search/tag/peer rail, which drops at 768px once
  *   the left column has already given up its labels at 1024px.
  *
  * Below 640px the left column becomes a bottom tab bar: the same primary
@@ -153,31 +154,8 @@ function MemberShell({
 
           <main className="app-center" id="main">
             <header className="app-center__head">
-              {lead?.kind === "back" ? (
-                <Link to={lead.to} className="center-back">
-                  <ArrowLeft size={18} strokeWidth={1.8} aria-hidden="true" />
-                  <span>{lead.label}</span>
-                </Link>
-              ) : lead?.kind === "search" ? (
-                <h1 className="center-title">
-                  <Search
-                    className="center-title__icon"
-                    size={18}
-                    strokeWidth={1.8}
-                    aria-hidden="true"
-                  />
-                  <span className="center-title__label">{t("search.title")}</span>
-                </h1>
-              ) : lead?.kind === "explore" ? (
-                <h1 className="center-title">
-                  <Compass
-                    className="center-title__icon"
-                    size={18}
-                    strokeWidth={1.8}
-                    aria-hidden="true"
-                  />
-                  <span className="center-title__label">{t("explore.title")}</span>
-                </h1>
+              {lead ? (
+                <CenterBarLeadContent lead={lead} />
               ) : (
                 <Link to="/" className="app-center__brand" aria-label={label}>
                   <span className="app-center__logo">

@@ -1,9 +1,8 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { useParams } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { EmptyState, PageHeader, PostSkeleton } from "../components/ui/Page";
+import { EmptyState, PostSkeleton } from "../components/ui/Page";
 import { EchoFeedRow, EchoSkeleton, echoListQuery } from "../entities/echo";
 import { tagListQuery } from "../features/tags";
 
@@ -50,14 +49,6 @@ export function TagPage() {
 
   return (
     <div className="page-stack">
-      <Link
-        to="/tags"
-        className="inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-ink"
-      >
-        <ArrowLeft size={16} aria-hidden="true" />
-        {t("tags.all")}
-      </Link>
-
       {tagsQuery.isPending ? (
         <>
           <PostSkeleton />
@@ -78,11 +69,6 @@ export function TagPage() {
         <EmptyState label={t("tags.notFound")} />
       ) : (
         <>
-          <PageHeader
-            title={`#${tag.label}`}
-            description={t("tags.count", { count: tag.usageCount })}
-          />
-
           <section className="flex flex-col" aria-busy={feed.isPending}>
             {feed.isPending ? (
               <>

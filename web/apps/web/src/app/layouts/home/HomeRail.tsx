@@ -1,7 +1,7 @@
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ech0/ui/tooltip";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Activity, ArrowUpRight, Radio, Search, Server, Tags, X, type LucideIcon } from "lucide-react";
+import { Activity, ArrowUpRight, Radio, Search, Tags, X, type LucideIcon } from "lucide-react";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ACTIVITY_WEEKS, activityQuery } from "@/entities/echo";
@@ -15,19 +15,18 @@ interface HeatmapCell {
   key: string;
   count: number;
   level: number;
-  label: string;
 }
 
-/** One week column: the Monday it starts on, then seven day cells. */
+/** One week column: the Sunday it starts on, then seven day cells. */
 interface HeatmapColumn {
   start: Date;
   cells: (HeatmapCell | null)[];
 }
 
 /**
- * The right rail of the member home. Statistics, peers and instance facts are
- * ambient information: one column of sections divided by hairlines, each
- * opened by its own icon and label, the way Rote stacks its sidebar.
+ * The right rail of the member home. Statistics, tags and peers are ambient
+ * information: one column of sections divided by hairlines, each opened by its
+ * own icon and label, the way Rote stacks its sidebar.
  */
 export function HomeRail({
   identity,
@@ -46,10 +45,10 @@ export function HomeRail({
         <Activity size={16} strokeWidth={1.8} aria-hidden="true" />
         <h2>{t("home.rail.stats")}</h2>
       </header>
+      <SearchField />
       <StatsCard />
       <TagsCard />
       {administrator ? <PeersCard /> : null}
-      <InstanceCard identity={identity} />
     </aside>
   );
 }
@@ -79,18 +78,17 @@ function RailHeading({
   );
 }
 
-/** Search and the activity grid share one section, as in Rote's statistics. */
+/** The activity grid section, opened below the rail's divider-lined search row. */
 function StatsCard() {
   const { t, i18n } = useTranslation();
   const { data: times = [], isPending } = useQuery(activityQuery);
   const [now] = useState(() => new Date());
   const number = useMemo(() => new Intl.NumberFormat(i18n.language), [i18n.language]);
-  const { columns, total } = useMemo(() => {
-    const day = new Intl.DateTimeFormat(i18n.language, { month: "short", day: "numeric" });
-    return buildHeatmap(times, now, ACTIVITY_WEEKS, (date, count) =>
-      t("home.rail.heatmapDay", { date: day.format(date), count }),
-    );
-  }, [times, now, i18n.language, t]);
+  const weekdayLabels = useMemo(() => {
+    const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: "short" });
+    return Array.from({ length: 7 }, (_, index) => weekday.format(new Date(2024, 0, 7 + index)));
+  }, [i18n.language]);
+  const { columns, total } = useMemo(() => buildHeatmap(times, now, ACTIVITY_WEEKS), [times, now]);
   const months = useMemo(() => {
     const month = new Intl.DateTimeFormat(i18n.language, { month: "short" });
     return monthMarks(columns, (date) => month.format(date));
@@ -101,7 +99,6 @@ function StatsCard() {
 
   return (
     <section className="rail-card">
-      <SearchField />
       <div
         className="heatmap"
         role="group"
@@ -109,48 +106,62 @@ function StatsCard() {
         aria-busy={isPending || undefined}
         data-pending={isPending || undefined}
       >
-        <div className="heatmap__axis" style={{ gridTemplateColumns: template }} aria-hidden="true">
-          {months.map((mark) => (
-            <span
-              key={mark.index}
-              style={{
-                gridColumn: mark.index + 1,
-                justifySelf: mark.index >= ACTIVITY_WEEKS - 2 ? "end" : undefined,
-              }}
-            >
-              {mark.label}
-            </span>
-          ))}
-        </div>
-        <TooltipProvider delay={0} closeDelay={100}>
-          <div className="heatmap__grid" style={{ gridTemplateColumns: template }}>
-            {columns.map((column) => (
-              <div className="heatmap__column" key={column.start.getTime()}>
-                {column.cells.map((cell, index) =>
-                  cell ? (
-                    <Tooltip key={cell.key}>
-                      <TooltipTrigger
-                        className="heatmap__cell"
-                        data-level={cell.level}
-                        data-today={cell.key === today || undefined}
-                        render={<span />}
-                      />
-                      <TooltipContent sideOffset={6}>{cell.label}</TooltipContent>
-                    </Tooltip>
-                  ) : (
-                    <span key={`empty-${index}`} className="heatmap__empty" />
-                  ),
-                )}
-              </div>
+        <div className="heatmap__plot">
+          <div className="heatmap__axis" style={{ gridTemplateColumns: template }} aria-hidden="true">
+            {months.map((mark) => (
+              <span
+                key={mark.index}
+                style={{
+                  gridColumn: mark.index + 1,
+                  justifySelf: mark.index >= ACTIVITY_WEEKS - 2 ? "end" : undefined,
+                }}
+              >
+                {mark.label}
+              </span>
             ))}
           </div>
-        </TooltipProvider>
+          <div className="heatmap__days" aria-hidden="true">
+            {weekdayLabels.map((label) => (
+              <span key={label}>{label}</span>
+            ))}
+          </div>
+          <TooltipProvider delay={0} closeDelay={100}>
+            <div className="heatmap__grid" style={{ gridTemplateColumns: template }}>
+              {columns.map((column) => (
+                <div className="heatmap__column" key={column.start.getTime()}>
+                  {column.cells.map((cell, index) =>
+                    cell ? (
+                      <Tooltip key={cell.key}>
+                        <TooltipTrigger
+                          className="heatmap__cell"
+                          data-level={cell.level}
+                          data-today={cell.key === today || undefined}
+                          render={<span />}
+                        />
+                        <TooltipContent sideOffset={6}>
+                          <div className="heatmap__tooltip">
+                            <div>{cell.key.replaceAll("-", "/")}</div>
+                            <div className="heatmap__tooltipCount">
+                              {t("home.rail.heatmapCount", { count: cell.count })}
+                            </div>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <span key={`empty-${index}`} className="heatmap__empty" />
+                    ),
+                  )}
+                </div>
+              ))}
+            </div>
+          </TooltipProvider>
+        </div>
         <div className="heatmap__foot">
           <p className="heatmap__readout">{readout}</p>
           <span className="heatmap__legend" aria-hidden="true">
             {t("home.rail.heatmapLess")}
             <span className="heatmap__scale">
-              {[1, 2, 3, 4].map((level) => (
+              {[1, 2, 3, 4, 5].map((level) => (
                 <i key={level} data-level={level} />
               ))}
             </span>
@@ -183,7 +194,6 @@ function SearchField() {
 
   return (
     <form className="rail-search" role="search" onSubmit={submit}>
-      <Search size={14} strokeWidth={1.8} aria-hidden="true" />
       <input
         ref={inputRef}
         type="search"
@@ -219,29 +229,30 @@ function SearchField() {
           {shortcutLabel}
         </kbd>
       )}
+      <Search className="rail-search__icon" size={15} strokeWidth={1.8} aria-hidden="true" />
     </form>
   );
 }
 
 /** How many tags the rail shows before the cloud asks for a tap. */
-const RAIL_TAG_LIMIT = 12;
+const RAIL_TAG_LIMIT = 16;
 
 /**
- * The tag cloud, most-used first. The rail keeps the head of the list and one
- * toggle for the tail; every chip is the tag index's chip, opened to its feed.
+ * The tag cloud, most-used first. It starts collapsed at Rote's sixteen-chip
+ * ceiling; one chip toggles the tail in place without a link out.
  */
 function TagsCard() {
   const { t } = useTranslation();
   const { data: tags = [], isPending, isError } = useQuery(tagListQuery);
-  const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? tags : tags.slice(0, RAIL_TAG_LIMIT);
+  const [collapsed, setCollapsed] = useState(true);
+  const visible = collapsed ? tags.slice(0, RAIL_TAG_LIMIT) : tags;
 
   // An empty section would draw a heading over nothing; the rail omits it.
   if (isPending || isError || tags.length === 0) return null;
 
   return (
     <section className="rail-card">
-      <RailHeading icon={Tags} title={t("home.rail.tags")} meta={String(tags.length)} />
+      <RailHeading icon={Tags} title={t("home.rail.tags")} />
       <ul className="rail-tags" aria-label={t("home.rail.tags")}>
         {visible.map((tag) => (
           <li key={tag.id}>
@@ -259,18 +270,14 @@ function TagsCard() {
             <button
               type="button"
               className="rail-tag rail-tag--toggle"
-              aria-expanded={expanded}
-              onClick={() => setExpanded((current) => !current)}
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed((current) => !current)}
             >
-              {t(expanded ? "home.rail.tagsLess" : "home.rail.tagsMore")}
+              {t(collapsed ? "home.rail.tagsMore" : "home.rail.tagsLess")}
             </button>
           </li>
         ) : null}
       </ul>
-      <Link to="/tags" className="rail-card__link">
-        {t("tags.all")}
-        <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" />
-      </Link>
     </section>
   );
 }
@@ -340,57 +347,14 @@ function PeersCard() {
   );
 }
 
-/** Where this space lives and what it runs; the version rides the heading. */
-function InstanceCard({ identity }: { identity: InstanceIdentity }) {
-  const { t } = useTranslation();
-  const host = hostOf(identity.serverUrl);
-  const address = (
-    <>
-      <span className="rail-instance__hostName">{host}</span>
-      {identity.serverUrl ? <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" /> : null}
-    </>
-  );
-
-  return (
-    <section className="rail-card">
-      <RailHeading
-        icon={Server}
-        title={t("home.rail.instance")}
-        meta={identity.version}
-        metaTitle={identity.version}
-      />
-      {identity.serverUrl ? (
-        <a
-          className="rail-instance__host"
-          href={identity.serverUrl}
-          target="_blank"
-          rel="noreferrer"
-          title={identity.serverUrl}
-        >
-          {address}
-        </a>
-      ) : (
-        <span className="rail-instance__host" title={host}>
-          {address}
-        </span>
-      )}
-      <Link to="/about" className="rail-card__link">
-        {t("about.title")}
-        <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" />
-      </Link>
-    </section>
-  );
-}
-
 /**
- * Build Monday-first week columns, the current week last. Days after today
+ * Build Sunday-first week columns, the current week last. Days after today
  * stay empty so every column holds seven cells and the grid keeps its width.
  */
 function buildHeatmap(
   times: readonly string[],
   now: Date,
   weeks: number,
-  label: (date: Date, count: number) => string,
 ): { columns: HeatmapColumn[]; total: number } {
   const counts = new Map<string, number>();
   for (const value of times) {
@@ -400,7 +364,7 @@ function buildHeatmap(
 
   const today = startOfDay(now);
   const cursor = new Date(today);
-  cursor.setDate(cursor.getDate() - ((cursor.getDay() + 6) % 7));
+  cursor.setDate(cursor.getDate() - cursor.getDay());
   cursor.setDate(cursor.getDate() - (weeks - 1) * 7);
 
   const columns: HeatmapColumn[] = [];
@@ -415,7 +379,7 @@ function buildHeatmap(
       } else {
         const count = counts.get(key) ?? 0;
         total += count;
-        cells.push({ key, count, level: levelOf(count), label: label(cursor, count) });
+        cells.push({ key, count, level: levelOf(count) });
       }
       cursor.setDate(cursor.getDate() + 1);
     }
@@ -447,13 +411,10 @@ function monthMarks(
   return marks;
 }
 
-/** A fixed five-step ramp, so a quiet day never reads as a busy one. */
+/** Rote's five-step ramp: each echo climbs one step, capped at full green. */
 function levelOf(count: number): number {
   if (count <= 0) return 0;
-  if (count === 1) return 1;
-  if (count <= 3) return 2;
-  if (count <= 7) return 3;
-  return 4;
+  return Math.min(count, 5);
 }
 
 function startOfDay(value: Date): Date {
@@ -475,14 +436,5 @@ function domainOf(url: string): string {
     return new URL(url).hostname.replace(/^www\./, "");
   } catch {
     return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  }
-}
-
-function hostOf(url: string): string {
-  if (!url) return typeof window === "undefined" ? "" : window.location.host;
-  try {
-    return new URL(url).host;
-  } catch {
-    return url;
   }
 }

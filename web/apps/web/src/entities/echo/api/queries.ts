@@ -101,17 +101,17 @@ export const timelineQuery = echoListQuery();
  * query reads. The grid must span exactly this range or old cells read as
  * quiet days.
  */
-export const ACTIVITY_WEEKS = 16;
+export const ACTIVITY_WEEKS = 11;
 
 /** The wire caps a page at 100; a busy Space can hold more in the window. */
 const ACTIVITY_PAGE_SIZE = 100;
 const ACTIVITY_MAX_PAGES = 5;
 
-/** Monday of the oldest week in the window, so the server range matches the grid. */
+/** Sunday of the oldest week in the window, so the server range matches the grid. */
 function activityWindowStart(now: Date): Date {
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - (ACTIVITY_WEEKS - 1) * 7);
+  start.setDate(start.getDate() - start.getDay() - (ACTIVITY_WEEKS - 1) * 7);
   return start;
 }
 

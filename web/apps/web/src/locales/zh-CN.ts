@@ -13,7 +13,6 @@ import type { Messages } from "./en-US";
 
 export const zhCN: Messages = {
   common: {
-    skeleton: "仅骨架：数据与表单在后续里程碑接入。",
     loading: "加载中…",
     close: "关闭",
     cancel: "取消",
@@ -62,7 +61,8 @@ export const zhCN: Messages = {
     rail: {
       stats: "统计",
       heatmapSummary: "最近 {{weeks}} 周的发布情况",
-      heatmapDay: "{{date}}：{{count}} 条 Echo",
+      heatmapCount_one: "{{count}} 条 Echo",
+      heatmapCount_other: "{{count}} 条 Echo",
       heatmapTotal: "{{total}} 条",
       heatmapLess: "少",
       heatmapMore: "多",
@@ -72,7 +72,6 @@ export const zhCN: Messages = {
       peers: "Ech0 Connect",
       peersEmpty: "Ech0 Connect 里还没有实例。",
       peersOpen: "打开圈子",
-      instance: "实例信息",
     },
   },
   explore: {
@@ -231,7 +230,6 @@ export const zhCN: Messages = {
   },
   tags: {
     title: "标签",
-    description: "此空间的所有标签。",
     empty: "还没有标签。",
     count_one: "{{count}} 条 Echo",
     count_other: "{{count}} 条 Echo",
@@ -826,8 +824,10 @@ export const zhCN: Messages = {
   },
   about: {
     title: "关于",
-    description: "此 Ech0 实例的版权、许可与作者信息。",
     versionLine: "版本 {{version}}",
+    tagline: "自托管、单空间的个人微博客。",
+    lead: "每个实例承载一个空间与一条本地时间线。发布带标签、评论与文件的 Echo，把内容留在自己的服务器上。",
+    linksTitle: "项目链接",
     author: "作者",
     license: "许可证",
     source: "源代码",
@@ -835,7 +835,10 @@ export const zhCN: Messages = {
   },
   privacy: {
     title: "隐私",
-    description: "此实例如何存储、处理与共享你的数据。",
+    empty: {
+      title: "尚未发布隐私政策",
+      hint: "管理员填写后，隐私政策会展示在这里。",
+    },
   },
   widget: {
     title: "Ech0 组件",

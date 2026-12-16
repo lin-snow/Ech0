@@ -13,7 +13,6 @@ import type { DeepStringify } from "./type";
 
 export const enUS = {
   common: {
-    skeleton: "Skeleton only — data and forms arrive with the feature milestones.",
     loading: "Loading…",
     close: "Close",
     cancel: "Cancel",
@@ -62,7 +61,8 @@ export const enUS = {
     rail: {
       stats: "Statistics",
       heatmapSummary: "Activity over the last {{weeks}} weeks",
-      heatmapDay: "{{date}}: {{count}} echoes",
+      heatmapCount_one: "{{count}} echo",
+      heatmapCount_other: "{{count}} echoes",
       heatmapTotal: "{{total}} echoes",
       heatmapLess: "Less",
       heatmapMore: "More",
@@ -72,7 +72,6 @@ export const enUS = {
       peers: "Ech0 Connect",
       peersEmpty: "No instances in Ech0 Connect yet.",
       peersOpen: "Open the circle",
-      instance: "Instance Info",
     },
   },
   explore: {
@@ -231,7 +230,6 @@ export const enUS = {
   },
   tags: {
     title: "Tags",
-    description: "Every tag on this Space.",
     empty: "No tags yet.",
     count_one: "{{count}} echo",
     count_other: "{{count}} echoes",
@@ -832,8 +830,10 @@ export const enUS = {
   },
   about: {
     title: "About",
-    description: "Copyright, license and author information for this Ech0 instance.",
     versionLine: "Version {{version}}",
+    tagline: "A self-hosted microblog for one Space.",
+    lead: "Each instance hosts a single Space and a local timeline. Publish Echoes with tags, comments, and files, all on your own server.",
+    linksTitle: "Project links",
     author: "Author",
     license: "License",
     source: "Source code",
@@ -841,7 +841,10 @@ export const enUS = {
   },
   privacy: {
     title: "Privacy",
-    description: "How this instance stores, processes and shares your data.",
+    empty: {
+      title: "No privacy policy published yet",
+      hint: "Once an administrator adds one, the policy appears here.",
+    },
   },
   widget: {
     title: "Ech0 Widget",

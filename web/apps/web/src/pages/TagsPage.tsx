@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useSession } from "../api/session";
-import { EmptyState, PageHeader } from "../components/ui/Page";
+import { EmptyState } from "../components/ui/Page";
 import { TagLink } from "../shared/ui/TagLink";
 import { DeleteTagButton, tagListQuery } from "../features/tags";
 import { isAdministrator } from "../lib/auth";
@@ -19,8 +19,6 @@ export function TagsPage() {
 
   return (
     <div className="page-stack">
-      <PageHeader title={t("tags.title")} description={t("tags.description")} />
-
       {isPending ? (
         <p className="py-10 text-center text-sm text-muted">{t("common.loading")}</p>
       ) : isError ? (

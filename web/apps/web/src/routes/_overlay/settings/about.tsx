@@ -7,7 +7,7 @@ export const Route = createFileRoute("/_overlay/settings/about")({
 
 function AboutSettings() {
   return (
-    <div className="max-w-[28rem] py-1">
+    <div className="max-w-xl py-1">
       <AboutPanel />
     </div>
   );

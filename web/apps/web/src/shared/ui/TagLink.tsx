@@ -40,7 +40,9 @@ export function TagLink({
       className={cn("tag-link", className)}
       data-variant={variant}
     >
-      <span className="tag-link__label">#{tag.label}</span>
+      <span className="tag-link__label">
+        <span className="tag-link__hash" aria-hidden="true">#</span>{tag.label}
+      </span>
       {count === undefined ? null : (
         <span className="tag-link__count">
           {countStyle === "bare" ? count.toLocaleString(i18n.language) : t("tags.count", { count })}
