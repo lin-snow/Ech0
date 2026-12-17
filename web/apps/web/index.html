@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/brand/ech0-bird.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f5f3ee" />
+    <!--
+      Served metadata is spliced between these markers (internal/server/web/head.go):
+      the title, description, canonical, Open Graph, Twitter, and JSON-LD tags in
+      here are replaced per request; everything outside them ships as-is.
+    -->
+    <!--ECH0_SEO_START-->
+    <meta name="description" content="Ech0 is a self-hosted personal microblog for one Space." />
+    <title>Ech0</title>
+    <!--ECH0_SEO_END-->
+    <!-- Loaded outside the bundle so the boot mark animates before React. -->
+    <link rel="stylesheet" href="/src/app/styles/bird-loader.css" />
+    <script>
+      // Resolve theme and locale before first paint so neither flashes. The
+      // stored mode is a class on <html>, matching app/providers/theme.ts.
+      (function () {
+        var root = document.documentElement;
+        try {
+          var mode = localStorage.getItem("themeMode");
+          if (mode !== "light" && mode !== "dark") mode = "light";
+          root.classList.add(mode);
+          root.style.colorScheme = mode;
+          var color = mode === "dark" ? "#0c0c0c" : "#f5f3ee";
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", color);
+
+          var locale = localStorage.getItem("ech0:locale") || localStorage.getItem("locale");
+          if (locale === "zh-CN" || locale === "en-US") {
+            root.lang = locale;
+          }
+        } catch (error) {
+          root.classList.add("light");
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <!--
+      The boot copy of components/ui/BirdLoader.tsx. React replaces it on the
+      first commit; keep the mark, classes, and ids in step with that file.
+    -->
+    <div id="root">
+      <div class="bird-loader" role="status">
+        <div class="bird-loader__stage">
+          <span class="bird-loader__glow" aria-hidden="true"></span>
+          <svg class="bird-loader__bird" viewBox="0 0 64 64" aria-hidden="true">
+            <defs>
+              <filter id="bird-rough-boot" x="-30%" y="-30%" width="160%" height="160%">
+                <feTurbulence
+                  type="fractalNoise"
+                  baseFrequency="0.14"
+                  numOctaves="2"
+                  seed="7"
+                  result="n"
+                />
+                <feDisplacementMap
+                  in="SourceGraphic"
+                  in2="n"
+                  scale="0.55"
+                  xChannelSelector="R"
+                  yChannelSelector="G"
+                />
+              </filter>
+              <radialGradient id="bird-shadow-boot">
+                <stop offset="0%" stop-color="currentColor" stop-opacity="0.16" />
+                <stop offset="100%" stop-color="currentColor" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <ellipse
+              class="bird-loader__shadow"
+              cx="33"
+              cy="60"
+              rx="20"
+              ry="3.2"
+              fill="url(#bird-shadow-boot)"
+            ></ellipse>
+            <g class="bird-loader__bob">
+              <g
+                filter="url(#bird-rough-boot)"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M14.8 27.8A18.5 18.5 0 1 0 21.1 16.8"></path>
+                <path
+                  class="bird-loader__beak"
+                  d="M21 16.6C15 17.2 9 19.4 5.2 21.6C9.6 24 13.4 26.2 14.9 27.9C17.8 24.8 20.2 21 21 16.6Z"
+                  fill="#D94E09"
+                  stroke="none"
+                ></path>
+                <path d="M21 16.6C15 17.2 9 19.4 5.2 21.6" stroke-width="2.4"></path>
+                <circle
+                  class="bird-loader__eye"
+                  cx="24"
+                  cy="24"
+                  r="2.1"
+                  fill="currentColor"
+                  stroke="none"
+                ></circle>
+                <g class="bird-loader__crest bird-loader__crest--a">
+                  <path d="M28.5 12.5C27.5 8.5 30 5.5 33 3.5" stroke-width="3.2"></path>
+                </g>
+                <g class="bird-loader__crest bird-loader__crest--b">
+                  <path d="M33.5 11.5C34 8 36.5 5.5 39.5 4" stroke-width="2.8"></path>
+                </g>
+                <path d="M25.5 35.5C31 39 37 42 42.5 40.2" stroke-width="2.7"></path>
+                <path
+                  d="M30 39.5C34 41.5 38.5 42.6 42.5 41.5"
+                  stroke-width="1.7"
+                  opacity="0.65"
+                ></path>
+                <g class="bird-loader__tail bird-loader__tail--a">
+                  <path d="M44 41C50 44 55 49 59 57" stroke-width="4.2"></path>
+                </g>
+                <g class="bird-loader__tail bird-loader__tail--b">
+                  <path d="M45 41.5C51 43 57 46.5 62 51" stroke-width="3.6"></path>
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <span class="bird-loader__caption">
+          <span class="bird-loader__caption-zh" lang="zh-CN">加载中…</span>
+          <span class="bird-loader__caption-en" lang="en-US">Loading…</span>
+        </span>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

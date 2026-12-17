@@ -1,100 +1,87 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 lin-snow
-
 package clientip
 
 import (
 	"context"
 	"net/http"
+	"net/http/httptest"
+	"net/netip"
 	"testing"
 )
 
-func TestResolve(t *testing.T) {
-	cases := []struct {
-		name    string
-		peer    string
-		headers map[string]string
-		want    string
-	}{
-		{
-			name:    "public peer ignores forwarded headers",
-			peer:    "203.0.113.10:5555",
-			headers: map[string]string{"X-Forwarded-For": "198.51.100.1"},
-			want:    "203.0.113.10",
-		},
-		{
-			name:    "loopback peer trusts rightmost public hop",
-			peer:    "127.0.0.1:9000",
-			headers: map[string]string{"X-Forwarded-For": "203.0.113.9, 10.0.0.1"},
-			want:    "203.0.113.9",
-		},
-		{
-			name:    "docker gateway peer",
-			peer:    "172.17.0.1:9000",
-			headers: map[string]string{"X-Forwarded-For": "198.51.100.4"},
-			want:    "198.51.100.4",
-		},
-		{
-			name:    "skips private hops",
-			peer:    "10.1.2.3:9000",
-			headers: map[string]string{"X-Forwarded-For": "198.51.100.4, 192.168.1.5, 10.0.0.2"},
-			want:    "198.51.100.4",
-		},
-		{
-			name:    "malformed entry stops the walk",
-			peer:    "127.0.0.1:9000",
-			headers: map[string]string{"X-Forwarded-For": "198.51.100.4, not-an-ip"},
-			want:    "127.0.0.1",
-		},
-		{
-			name: "x-real-ip when forwarded chain is internal",
-			peer: "127.0.0.1:9000",
-			headers: map[string]string{
-				"X-Forwarded-For": "10.0.0.1",
-				"X-Real-Ip":       "198.51.100.7",
-			},
-			want: "198.51.100.7",
-		},
-		{
-			name: "x-real-ip is ignored when not usable",
-			peer: "127.0.0.1:9000",
-			headers: map[string]string{
-				"X-Real-Ip": "10.0.0.7",
-			},
-			want: "127.0.0.1",
-		},
-		{
-			name: "no headers falls back to peer",
-			peer: "127.0.0.1:9000",
-			want: "127.0.0.1",
-		},
-		{
-			name: "unparsable peer is returned as-is",
-			peer: "not-an-ip",
-			want: "not-an-ip",
-		},
-	}
+func TestResolveIgnoresForwardingHeadersFromUntrustedPeer(t *testing.T) {
+	r := NewResolver(nil, 64)
+	header := http.Header{}
+	header.Set("X-Forwarded-For", "1.2.3.4")
+	header.Set("X-Real-IP", "5.6.7.8")
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			header := http.Header{}
-			for k, v := range tc.headers {
-				header.Set(k, v)
-			}
-			if got := Resolve(tc.peer, header); got != tc.want {
-				t.Fatalf("Resolve() = %q, want %q", got, tc.want)
-			}
-		})
+	info, ok := r.Resolve("203.0.113.9:443", header)
+	if !ok {
+		t.Fatal("Resolve returned !ok")
+	}
+	if got, want := info.Addr, netip.MustParseAddr("203.0.113.9"); got != want {
+		t.Fatalf("Addr = %s, want %s", got, want)
+	}
+	if got, want := info.Key, "203.0.113.9/32"; got != want {
+		t.Fatalf("Key = %q, want %q", got, want)
 	}
 }
 
-func TestContextRoundTrip(t *testing.T) {
-	if got := FromContext(context.Background()); got != "" {
-		t.Fatalf("FromContext(background) = %q, want empty", got)
-	}
+func TestResolveWalksForwardedChainRightToLeft(t *testing.T) {
+	trusted := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}
+	r := NewResolver(trusted, 64)
+	header := http.Header{}
+	header.Set("X-Forwarded-For", "198.51.100.7, 10.2.2.2")
 
-	ctx := WithClientIP(context.Background(), "198.51.100.7")
-	if got := FromContext(ctx); got != "198.51.100.7" {
-		t.Fatalf("FromContext() = %q, want 198.51.100.7", got)
+	info, ok := r.Resolve("10.1.1.1:1234", header)
+	if !ok {
+		t.Fatal("Resolve returned !ok")
+	}
+	if got, want := info.Addr, netip.MustParseAddr("198.51.100.7"); got != want {
+		t.Fatalf("Addr = %s, want %s", got, want)
+	}
+}
+
+func TestResolveFallsBackToPeerOnMalformedChain(t *testing.T) {
+	trusted := []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8")}
+	r := NewResolver(trusted, 64)
+	header := http.Header{}
+	header.Set("X-Forwarded-For", "198.51.100.7, not-an-ip")
+
+	info, ok := r.Resolve("10.1.1.1:1234", header)
+	if !ok {
+		t.Fatal("Resolve returned !ok")
+	}
+	if got, want := info.Addr, netip.MustParseAddr("10.1.1.1"); got != want {
+		t.Fatalf("Addr = %s, want %s", got, want)
+	}
+}
+
+func TestRateKeyAggregatesIPv6ByPrefix(t *testing.T) {
+	addr := netip.MustParseAddr("2001:db8:abcd:1234::1")
+	if got, want := RateKey(addr, 64), "2001:db8:abcd:1234::/64"; got != want {
+		t.Fatalf("RateKey = %q, want %q", got, want)
+	}
+	if got, want := RateKey(addr, 48), "2001:db8:abcd::/48"; got != want {
+		t.Fatalf("RateKey = %q, want %q", got, want)
+	}
+}
+
+func TestParseTrustedProxies(t *testing.T) {
+	if got, err := ParseTrustedProxies([]string{"none"}); err != nil || len(got) != 0 {
+		t.Fatalf("none = %v, %v", got, err)
+	}
+	if _, err := ParseTrustedProxies([]string{"none", "10.0.0.0/8"}); err == nil {
+		t.Fatal("expected error combining none with a CIDR")
+	}
+	if _, err := ParseTrustedProxies([]string{"not-a-cidr"}); err == nil {
+		t.Fatal("expected error for invalid proxy")
+	}
+}
+
+func TestRateKeyForRequestFallsBackToRemoteAddr(t *testing.T) {
+	r := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
+	r.RemoteAddr = "203.0.113.9:443"
+	if got, want := RateKeyForRequest(r, 64), "203.0.113.9/32"; got != want {
+		t.Fatalf("RateKeyForRequest = %q, want %q", got, want)
 	}
 }

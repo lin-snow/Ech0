@@ -1,0 +1,52 @@
+{
+  "name": "@ech0/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "tsc -b && vp build",
+    "type-check": "tsc -b --pretty false",
+    "test:unit": "vp test run",
+    "lint": "vp lint",
+    "lint:check": "vp lint",
+    "preview": "vp preview"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "@dicebear/core": "10.7.0",
+    "@dicebear/styles": "10.6.0",
+    "@ech0/api-client": "workspace:*",
+    "@ech0/markdown": "workspace:*",
+    "@ech0/tokens": "workspace:*",
+    "@ech0/ui": "workspace:*",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1",
+    "@hookform/resolvers": "7.0.13",
+    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-router": "1.171.0",
+    "i18next": "27.2.11",
+    "libheif-js": "1.23.7",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "7.93.0",
+    "react-i18next": "18.0.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/router-plugin": "1.170.1",
+    "@testing-library/react": "^16.3.0",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "jsdom": "^27.0.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "~7.0.2",
+    "vite": "catalog:",
+    "vite-plugin-compression2": "^2.5.4",
+    "vite-plus": "catalog:"
+  }
+}

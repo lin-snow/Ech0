@@ -1,8 +1,11 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
-  - name: Questions & general discussion
+  - name: Documentation
+    url: https://www.ech0.app/
+    about: Setup, configuration, and API reference.
+  - name: Discussions
     url: https://github.com/lin-snow/Ech0/discussions
-    about: For usage questions, ideas, or open-ended discussion, please use GitHub Discussions instead of opening an issue.
-  - name: Security vulnerability
-    url: https://github.com/lin-snow/Ech0/security/policy
-    about: Please report security issues privately — do not open a public issue. See SECURITY.md.
+    about: Questions, ideas, and show-and-tell.
+  - name: Report a vulnerability
+    url: https://github.com/lin-snow/Ech0/security/advisories/new
+    about: Private report; do not open a public issue.

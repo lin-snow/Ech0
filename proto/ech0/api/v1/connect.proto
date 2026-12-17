@@ -1,0 +1,238 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+import "ech0/api/v1/echo.proto";
+
+// ConnectService is instance subscription and aggregated reading. It is not
+// federation: peers are read over their public HTTP surface, with no actor,
+// inbox, outbox, delivery, or signature.
+//
+// GetConnectProfile and ListEchoes are the only peer-facing routes. Everything
+// else is local. The feed fans out server-side; a browser never calls a peer
+// directly.
+service ConnectService {
+  // GetConnectProfile returns this installation's public identity. It is the
+  // handshake an aggregator uses: protocol gates compatibility, instance_id is
+  // the identity, and url is the canonical locator.
+  rpc GetConnectProfile(GetConnectProfileRequest) returns (ConnectProfile) {
+    option (google.api.http) = {get: "/api/v1/connect/profile"};
+  }
+
+  // ListConnectPeers returns every stored peer. The collection is owner-curated
+  // and bounded, so it is not paginated.
+  rpc ListConnectPeers(ListConnectPeersRequest) returns (ListConnectPeersResponse) {
+    option (google.api.http) = {get: "/api/v1/connect/peers"};
+  }
+
+  // AddConnectPeer validates a URL, fetches its profile, and stores the peer.
+  rpc AddConnectPeer(AddConnectPeerRequest) returns (ConnectPeer) {
+    option (google.api.http) = {
+      post: "/api/v1/connect/peers"
+      body: "*"
+    };
+  }
+
+  // DeleteConnectPeer removes a stored peer. It deletes no remote content.
+  rpc DeleteConnectPeer(DeleteConnectPeerRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/connect/peers/{id}"};
+  }
+
+  // ProbeConnectPeer refetches a peer's profile and records the outcome. A
+  // failed fetch is reported on the returned peer, not as an RPC error.
+  rpc ProbeConnectPeer(ProbeConnectPeerRequest) returns (ConnectPeer) {
+    option (google.api.http) = {
+      post: "/api/v1/connect/peers/{id}:probe"
+      body: "*"
+    };
+  }
+
+  // ListConnectFeed merges the public timelines of every enabled peer. Pass an
+  // empty page_token for the first page; an empty next_page_token means the
+  // merged stream ended.
+  rpc ListConnectFeed(ListConnectFeedRequest) returns (ListConnectFeedResponse) {
+    option (google.api.http) = {get: "/api/v1/connect/feed"};
+  }
+}
+
+// ConnectProfile is the public identity a peer publishes. It carries no
+// secrets and no user data.
+message ConnectProfile {
+  // protocol is the compatibility gate, such as "ech0-connect/1".
+  string protocol = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // instance_id is the stable installation identity, "ins_<uuidv7>".
+  string instance_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // url is the canonical base, taken from server_url only.
+  string url = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // name is the instance label.
+  string name = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // title is the site title.
+  string title = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // description is optional and empty in v1.
+  string description = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // logo_url is the absolute logo URL; empty when no logo is set.
+  string logo_url = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // version is the Ech0 release, diagnostic only.
+  string version = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // locale is the instance default UI locale.
+  string locale = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ConnectPeer is one stored peer. The profile snapshot is display data; a
+// probe refreshes it.
+message ConnectPeer {
+  // id is the local peer id.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // instance_id is the remote stable identity.
+  string instance_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // url is the canonical base.
+  string url = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // name is the remote instance label at the last profile read.
+  string name = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // description is the remote description at the last profile read.
+  string description = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // logo_url is the remote absolute logo URL.
+  string logo_url = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // version is the remote release, diagnostic only.
+  string version = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // locale is the remote default UI locale.
+  string locale = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // enabled gates the peer in the aggregated feed.
+  bool enabled = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // status is ok, stale, error, identity_changed, or unknown.
+  string status = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // last_error is the short reason the last probe failed, empty on success.
+  string last_error = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // last_probe_at is when the profile was last read.
+  google.protobuf.Timestamp last_probe_at = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // create_time is when the peer was added.
+  google.protobuf.Timestamp create_time = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ConnectPeerRef identifies a peer inside a feed item without repeating its
+// full stored record.
+message ConnectPeerRef {
+  // id is the local peer id.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // instance_id is the remote stable identity.
+  string instance_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // name is the remote instance label.
+  string name = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // url is the canonical base.
+  string url = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // logo_url is the remote absolute logo URL.
+  string logo_url = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ConnectFeedItem is one remote Echo and its origin.
+message ConnectFeedItem {
+  // origin identifies the peer the Echo was read from.
+  ConnectPeerRef origin = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // echo is the remote Echo. Its author_id is cleared. File attachment ids stay
+  // peer-local and resolve against origin.url; no peer origin is baked into the
+  // payload.
+  Echo echo = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // remote_url is the Echo's page on the peer.
+  string remote_url = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ConnectPeerError reports one peer that failed on a feed page. The message is
+// short and carries no response body.
+message ConnectPeerError {
+  // peer_id is the local peer id.
+  string peer_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // url is the canonical base.
+  string url = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // message is a short failure reason.
+  string message = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GetConnectProfileRequest selects the singleton.
+message GetConnectProfileRequest {}
+
+// ListConnectPeersRequest has no fields: the collection is bounded.
+message ListConnectPeersRequest {}
+
+// ListConnectPeersResponse is the whole peer collection.
+message ListConnectPeersResponse {
+  // peers is every stored peer, newest first.
+  repeated ConnectPeer peers = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// AddConnectPeerRequest names the peer to add.
+message AddConnectPeerRequest {
+  // url is the peer base; the server appends /api/v1/connect/profile.
+  string url = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// DeleteConnectPeerRequest names the peer to remove.
+message DeleteConnectPeerRequest {
+  // id is the local peer id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ProbeConnectPeerRequest names the peer to probe.
+message ProbeConnectPeerRequest {
+  // id is the local peer id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListConnectFeedRequest pages the merged stream.
+message ListConnectFeedRequest {
+  // page_size is the maximum number of items to return; 0 selects 20 and
+  // anything above 50 is coerced to 50.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is the Connect session cursor; empty starts a new scroll.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListConnectFeedResponse is one page of the merged stream.
+message ListConnectFeedResponse {
+  // items are the merged Echoes, ordered by (create_time DESC, id DESC).
+  repeated ConnectFeedItem items = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // next_page_token is empty when every peer is exhausted.
+  string next_page_token = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // partial is true when at least one peer failed on this page.
+  bool partial = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // errors carries one short message per failed peer.
+  repeated ConnectPeerError errors = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2025-2026 lin-snow
 
-package cap
+package cap //nolint:predeclared // mirrors the upstream gocap package name
 
 import (
 	"crypto/rand"
@@ -83,9 +83,9 @@ func WithInMemoryStore() Option {
 	}
 }
 
-func WithRateLimit(max int, window time.Duration) Option {
+func WithRateLimit(limit int, window time.Duration) Option {
 	return func(c *config) {
-		c.rateLimit.Max = max
+		c.rateLimit.Max = limit
 		c.rateLimit.Window = window
 	}
 }

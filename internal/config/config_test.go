@@ -1,156 +1,170 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 lin-snow
-
 package config
 
 import (
-	"context"
-	"errors"
 	"testing"
-
-	"github.com/lin-snow/ech0/internal/kvstore"
+	"time"
 )
 
-func TestEnsureJWTSecret_IgnoresLegacyEnvVariables(t *testing.T) {
-	t.Setenv("JWT_SECRET", "legacy")
-	t.Setenv("ECH0_JWT_SECRET", "legacy-alias")
-	restoreJWTSecret(t)
-	kv := kvstore.NewMemory()
+func TestLoadLogDefaults(t *testing.T) {
+	t.Setenv("ECH0_LOG_LEVEL", "")
+	t.Setenv("ECH0_LOG_FORMAT", "")
 
-	if err := EnsureJWTSecret(context.Background(), kv); err != nil {
-		t.Fatalf("EnsureJWTSecret() error = %v", err)
-	}
-	stored, err := kv.Get(context.Background(), jwtSecretKey)
+	cfg, err := Load()
 	if err != nil {
-		t.Fatalf("persisted secret missing: %v", err)
+		t.Fatal(err)
 	}
-	if stored == "legacy" || stored == "legacy-alias" {
-		t.Fatalf("env value must not be used as the signing secret, stored = %q", stored)
+	if cfg.Log.Level != "info" {
+		t.Fatalf("Level = %q, want info", cfg.Log.Level)
 	}
-	if got := string(Config().Security.JWTSecret); got != stored {
-		t.Fatalf("pinned secret = %q, want the persisted %q", got, stored)
+	if cfg.Log.Format != "text" {
+		t.Fatalf("Format = %q, want text", cfg.Log.Format)
 	}
 }
 
-func TestEnsureJWTSecret_GeneratesAndPersistsOnce(t *testing.T) {
-	restoreJWTSecret(t)
-	kv := kvstore.NewMemory()
+func TestLoadNormalizesLogEnv(t *testing.T) {
+	t.Setenv("ECH0_LOG_LEVEL", "DEBUG")
+	t.Setenv("ECH0_LOG_FORMAT", "JSON")
 
-	if err := EnsureJWTSecret(context.Background(), kv); err != nil {
-		t.Fatalf("EnsureJWTSecret() error = %v", err)
-	}
-	stored, err := kv.Get(context.Background(), jwtSecretKey)
+	cfg, err := Load()
 	if err != nil {
-		t.Fatalf("persisted secret missing: %v", err)
+		t.Fatal(err)
 	}
-	if len(stored) != 64 {
-		t.Fatalf("persisted secret = %q, want 64 hex chars", stored)
-	}
-	if got := string(Config().Security.JWTSecret); got != stored {
-		t.Fatalf("pinned secret = %q, want the persisted %q", got, stored)
+	if cfg.Log.Level != "debug" || cfg.Log.Format != "json" {
+		t.Fatalf("Log = %+v", cfg.Log)
 	}
 }
 
-func TestEnsureJWTSecret_ReusesStoredSecret(t *testing.T) {
-	restoreJWTSecret(t)
-	kv := kvstore.NewMemory()
-	if err := kv.Set(context.Background(), jwtSecretKey, "stored-secret"); err != nil {
-		t.Fatalf("seed store: %v", err)
+func TestLoadRejectsInvalidLogLevelAndFormat(t *testing.T) {
+	t.Setenv("ECH0_LOG_LEVEL", "verbose")
+	if _, err := Load(); err == nil {
+		t.Fatal("invalid log level was accepted")
 	}
 
-	if err := EnsureJWTSecret(context.Background(), kv); err != nil {
-		t.Fatalf("EnsureJWTSecret() error = %v", err)
-	}
-	if got := string(Config().Security.JWTSecret); got != "stored-secret" {
-		t.Fatalf("pinned secret = %q, want %q", got, "stored-secret")
-	}
-	if stored, _ := kv.Get(context.Background(), jwtSecretKey); stored != "stored-secret" {
-		t.Fatalf("stored secret was rewritten: %q", stored)
+	t.Setenv("ECH0_LOG_LEVEL", "info")
+	t.Setenv("ECH0_LOG_FORMAT", "xml")
+	if _, err := Load(); err == nil {
+		t.Fatal("invalid log format was accepted")
 	}
 }
 
-func TestEnsureJWTSecret_RegeneratesBlankStoredValue(t *testing.T) {
-	restoreJWTSecret(t)
-	kv := kvstore.NewMemory()
-	if err := kv.Set(context.Background(), jwtSecretKey, "   "); err != nil {
-		t.Fatalf("seed store: %v", err)
-	}
+func TestLoadEventDefaults(t *testing.T) {
+	t.Setenv("ECH0_EVENT_DEFAULT_BUFFER", "")
+	t.Setenv("ECH0_EVENT_DEFAULT_OVERFLOW", "")
 
-	if err := EnsureJWTSecret(context.Background(), kv); err != nil {
-		t.Fatalf("EnsureJWTSecret() error = %v", err)
-	}
-	stored, err := kv.Get(context.Background(), jwtSecretKey)
+	cfg, err := Load()
 	if err != nil {
-		t.Fatalf("persisted secret missing: %v", err)
+		t.Fatal(err)
 	}
-	if len(stored) != 64 {
-		t.Fatalf("persisted secret = %q, want 64 hex chars", stored)
+	if cfg.Event.DefaultBuffer != 512 {
+		t.Fatalf("DefaultBuffer = %d, want 512", cfg.Event.DefaultBuffer)
 	}
-}
-
-func TestEnsureJWTSecret_PropagatesStoreErrors(t *testing.T) {
-	restoreJWTSecret(t)
-
-	if err := EnsureJWTSecret(context.Background(), failingStore{getErr: errors.New("boom")}); err == nil {
-		t.Fatal("expected a read error to propagate")
-	}
-	if err := EnsureJWTSecret(context.Background(), failingStore{setErr: errors.New("boom")}); err == nil {
-		t.Fatal("expected a write error to propagate")
+	if cfg.Event.DefaultOverflow != "block" {
+		t.Fatalf("DefaultOverflow = %q, want block", cfg.Event.DefaultOverflow)
 	}
 }
 
-func TestEnsureJWTSecret_AdoptsValueWrittenByAnotherProcess(t *testing.T) {
-	restoreJWTSecret(t)
-	kv := &racingStore{}
+func TestLoadNormalizesEventOverflow(t *testing.T) {
+	t.Setenv("ECH0_EVENT_DEFAULT_OVERFLOW", " DROP_NEWEST ")
 
-	if err := EnsureJWTSecret(context.Background(), kv); err != nil {
-		t.Fatalf("EnsureJWTSecret() error = %v", err)
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
 	}
-	if got := string(Config().Security.JWTSecret); got != "winner" {
-		t.Fatalf("pinned secret = %q, want the concurrently written %q", got, "winner")
+	if cfg.Event.DefaultOverflow != "drop_newest" {
+		t.Fatalf("DefaultOverflow = %q, want drop_newest", cfg.Event.DefaultOverflow)
 	}
 }
 
-type failingStore struct {
-	getErr error
-	setErr error
-}
-
-func (s failingStore) Get(context.Context, string) (string, error) {
-	if s.getErr != nil {
-		return "", s.getErr
+func TestLoadUploadDefaults(t *testing.T) {
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
 	}
-	return "", kvstore.ErrNotFound
-}
-
-func (s failingStore) Set(context.Context, string, string) error { return s.setErr }
-
-func (s failingStore) Delete(context.Context, string) error { return nil }
-
-// racingStore starts empty like a fresh database, then reports a different
-// value than the one written — as if another process won the insert.
-type racingStore struct {
-	written bool
-}
-
-func (s *racingStore) Get(context.Context, string) (string, error) {
-	if !s.written {
-		return "", kvstore.ErrNotFound
+	got := cfg.Upload
+	if got.MaxMultipartBytes != 64<<20 ||
+		got.MultipartMemoryBytes != 4<<20 ||
+		got.MaxChunkBytes != 8<<20 ||
+		got.MaxObjectBytes != 1<<30 ||
+		got.SessionTTL != 30*time.Minute ||
+		got.SessionsPerUser != 4 ||
+		got.ReservedBytesPerUser != 4<<30 ||
+		got.ReservedBytesTotal != 16<<30 ||
+		got.TempDir != "uploads" {
+		t.Fatalf("Upload = %+v", got)
 	}
-	return "winner", nil
 }
 
-func (s *racingStore) Set(context.Context, string, string) error {
-	s.written = true
-	return nil
+func TestLoadAcceptsNestedUploadTempDir(t *testing.T) {
+	t.Setenv("ECH0_UPLOAD_TEMP_DIR", "scratch/uploads")
+
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Upload.TempDir != "scratch/uploads" {
+		t.Fatalf("TempDir = %q", cfg.Upload.TempDir)
+	}
 }
 
-func (s *racingStore) Delete(context.Context, string) error { return nil }
+func TestLoadRejectsUploadTempDirOutsideDataRoot(t *testing.T) {
+	for _, value := range []string{"/var/tmp/uploads", "../uploads", ".."} {
+		t.Run(value, func(t *testing.T) {
+			t.Setenv("ECH0_UPLOAD_TEMP_DIR", value)
+			if _, err := Load(); err == nil {
+				t.Fatalf("accepted %q", value)
+			}
+		})
+	}
+}
 
-// restoreJWTSecret pins the process-wide config once and restores its signing
-// secret after the test.
-func restoreJWTSecret(t *testing.T) {
-	t.Helper()
-	prev := append([]byte(nil), Config().Security.JWTSecret...)
-	t.Cleanup(func() { Config().Security.JWTSecret = prev })
+func TestLoadRejectsInvalidUploadConfig(t *testing.T) {
+	t.Setenv("ECH0_UPLOAD_MULTIPART_MEMORY_BYTES", "1024")
+	t.Setenv("ECH0_UPLOAD_MAX_MULTIPART_BYTES", "512")
+	if _, err := Load(); err == nil {
+		t.Fatal("multipart memory above body was accepted")
+	}
+
+	t.Setenv("ECH0_UPLOAD_MULTIPART_MEMORY_BYTES", "256")
+	t.Setenv("ECH0_UPLOAD_MAX_CHUNK_BYTES", "2048")
+	t.Setenv("ECH0_UPLOAD_MAX_OBJECT_BYTES", "1024")
+	if _, err := Load(); err == nil {
+		t.Fatal("chunk above object was accepted")
+	}
+
+	t.Setenv("ECH0_UPLOAD_MAX_CHUNK_BYTES", "512")
+	t.Setenv("ECH0_UPLOAD_RESERVED_BYTES_PER_USER", "4096")
+	t.Setenv("ECH0_UPLOAD_RESERVED_BYTES_TOTAL", "1024")
+	if _, err := Load(); err == nil {
+		t.Fatal("per-user reservation above total was accepted")
+	}
+}
+
+func TestLoadAppDefaults(t *testing.T) {
+	cfg, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.App.ShutdownTimeout != 10*time.Second {
+		t.Fatalf("ShutdownTimeout = %v, want 10s", cfg.App.ShutdownTimeout)
+	}
+}
+
+func TestLoadRejectsInvalidShutdownTimeout(t *testing.T) {
+	t.Setenv("ECH0_APP_SHUTDOWN_TIMEOUT", "0s")
+	if _, err := Load(); err == nil {
+		t.Fatal("non-positive shutdown timeout was accepted")
+	}
+}
+
+func TestLoadRejectsInvalidEventConfig(t *testing.T) {
+	t.Setenv("ECH0_EVENT_DEFAULT_OVERFLOW", "shed")
+	if _, err := Load(); err == nil {
+		t.Fatal("invalid overflow policy was accepted")
+	}
+
+	t.Setenv("ECH0_EVENT_DEFAULT_OVERFLOW", "block")
+	t.Setenv("ECH0_EVENT_DEFAULT_BUFFER", "0")
+	if _, err := Load(); err == nil {
+		t.Fatal("non-positive buffer was accepted")
+	}
 }

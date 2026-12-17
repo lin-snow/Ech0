@@ -1,0 +1,104 @@
+# api-linter enforces AIP rule groups on the API protos. Every rule is on: a
+# violation fails `just proto-lint`. When a rule genuinely cannot apply, add it
+# here with the reason and the count at the time of the exception — never
+# without both, because an unexplained exception is indistinguishable from a
+# regression nobody noticed.
+#
+# This API deliberately departs from AIP resource-oriented modeling: records
+# are addressed by prefixed ids ("echo_...", "comment_...") in flat request
+# fields instead of `{name=...}` resource variables, and custom actions return
+# the changed domain resource. The rules below record the resulting
+# incompatibilities; `buf lint` in `just proto-lint` still enforces proto syntax
+# and package rules.
+#
+# The three Java exceptions are AIP-191: the API has only Go and TypeScript
+# consumers, so Java options would be dead configuration; `go_package` remains
+# enforced.
+---
+- included_paths:
+    - "ech0/api/**/*.proto"
+  disabled_rules:
+    # 10 files: no Java codegen; Java options would never be read.
+    - core::0191::java-package
+    - core::0191::java-multiple-files
+    - core::0191::java-outer-classname
+
+    # AIP-123/127 resource names and descriptors: ids are flat strings, not
+    # `{name=...}` path variables, so they cannot map to the wire.
+    # 36 findings in 8 files.
+    - core::0127::resource-name-extraction
+    # 3 findings in 1 file: domain records include no `google.api.resource`.
+    - core::0123::resource-annotation
+    # 2 findings in 2 files: `/api/v1/proxy-policy` and `/api/v1/public-settings`
+    # are fixed top-level singleton routes, not resource templates.
+    - core::0127::http-template-syntax
+
+    # AIP-131..136 standard/custom method shapes assume `name` resource paths,
+    # parent containers, and dedicated response messages. This API's methods use
+    # flat `id`/relationship fields and return domain resources.
+    # 12 findings in 11 files: Get methods take `id`, not `name`.
+    - core::0131::http-uri-name
+    # 12 findings in 11 files: method signature uses `id`.
+    - core::0131::method-signature
+    # 12 findings in 11 files: Get request has `id`, not `name`.
+    - core::0131::request-name-required
+    # 7 findings in 7 files: Get requests carry fields outside AIP-131.
+    - core::0131::request-required-fields
+    # 7 findings in 7 files: Get requests carry fields outside AIP-131.
+    - core::0131::request-unknown-fields
+    # 3 findings in 2 files: List requests filter by ids, not a `parent`.
+    - core::0132::request-parent-required
+    # 2 findings in 2 files: List requests carry domain filters outside AIP-132.
+    - core::0132::request-required-fields
+    # 11 findings in 2 files: List requests carry domain filters outside AIP-132.
+    - core::0132::request-unknown-fields
+    # 6 findings in 2 files: List responses return domain rows, not resource names.
+    - core::0132::response-unknown-fields
+    # 3 findings in 3 files: Create requests accept relationship ids, not parent.
+    - core::0133::request-id-field
+    # 5 findings in 5 files: Update methods address by `id`, not `name`.
+    - core::0134::http-uri-name
+    # 5 findings in 5 files: Update REQUIRED fields carry ids outside AIP-134.
+    - core::0134::request-required-fields
+    # 6 findings in 5 files: Update requests use id-based fields, not resource names.
+    - core::0134::request-unknown-fields
+    # 1 finding in 1 file: SetEchoCover is an intentional cover-selection action.
+    - core::0134::synonyms
+    # 6 findings in 6 files: Delete methods address by `id`, not `name`.
+    - core::0135::http-uri-name
+    # 6 findings in 6 files: Delete method signature uses `id`.
+    - core::0135::method-signature
+    # 6 findings in 6 files: Delete request has `id`, not `name`.
+    - core::0135::request-name-required
+    # 6 findings in 6 files: Delete requests carry id fields outside AIP-135.
+    - core::0135::request-required-fields
+    # 6 findings in 6 files: Delete requests carry id fields outside AIP-135.
+    - core::0135::request-unknown-fields
+    # 14 findings in 5 files: custom action URI suffixes stay camelCase/legacy.
+    - core::0136::http-uri-suffix
+    # 15 findings in 4 files: custom actions return the changed domain resource.
+    - core::0136::response-message-name
+    # 5 findings in 5 files: method_signature follows flat request fields, not
+    # the resource-oriented `name,resource` pair.
+    - client-libraries::4232::required-fields
+
+    # AIP-158 pagination: these four small registry lists are intentionally
+    # complete and carry no page_size, page_token, or next_page_token.
+    # 4 findings in 4 files each.
+    - core::0158::request-page-size-field
+    - core::0158::request-page-token-field
+    - core::0158::response-next-page-token-field
+
+    # AIP-165 PurgeUser takes a flat `id` and returns Empty; no parent, filter,
+    # force, or LRO envelope applies. 1 finding in 1 file each.
+    - core::0165::request-parent-field
+    - core::0165::request-filter-field
+    - core::0165::request-force-field
+    - core::0165::response-message-name
+
+    # Existing wire field names are fixed; renaming breaks the JSON/generated
+    # TypeScript contract. 1 finding in 1 file each:
+    # `last_probe_at` (prepositions/time suffix), `author_name` (name suffix).
+    - core::0140::prepositions
+    - core::0142::time-field-names
+    - core::0122::name-suffix

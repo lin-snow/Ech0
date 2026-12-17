@@ -1,423 +1,252 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 lin-snow
-
+// Package config loads the process configuration from defaults and
+// environment overrides.
 package config
 
 import (
-	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
-	"log/slog"
-	"os"
+	"net"
+	"path/filepath"
 	"strings"
-	"sync"
+	"time"
 
 	"github.com/caarlos0/env/v11"
-	"github.com/joho/godotenv"
-	"github.com/lin-snow/ech0/internal/kvstore"
-	logUtil "github.com/lin-snow/ech0/pkg/log"
+
+	"github.com/lin-snow/ech0/internal/clientip"
+	"github.com/lin-snow/ech0/internal/egress"
 )
 
-var (
-	cfg  *AppConfig
-	once sync.Once
-)
+// Config is the process configuration. Fields carry their environment key
+// suffix and default; validation of enumerated values happens in Load.
+type Config struct {
+	Log       LogConfig       `envPrefix:"ECH0_LOG_"`
+	Event     EventConfig     `envPrefix:"ECH0_EVENT_"`
+	Server    ServerConfig    `envPrefix:"ECH0_SERVER_"`
+	Auth      AuthConfig      `envPrefix:"ECH0_AUTH_"`
+	Data      DataConfig      `envPrefix:"ECH0_DATA_"`
+	Database  DatabaseConfig  `envPrefix:"ECH0_DATABASE_"`
+	Secret    SecretConfig    `envPrefix:"ECH0_SECRET_"`
+	Egress    EgressConfig    `envPrefix:"ECH0_EGRESS_"`
+	Upload    UploadConfig    `envPrefix:"ECH0_UPLOAD_"`
+	RateLimit RateLimitConfig `envPrefix:"ECH0_RATELIMIT_"`
+	App       AppConfig       `envPrefix:"ECH0_APP_"`
+}
 
+// AppConfig bounds process lifecycle behavior.
 type AppConfig struct {
-	Server   ServerConfig
-	OpenAPI  OpenAPIConfig
-	Database DatabaseConfig
-	Log      LogConfig
-	Auth     AuthConfig
-	Upload   UploadConfig
-	Storage  StorageConfig
-	Event    EventConfig
-	Setting  SettingConfig
-	Comment  CommentConfig
-	Security SecurityConfig
-	Web      WebConfig
-	Agent    AgentConfig
-	Egress   EgressConfig
+	ShutdownTimeout time.Duration `env:"SHUTDOWN_TIMEOUT" envDefault:"10s"`
 }
 
-// EgressConfig controls the outbound HTTP SSRF guard. AllowPrivate exists for
-// local development (self-connect, LAN/Tailscale peers) and must stay false in
-// production: it disables the private/reserved-address and localhost blocks for
-// every egress caller (connect, webhook, OAuth CIMD, site scraping).
-type EgressConfig struct {
-	AllowPrivate bool `env:"ECH0_EGRESS_ALLOW_PRIVATE"`
+// UploadConfig bounds the two upload paths and the temp-file session pool.
+// Multipart and resumable objects are separate ceilings; a small multipart
+// body may exceed the resumable object limit and vice versa.
+type UploadConfig struct {
+	MaxMultipartBytes    int64         `env:"MAX_MULTIPART_BYTES" envDefault:"67108864"`
+	MultipartMemoryBytes int64         `env:"MULTIPART_MEMORY_BYTES" envDefault:"4194304"`
+	MaxChunkBytes        int64         `env:"MAX_CHUNK_BYTES" envDefault:"8388608"`
+	MaxObjectBytes       int64         `env:"MAX_OBJECT_BYTES" envDefault:"1073741824"`
+	SessionTTL           time.Duration `env:"SESSION_TTL" envDefault:"30m"`
+	SessionsPerUser      int           `env:"SESSIONS_PER_USER" envDefault:"4"`
+	ReservedBytesPerUser int64         `env:"RESERVED_BYTES_PER_USER" envDefault:"4294967296"`
+	ReservedBytesTotal   int64         `env:"RESERVED_BYTES_TOTAL" envDefault:"17179869184"`
+	OrphanRetention      time.Duration `env:"ORPHAN_RETENTION" envDefault:"24h"`
+
+	// TempDir is the resumable-upload scratch directory. It must be a local
+	// path below Data.Path; absolute paths and parent traversal fail Load.
+	TempDir string `env:"TEMP_DIR" envDefault:"uploads"`
 }
 
-type StorageConfig struct {
-	ObjectEnabled bool   `env:"ECH0_OBJECT_ENABLED"`
-	DataRoot      string `env:"ECH0_STORAGE_DATA_ROOT"`
-	Endpoint      string `env:"ECH0_S3_ENDPOINT"`
-	AccessKey     string `env:"ECH0_S3_ACCESS_KEY"`
-	SecretKey     string `env:"ECH0_S3_SECRET_KEY"`
-	BucketName    string `env:"ECH0_S3_BUCKET"`
-	Region        string `env:"ECH0_S3_REGION"`
-	Provider      string `env:"ECH0_S3_PROVIDER"`
-	UseSSL        bool   `env:"ECH0_S3_USE_SSL"`
-	UsePathStyle  bool   `env:"ECH0_S3_USE_PATH_STYLE"`
-	CDNURL        string `env:"ECH0_S3_CDN_URL"`
-	PathPrefix    string `env:"ECH0_S3_PATH_PREFIX"`
-}
-
-type ServerConfig struct {
-	Port string `env:"ECH0_SERVER_PORT"`
-	Host string `env:"ECH0_SERVER_HOST"`
-	Mode string `env:"ECH0_SERVER_MODE"`
-}
-
-type OpenAPIConfig struct {
-	DocsRenderer string `env:"ECH0_OPENAPI_DOCS_RENDERER"`
-}
-
-type DatabaseConfig struct {
-	Type    string `env:"ECH0_DB_TYPE"`
-	Path    string `env:"ECH0_DB_PATH"`
-	LogMode string `env:"ECH0_DB_LOGMODE"`
+// RateLimitConfig bounds the in-process request budgets.
+type RateLimitConfig struct {
+	Enabled      bool `env:"ENABLED" envDefault:"true"`
+	Capacity     int  `env:"CAPACITY" envDefault:"100000"`
+	IPv6Prefix   int  `env:"IPV6_PREFIX" envDefault:"64"`
+	MaxKeyBytes  int  `env:"MAX_KEY_BYTES" envDefault:"128"`
+	PreAuth      bool `env:"PREAUTH" envDefault:"false"`
+	PreAuthLimit int  `env:"PREAUTH_LIMIT" envDefault:"1200"`
 }
 
 type LogConfig struct {
-	Level           string `env:"ECH0_LOG_LEVEL"`
-	Format          string `env:"ECH0_LOG_FORMAT"`
-	Console         bool   `env:"ECH0_LOG_CONSOLE"`
-	FileEnable      bool   `env:"ECH0_LOG_FILE_ENABLE"`
-	FilePath        string `env:"ECH0_LOG_FILE_PATH"`
-	FileMaxSize     int    `env:"ECH0_LOG_FILE_MAX_SIZE"`
-	FileMaxBackups  int    `env:"ECH0_LOG_FILE_MAX_BACKUPS"`
-	FileMaxAge      int    `env:"ECH0_LOG_FILE_MAX_AGE"`
-	FileCompress    bool   `env:"ECH0_LOG_FILE_COMPRESS"`
-	BufferSize      int    `env:"ECH0_LOG_BUFFER_SIZE"`
-	RecentSize      int    `env:"ECH0_LOG_RECENT_SIZE"`
-	DropPolicy      string `env:"ECH0_LOG_DROP_POLICY"`
-	FlushBatch      int    `env:"ECH0_LOG_FLUSH_BATCH"`
-	FlushIntervalMs int    `env:"ECH0_LOG_FLUSH_INTERVAL_MS"`
+	Level  string `env:"LEVEL" envDefault:"info"`
+	Format string `env:"FORMAT" envDefault:"text"`
 }
 
-type AuthConfig struct {
-	Jwt      JWTConfig
-	Redirect RedirectConfig
-	WebAuthn WebAuthnConfig
-}
-
-type JWTConfig struct {
-	Expires        int    `env:"ECH0_JWT_EXPIRES"`
-	RefreshExpires int    `env:"ECH0_JWT_REFRESH_EXPIRES"`
-	Issuer         string `env:"ECH0_JWT_ISSUER"`
-	Audience       string `env:"ECH0_JWT_AUDIENCE"`
-}
-
-type RedirectConfig struct {
-	AllowedReturnURLs []string `env:"ECH0_AUTH_REDIRECT_ALLOWED_RETURN_URLS" envSeparator:","`
-}
-
-type WebAuthnConfig struct {
-	RPID    string   `env:"ECH0_AUTH_WEBAUTHN_RP_ID"`
-	Origins []string `env:"ECH0_AUTH_WEBAUTHN_ORIGINS" envSeparator:","`
-}
-
-type UploadConfig struct {
-	AllowedTypes []string
-	ImageMaxSize int `env:"ECH0_UPLOAD_IMAGE_MAX_SIZE"`
-	AudioMaxSize int `env:"ECH0_UPLOAD_AUDIO_MAX_SIZE"`
-	VideoMaxSize int `env:"ECH0_UPLOAD_VIDEO_MAX_SIZE"`
-}
-
-type SettingConfig struct {
-	SiteTitle     string `env:"ECH0_SETTING_SITE_TITLE"`
-	ServerLogo    string `env:"ECH0_SETTING_SERVER_LOGO"`
-	Servername    string `env:"ECH0_SETTING_SERVER_NAME"`
-	Serverurl     string `env:"ECH0_SETTING_SERVER_URL"`
-	AllowRegister bool   `env:"ECH0_SETTING_ALLOW_REGISTER"`
-	Icpnumber     string `env:"ECH0_SETTING_ICP_NUMBER"`
-	FooterContent string `env:"ECH0_SETTING_FOOTER_CONTENT"`
-	FooterLink    string `env:"ECH0_SETTING_FOOTER_LINK"`
-	MetingAPI     string `env:"ECH0_SETTING_METING_API"`
-	CustomCSS     string `env:"ECH0_SETTING_CUSTOM_CSS"`
-	CustomJS      string `env:"ECH0_SETTING_CUSTOM_JS"`
-}
-
-type CommentConfig struct {
-	CaptchaSiteKey        string `env:"ECH0_COMMENT_CAPTCHA_SITE_KEY"`
-	CaptchaSecret         string `env:"ECH0_COMMENT_CAPTCHA_SECRET"`
-	CaptchaDifficulty     int    `env:"ECH0_COMMENT_CAPTCHA_DIFFICULTY"`
-	CaptchaChallengeCount int    `env:"ECH0_COMMENT_CAPTCHA_CHALLENGE_COUNT"`
-	CaptchaSaltSize       int    `env:"ECH0_COMMENT_CAPTCHA_SALT_SIZE"`
-	CaptchaChallengeTTL   int    `env:"ECH0_COMMENT_CAPTCHA_CHALLENGE_TTL"`
-	CaptchaRedeemTTL      int    `env:"ECH0_COMMENT_CAPTCHA_REDEEM_TTL"`
-	CaptchaGCInterval     int    `env:"ECH0_COMMENT_CAPTCHA_GC_INTERVAL"`
-	CaptchaEnableCORS     bool   `env:"ECH0_COMMENT_CAPTCHA_ENABLE_CORS"`
-	CaptchaIPHeader       string `env:"ECH0_COMMENT_CAPTCHA_IP_HEADER"`
-	CaptchaMaxBodyBytes   int    `env:"ECH0_COMMENT_CAPTCHA_MAX_BODY_BYTES"`
-	CaptchaRateLimitMax   int    `env:"ECH0_COMMENT_CAPTCHA_RATE_LIMIT_MAX"`
-	CaptchaRateLimitWin   int    `env:"ECH0_COMMENT_CAPTCHA_RATE_LIMIT_WINDOW"`
-	CaptchaRateLimitScope string `env:"ECH0_COMMENT_CAPTCHA_RATE_LIMIT_SCOPE"`
-	CaptchaLimitOnRedeem  bool   `env:"ECH0_COMMENT_CAPTCHA_RATE_LIMIT_ON_REDEEM"`
-	CaptchaLimitOnVerify  bool   `env:"ECH0_COMMENT_CAPTCHA_RATE_LIMIT_ON_SITEVERIFY"`
-}
-
-type SecurityConfig struct {
-	JWTSecret []byte
-}
-
-type WebConfig struct {
-	CORS CORSConfig
-}
-
-type CORSConfig struct {
-	AllowedOrigins []string `env:"ECH0_WEB_CORS_ALLOWED_ORIGINS" envSeparator:","`
-}
-
+// EventConfig bounds the in-process bus. Per-subscriber buffers are chosen at
+// the subscription site; these are the defaults an option falls back to.
 type EventConfig struct {
-	DefaultBuffer      int    `env:"ECH0_EVENT_DEFAULT_BUFFER"`
-	DefaultOverflow    string `env:"ECH0_EVENT_DEFAULT_OVERFLOW"`
-	SystemBuffer       int    `env:"ECH0_EVENT_SYSTEM_BUFFER"`
-	AgentBuffer        int    `env:"ECH0_EVENT_AGENT_BUFFER"`
-	AgentParallelism   int    `env:"ECH0_EVENT_AGENT_PARALLELISM"`
-	WebhookPoolWorkers int    `env:"ECH0_EVENT_WEBHOOK_POOL_WORKERS"`
-	WebhookPoolQueue   int    `env:"ECH0_EVENT_WEBHOOK_POOL_QUEUE"`
+	DefaultBuffer   int    `env:"DEFAULT_BUFFER" envDefault:"512"`
+	DefaultOverflow string `env:"DEFAULT_OVERFLOW" envDefault:"block"`
 }
 
-type AgentConfig struct {
-	TimeoutSeconds    int `env:"ECH0_AGENT_TIMEOUT_SECONDS"`
-	MaxRounds         int `env:"ECH0_AGENT_MAX_ROUNDS"`
-	AskTimeoutSeconds int `env:"ECH0_AGENT_ASK_TIMEOUT_SECONDS"`
+type ServerConfig struct {
+	HTTP HTTPConfig `envPrefix:"HTTP_"`
 }
 
-func Config() *AppConfig {
-	once.Do(func() {
-		loadDotEnv()
-		cfg = defaultConfig()
-		if err := env.Parse(cfg); err != nil {
-			_, _ = fmt.Fprintf(
-				os.Stderr,
-				"Invalid environment overrides (affected values keep their defaults): %v\n", err,
-			)
-		}
-	})
-	return cfg
+// HTTPConfig describes the process HTTP listener. gRPC is served in-process
+// through the gateway today, so it has no listener of its own.
+type HTTPConfig struct {
+	Host           string   `env:"HOST" envDefault:"0.0.0.0"`
+	Port           string   `env:"PORT" envDefault:"6277"`
+	TrustedProxies []string `env:"TRUSTED_PROXIES" envSeparator:"," envDefault:"private"`
 }
 
-// loadDotEnv reads ./.env relative to the working directory. A missing file is
-// normal (process env only); an unreadable or malformed file is reported but
-// never fatal, so a broken .env cannot prevent startup.
-func loadDotEnv() {
-	err := godotenv.Load()
-	if err == nil || errors.Is(err, os.ErrNotExist) {
-		return
-	}
-	_, _ = fmt.Fprintf(os.Stderr, "Failed to load .env: %v\n", err)
+// Addr is the listen address for net.Listen.
+func (c HTTPConfig) Addr() string {
+	return net.JoinHostPort(c.Host, c.Port)
 }
 
-func defaultConfig() *AppConfig {
-	return &AppConfig{
-		Server: ServerConfig{
-			Port: "6277",
-			Host: "0.0.0.0",
-			Mode: "release",
-		},
-		OpenAPI: OpenAPIConfig{
-			DocsRenderer: "stoplight",
-		},
-		Database: DatabaseConfig{
-			Type:    "sqlite",
-			Path:    "data/ech0.db",
-			LogMode: "release",
-		},
-		Log: LogConfig{
-			Level:           "info",
-			Format:          "json",
-			Console:         true,
-			FileEnable:      true,
-			FilePath:        "data/app.log",
-			FileMaxSize:     100,
-			FileMaxBackups:  5,
-			FileMaxAge:      30,
-			FileCompress:    true,
-			BufferSize:      2048,
-			RecentSize:      2000,
-			DropPolicy:      "drop_oldest",
-			FlushBatch:      128,
-			FlushIntervalMs: 500,
-		},
-		Auth: AuthConfig{
-			Jwt: JWTConfig{
-				Expires:        900,
-				RefreshExpires: 604800,
-				Issuer:         "ech0",
-				Audience:       "ech0",
-			},
-			Redirect: RedirectConfig{
-				AllowedReturnURLs: []string{},
-			},
-			WebAuthn: WebAuthnConfig{
-				RPID:    "",
-				Origins: []string{},
-			},
-		},
-		Storage: StorageConfig{
-			ObjectEnabled: false,
-			DataRoot:      "data/files",
-		},
-		Upload: UploadConfig{
-			ImageMaxSize: 20971520,
-			AudioMaxSize: 20971520,
-			VideoMaxSize: 67108864,
-			AllowedTypes: []string{
-				"image/jpeg",
-				"image/png",
-				"image/gif",
-				"image/webp",
-				"image/avif",
-				"audio/mpeg",
-				"audio/flac",
-				"audio/wav",
-				"audio/mp4",
-				"video/mp4",
-			},
-		},
-		Event: EventConfig{
-			DefaultBuffer:      512,
-			DefaultOverflow:    "block",
-			SystemBuffer:       64,
-			AgentBuffer:        128,
-			AgentParallelism:   2,
-			WebhookPoolWorkers: 6,
-			WebhookPoolQueue:   6,
-		},
-		Setting: SettingConfig{
-			SiteTitle:     "Ech0",
-			ServerLogo:    "/Ech0.svg",
-			Servername:    "Ech0",
-			Serverurl:     "https://ech0.example.com",
-			AllowRegister: true,
-			Icpnumber:     "",
-			FooterContent: "",
-			FooterLink:    "",
-			MetingAPI:     "",
-			CustomCSS:     "",
-			CustomJS:      "",
-		},
-		Comment: CommentConfig{
-			CaptchaSiteKey:        "ech0-comment",
-			CaptchaSecret:         "",
-			CaptchaDifficulty:     4,
-			CaptchaChallengeCount: 80,
-			CaptchaSaltSize:       32,
-			CaptchaChallengeTTL:   900,
-			CaptchaRedeemTTL:      7200,
-			CaptchaGCInterval:     2,
-			CaptchaEnableCORS:     true,
-			CaptchaIPHeader:       "",
-			CaptchaMaxBodyBytes:   1048576,
-			CaptchaRateLimitMax:   30,
-			CaptchaRateLimitWin:   5,
-			CaptchaRateLimitScope: "cap",
-			CaptchaLimitOnRedeem:  false,
-			CaptchaLimitOnVerify:  false,
-		},
-		Web: WebConfig{
-			CORS: CORSConfig{
-				AllowedOrigins: []string{},
-			},
-		},
-		Agent: AgentConfig{
-			TimeoutSeconds:    300,
-			MaxRounds:         20,
-			AskTimeoutSeconds: 300,
-		},
-	}
+// AuthConfig bounds public account creation. MaxUsers 0 means unlimited.
+type AuthConfig struct {
+	MaxUsers int `env:"MAX_USERS" envDefault:"0"`
 }
 
-// jwtSecretKey is the settings key-value entry that holds the signing secret.
-// It deliberately has no setting spec, so the value can never be serialized
-// back to a client.
-const jwtSecretKey = "jwt_secret"
+// DataConfig is the instance data root: every writable path is resolved
+// below it.
+type DataConfig struct {
+	Path string `env:"PATH" envDefault:"data"`
+}
 
-// EnsureJWTSecret pins the instance's JWT signing secret before the server
-// starts serving. The secret persisted in the settings key-value store is the
-// single source of truth: it is read when present and generated once (then
-// written back) when it is missing. Persisting it keeps sessions, access
-// tokens and refresh tokens valid across restarts and upgrades, and having no
-// second input means a removed environment variable can never silently revert
-// the instance to an older key.
-//
-// Call it once, after the database is ready and before any request can be
-// authenticated. A failing store is returned as an error rather than silently
-// falling back to an ephemeral secret, which would invalidate every issued
-// token on the next restart.
-func EnsureJWTSecret(ctx context.Context, kv kvstore.Store) error {
-	cfg := Config()
+// DatabaseConfig locates the business database inside the data root.
+type DatabaseConfig struct {
+	SQLite string `env:"SQLITE" envDefault:"ech0.db"` // relative to Data.Path
+}
 
-	raw, err := kv.Get(ctx, jwtSecretKey)
-	if err != nil && !errors.Is(err, kvstore.ErrNotFound) {
-		return fmt.Errorf("read jwt secret: %w", err)
-	}
-	if secret := strings.TrimSpace(raw); secret != "" {
-		cfg.Security.JWTSecret = []byte(secret)
-		logUtil.Info(
-			"Loaded JWT signing secret from the database",
-			slog.String("module", "config"),
-			slog.String("fingerprint", jwtSecretFingerprint(secret)),
-		)
-		warnLegacyJWTSecretEnv()
-		return nil
+// SecretConfig resolves the settings encryption key. Key wins over KeyFile;
+// when both are empty the app generates Data.Path/secret.key.
+type SecretConfig struct {
+	Key     string `env:"KEY"`
+	KeyFile string `env:"KEY_FILE"`
+}
+
+// EgressConfig guards outbound HTTP. AllowPrivate is a development escape
+// hatch, never a per-integration flag. Proxy is bootstrap-only; a persisted
+// setting.egress row takes over at runtime.
+type EgressConfig struct {
+	AllowPrivate   bool   `env:"ALLOW_PRIVATE" envDefault:"false"`
+	Proxy          string `env:"PROXY"`
+	NoProxy        string `env:"NO_PROXY"`
+	ProxyUntrusted bool   `env:"PROXY_UNTRUSTED" envDefault:"false"`
+}
+
+// Load builds the process configuration once. Environment variables override
+// the defaults; values that cannot be used are returned as errors instead of
+// being silently replaced.
+func Load() (*Config, error) {
+	cfg := new(Config)
+	if err := env.Parse(cfg); err != nil {
+		return nil, fmt.Errorf("config: %w", err)
 	}
 
-	secret := randomJWTSecret()
-	if err := kv.Set(ctx, jwtSecretKey, secret); err != nil {
-		return fmt.Errorf("persist jwt secret: %w", err)
+	if err := cfg.validate(); err != nil {
+		return nil, err
 	}
-	// Re-read: a second process starting against a fresh database may have won
-	// the write, and both must end up signing with the same key.
-	if raw, err := kv.Get(ctx, jwtSecretKey); err == nil {
-		if stored := strings.TrimSpace(raw); stored != "" {
-			secret = stored
+
+	return cfg, nil
+}
+
+func (c *Config) validate() error {
+	c.Log.Level = strings.ToLower(strings.TrimSpace(c.Log.Level))
+	c.Log.Format = strings.ToLower(strings.TrimSpace(c.Log.Format))
+
+	switch c.Log.Level {
+	case "debug", "info", "warn", "error":
+	default:
+		return fmt.Errorf("config: ECH0_LOG_LEVEL: unsupported value %q", c.Log.Level)
+	}
+
+	switch c.Log.Format {
+	case "text", "json":
+	default:
+		return fmt.Errorf("config: ECH0_LOG_FORMAT: unsupported value %q", c.Log.Format)
+	}
+
+	if filepath.IsAbs(c.Database.SQLite) {
+		return fmt.Errorf("config: ECH0_DATABASE_SQLITE: must be relative to ECH0_DATA_PATH, got %q", c.Database.SQLite)
+	}
+
+	c.Event.DefaultOverflow = strings.ToLower(strings.TrimSpace(c.Event.DefaultOverflow))
+	switch c.Event.DefaultOverflow {
+	case "block", "fail_fast", "drop_newest", "drop_oldest":
+	default:
+		return fmt.Errorf("config: ECH0_EVENT_DEFAULT_OVERFLOW: unsupported value %q", c.Event.DefaultOverflow)
+	}
+
+	if c.Event.DefaultBuffer <= 0 {
+		return errors.New("config: ECH0_EVENT_DEFAULT_BUFFER must be positive")
+	}
+
+	if c.Auth.MaxUsers < 0 {
+		return errors.New("config: ECH0_AUTH_MAX_USERS must not be negative")
+	}
+
+	if c.RateLimit.Capacity <= 0 {
+		return errors.New("config: ECH0_RATELIMIT_CAPACITY must be positive")
+	}
+	if c.RateLimit.IPv6Prefix < 1 || c.RateLimit.IPv6Prefix > 128 {
+		return errors.New("config: ECH0_RATELIMIT_IPV6_PREFIX must be between 1 and 128")
+	}
+	if c.RateLimit.MaxKeyBytes < 16 {
+		return errors.New("config: ECH0_RATELIMIT_MAX_KEY_BYTES must be at least 16")
+	}
+	if c.RateLimit.PreAuthLimit <= 0 {
+		return errors.New("config: ECH0_RATELIMIT_PREAUTH_LIMIT must be positive")
+	}
+
+	if err := c.Upload.validate(); err != nil {
+		return err
+	}
+	if _, err := clientip.ParseTrustedProxies(c.Server.HTTP.TrustedProxies); err != nil {
+		return fmt.Errorf("config: ECH0_SERVER_HTTP_TRUSTED_PROXIES: %w", err)
+	}
+
+	c.Upload.TempDir = strings.TrimSpace(c.Upload.TempDir)
+
+	c.Secret.Key = strings.TrimSpace(c.Secret.Key)
+	c.Secret.KeyFile = strings.TrimSpace(c.Secret.KeyFile)
+
+	c.Egress.Proxy = strings.TrimSpace(c.Egress.Proxy)
+	c.Egress.NoProxy = strings.TrimSpace(c.Egress.NoProxy)
+	if c.Egress.Proxy != "" && !strings.EqualFold(c.Egress.Proxy, "off") {
+		if err := egress.ValidateProxyURL(c.Egress.Proxy); err != nil {
+			return fmt.Errorf("config: ECH0_EGRESS_PROXY: %w", err)
 		}
 	}
-	cfg.Security.JWTSecret = []byte(secret)
-	logUtil.Info(
-		"Generated JWT signing secret and stored it in the database",
-		slog.String("module", "config"),
-		slog.String("fingerprint", jwtSecretFingerprint(secret)),
-	)
-	warnLegacyJWTSecretEnv()
+
+	if c.App.ShutdownTimeout <= 0 {
+		return errors.New("config: ECH0_APP_SHUTDOWN_TIMEOUT must be positive")
+	}
+
 	return nil
 }
 
-// warnLegacyJWTSecretEnv reports a JWT_SECRET / ECH0_JWT_SECRET left over from
-// earlier versions. The variables are ignored on purpose (the database is the
-// only source), but silently ignoring them would leave operators convinced
-// their instance is pinned to a key they no longer control.
-func warnLegacyJWTSecretEnv() {
-	for _, name := range []string{"JWT_SECRET", "ECH0_JWT_SECRET"} {
-		if os.Getenv(name) == "" {
-			continue
-		}
-		logUtil.Warn(
-			"JWT_SECRET/ECH0_JWT_SECRET is set but no longer used; the signing secret lives in the database. Remove the variable.",
-			slog.String("module", "config"),
-			slog.String("variable", name),
-		)
+func (c UploadConfig) validate() error {
+	switch {
+	case !filepath.IsLocal(c.TempDir):
+		return fmt.Errorf("config: ECH0_UPLOAD_TEMP_DIR: must be a relative path below ECH0_DATA_PATH, got %q", c.TempDir)
+	case c.MaxMultipartBytes <= 0:
+		return errors.New("config: ECH0_UPLOAD_MAX_MULTIPART_BYTES must be positive")
+	case c.MultipartMemoryBytes <= 0:
+		return errors.New("config: ECH0_UPLOAD_MULTIPART_MEMORY_BYTES must be positive")
+	case c.MultipartMemoryBytes > c.MaxMultipartBytes:
+		return errors.New("config: ECH0_UPLOAD_MULTIPART_MEMORY_BYTES must not exceed ECH0_UPLOAD_MAX_MULTIPART_BYTES")
+	case c.MaxChunkBytes <= 0:
+		return errors.New("config: ECH0_UPLOAD_MAX_CHUNK_BYTES must be positive")
+	case c.MaxChunkBytes > c.MaxObjectBytes:
+		return errors.New("config: ECH0_UPLOAD_MAX_CHUNK_BYTES must not exceed ECH0_UPLOAD_MAX_OBJECT_BYTES")
+	case c.MaxObjectBytes <= 0:
+		return errors.New("config: ECH0_UPLOAD_MAX_OBJECT_BYTES must be positive")
+	case c.SessionTTL <= 0:
+		return errors.New("config: ECH0_UPLOAD_SESSION_TTL must be positive")
+	case c.SessionsPerUser <= 0:
+		return errors.New("config: ECH0_UPLOAD_SESSIONS_PER_USER must be positive")
+	case c.ReservedBytesPerUser <= 0:
+		return errors.New("config: ECH0_UPLOAD_RESERVED_BYTES_PER_USER must be positive")
+	case c.ReservedBytesTotal <= 0:
+		return errors.New("config: ECH0_UPLOAD_RESERVED_BYTES_TOTAL must be positive")
+	case c.ReservedBytesPerUser > c.ReservedBytesTotal:
+		return errors.New("config: ECH0_UPLOAD_RESERVED_BYTES_PER_USER must not exceed ECH0_UPLOAD_RESERVED_BYTES_TOTAL")
+	case c.OrphanRetention < 0:
+		return errors.New("config: ECH0_UPLOAD_ORPHAN_RETENTION must not be negative")
 	}
-}
-
-// jwtSecretFingerprint identifies a secret in logs without revealing it, so an
-// operator can tell whether two boots (or a restore) used the same key.
-func jwtSecretFingerprint(secret string) string {
-	sum := sha256.Sum256([]byte(secret))
-	return hex.EncodeToString(sum[:4])
-}
-
-func randomJWTSecret() string {
-	b := make([]byte, 32)
-	if _, err := rand.Read(b); err != nil {
-		panic(fmt.Sprintf("failed to generate random JWT secret: %v", err))
-	}
-	return hex.EncodeToString(b)
+	return nil
 }

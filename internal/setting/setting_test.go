@@ -1,230 +1,211 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 lin-snow
-
 package setting
 
 import (
-	"context"
-	"errors"
+	"bytes"
+	"encoding/base64"
 	"strings"
 	"testing"
 
-	"github.com/lin-snow/ech0/internal/kvstore"
-	commentModel "github.com/lin-snow/ech0/internal/model/comment"
-	commonModel "github.com/lin-snow/ech0/internal/model/common"
-	settingModel "github.com/lin-snow/ech0/internal/model/setting"
+	"github.com/lin-snow/ech0/internal/secret"
 )
 
-type demo struct {
-	Name string `json:"name"`
-	Tag  string `json:"tag"`
-}
-
-var demoSpec = Spec[demo]{
-	Key:     "demo_key",
-	Default: func() demo { return demo{Name: "default", Tag: "t"} },
-	Normalize: func(d *demo) {
-		if d.Tag == "" {
-			d.Tag = "normalized"
-		}
-	},
-}
-
-type boomStore struct{}
-
-func (boomStore) Get(context.Context, string) (string, error) { return "", errors.New("boom") }
-func (boomStore) Set(context.Context, string, string) error   { return nil }
-func (boomStore) Delete(context.Context, string) error        { return nil }
-
-func TestGet_MissReturnsNormalizedDefault(t *testing.T) {
-	got, err := demoSpec.Get(context.Background(), kvstore.NewMemory())
+func newTestCodec(t *testing.T) *Codec {
+	t.Helper()
+	cipher, err := secret.LoadOrCreate(secret.Config{
+		Key: base64.RawStdEncoding.EncodeToString(bytes.Repeat([]byte{9}, 32)),
+	})
 	if err != nil {
-		t.Fatalf("unexpected err: %v", err)
+		t.Fatalf("cipher: %v", err)
 	}
-	if got.Name != "default" || got.Tag != "t" {
-		t.Fatalf("want default{default,t}, got %+v", got)
-	}
+	return NewCodec(cipher)
 }
 
-func TestGet_ReadsStoredValue(t *testing.T) {
-	kv := kvstore.NewMemory()
-	_ = kv.Set(context.Background(), demoSpec.Key, `{"name":"stored","tag":"x"}`)
-	got, err := demoSpec.Get(context.Background(), kv)
+func TestDefaultRegistryHasAllGroups(t *testing.T) {
+	registry, err := DefaultRegistry()
 	if err != nil {
-		t.Fatalf("unexpected err: %v", err)
+		t.Fatalf("DefaultRegistry: %v", err)
 	}
-	if got.Name != "stored" || got.Tag != "x" {
-		t.Fatalf("want {stored,x}, got %+v", got)
-	}
-}
-
-func TestGet_AppliesNormalizeToStoredValue(t *testing.T) {
-	kv := kvstore.NewMemory()
-	_ = kv.Set(context.Background(), demoSpec.Key, `{"name":"stored"}`)
-	got, err := demoSpec.Get(context.Background(), kv)
-	if err != nil {
-		t.Fatalf("unexpected err: %v", err)
-	}
-	if got.Tag != "normalized" {
-		t.Fatalf("want tag normalized, got %q", got.Tag)
-	}
-}
-
-func TestGet_BackendErrorReturnsDefaultAndError(t *testing.T) {
-	got, err := demoSpec.Get(context.Background(), boomStore{})
-	if err == nil {
-		t.Fatal("want backend error to propagate")
-	}
-	if got.Name != "default" {
-		t.Fatalf("want usable default on error, got %+v", got)
-	}
-}
-
-func TestGet_UnparseableValueReturnsDefaultAndError(t *testing.T) {
-	kv := kvstore.NewMemory()
-	_ = kv.Set(context.Background(), demoSpec.Key, `{not valid json`)
-	got, err := demoSpec.Get(context.Background(), kv)
-	if err == nil {
-		t.Fatal("want unmarshal error to propagate")
-	}
-	if got.Name != "default" || got.Tag != "t" {
-		t.Fatalf("want usable default on parse failure, got %+v", got)
-	}
-}
-
-func TestSet_RoundTrip(t *testing.T) {
-	kv := kvstore.NewMemory()
-	if err := demoSpec.Set(context.Background(), kv, demo{Name: "x", Tag: "y"}); err != nil {
-		t.Fatalf("set: %v", err)
-	}
-	got, err := demoSpec.Get(context.Background(), kv)
-	if err != nil {
-		t.Fatalf("get: %v", err)
-	}
-	if got.Name != "x" || got.Tag != "y" {
-		t.Fatalf("round-trip mismatch: %+v", got)
-	}
-}
-
-func TestSet_AppliesNormalizeOnWrite(t *testing.T) {
-	kv := kvstore.NewMemory()
-	if err := demoSpec.Set(context.Background(), kv, demo{Name: "x"}); err != nil {
-		t.Fatalf("set: %v", err)
-	}
-	raw, err := kv.Get(context.Background(), demoSpec.Key)
-	if err != nil {
-		t.Fatalf("get raw: %v", err)
-	}
-	if !strings.Contains(raw, "normalized") {
-		t.Fatalf("expected normalized tag persisted, got %q", raw)
-	}
-}
-
-func TestSeed_PopulatesMissingKeys(t *testing.T) {
-	kv := kvstore.NewMemory()
-	if err := Seed(context.Background(), kv); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	for _, key := range []string{
-		commonModel.SystemSettingsKey,
-		commonModel.ServerURLKey,
-		commonModel.OAuth2SettingKey,
-		commonModel.S3SettingKey,
-		commonModel.PasskeySettingKey,
-		commonModel.AgentSettingKey,
-		commonModel.SnapshotScheduleKey,
-		commonModel.EmbeddingSettingKey,
-		commentModel.CommentSystemSettingKey,
-	} {
-		if _, err := kv.Get(context.Background(), key); err != nil {
-			t.Errorf("key %q not seeded: %v", key, err)
+	for _, key := range []string{KeySystem, KeyStorage, KeyS3, KeyOAuth2, KeyPasskey, KeyCaptcha, KeyComment, KeyEgress, KeyBackup} {
+		if _, ok := registry.Group(key); !ok {
+			t.Fatalf("missing group %s", key)
 		}
 	}
 }
 
-func TestSeed_IdempotentDoesNotOverwrite(t *testing.T) {
-	kv := kvstore.NewMemory()
-	_ = kv.Set(context.Background(), commonModel.SystemSettingsKey, `{"site_title":"custom"}`)
-	if err := Seed(context.Background(), kv); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-	got, err := System.Get(context.Background(), kv)
+func TestStorageDefaultMount(t *testing.T) {
+	registry, err := DefaultRegistry()
 	if err != nil {
-		t.Fatalf("get: %v", err)
+		t.Fatalf("DefaultRegistry: %v", err)
 	}
-	if got.SiteTitle != "custom" {
-		t.Fatalf("seed must not overwrite user value, got SiteTitle=%q", got.SiteTitle)
+	group, ok := registry.Group(KeyStorage)
+	if !ok {
+		t.Fatal("missing storage group")
 	}
-}
-
-func TestSeed_CommentDefaultsSMTPPort(t *testing.T) {
-	kv := kvstore.NewMemory()
-	if err := Seed(context.Background(), kv); err != nil {
-		t.Fatalf("seed: %v", err)
+	if got := group.Default().(Storage).Default; got != "local" {
+		t.Fatalf("default mount = %q", got)
 	}
-	got, err := Comment.Get(context.Background(), kv)
-	if err != nil {
-		t.Fatalf("get: %v", err)
-	}
-	if !got.EnableComment || got.EmailNotify.SMTPPort != 587 {
-		t.Fatalf("want EnableComment + SMTPPort 587, got %+v", got)
-	}
-}
-
-func TestSeed_PasskeyMigratesFromLegacyOAuth2(t *testing.T) {
-	kv := kvstore.NewMemory()
-	_ = kv.Set(context.Background(), commonModel.OAuth2SettingKey,
-		`{"webauthn_rp_id":"example.com","webauthn_allowed_origins":["https://example.com"]}`)
-
-	if err := Seed(context.Background(), kv); err != nil {
-		t.Fatalf("seed: %v", err)
-	}
-
-	got, err := Passkey.Get(context.Background(), kv)
-	if err != nil {
-		t.Fatalf("get: %v", err)
-	}
-	if got.WebAuthnRPID != "example.com" {
-		t.Fatalf("want migrated RPID example.com, got %q", got.WebAuthnRPID)
-	}
-	if len(got.WebAuthnAllowedOrigins) != 1 || got.WebAuthnAllowedOrigins[0] != "https://example.com" {
-		t.Fatalf("want migrated origins, got %+v", got.WebAuthnAllowedOrigins)
-	}
-}
-
-var _ = []seedable{System, serverURLSeed{}, Spec[settingModel.AgentSetting]{}}
-
-func TestSystem_AgentDiscoveryDefaultsOnForLegacyBlobs(t *testing.T) {
 	cases := []struct {
-		name  string
-		store string
-		want  bool
+		name    string
+		in      string
+		want    string
+		wantErr bool
 	}{
-		{
-			name:  "older-blob-without-key",
-			store: `{"site_title":"Legacy"}`,
-			want:  false,
-		},
-		{
-			name:  "explicit-opt-out",
-			store: `{"site_title":"Legacy","disable_agent_discovery":true}`,
-			want:  true,
-		},
+		{name: "empty falls back to local", in: "", want: "local"},
+		{name: "whitespace falls back to local", in: "  ", want: "local"},
+		{name: "s3 accepted", in: " s3 ", want: "s3"},
+		{name: "local accepted", in: "local", want: "local"},
+		{name: "unknown mount rejected", in: "blob", wantErr: true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			kv := kvstore.NewMemory()
-			if err := kv.Set(context.Background(), commonModel.SystemSettingsKey, tc.store); err != nil {
-				t.Fatalf("seed kv: %v", err)
-			}
-
-			got, err := System.Get(context.Background(), kv)
+			normalized, err := group.Normalize(Storage{Default: tc.in})
 			if err != nil {
-				t.Fatalf("unexpected err: %v", err)
+				t.Fatalf("Normalize: %v", err)
 			}
-			if got.DisableAgentDiscovery != tc.want {
-				t.Fatalf("DisableAgentDiscovery = %v, want %v", got.DisableAgentDiscovery, tc.want)
+			err = group.Validate(normalized)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("Validate accepted an unknown mount")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Validate: %v", err)
+			}
+			if got := normalized.(Storage).Default; got != tc.want {
+				t.Fatalf("default = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+func TestBackupTargetStaysBelowDataRoot(t *testing.T) {
+	registry, err := DefaultRegistry()
+	if err != nil {
+		t.Fatalf("DefaultRegistry: %v", err)
+	}
+	group, ok := registry.Group(KeyBackup)
+	if !ok {
+		t.Fatal("missing backup group")
+	}
+	if got := group.Default().(Backup).Target; got != "backups" {
+		t.Fatalf("default target = %q", got)
+	}
+
+	cases := []struct {
+		name    string
+		in      string
+		want    string
+		wantErr bool
+	}{
+		{name: "empty falls back to default", in: "", want: "backups"},
+		{name: "nested relative accepted", in: " archive/backups ", want: "archive/backups"},
+		{name: "old absolute default rejected", in: "/backups", wantErr: true},
+		{name: "absolute rejected", in: "/var/backups", wantErr: true},
+		{name: "parent traversal rejected", in: "../backups", wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			normalized, err := group.Normalize(Backup{Target: tc.in})
+			if err != nil {
+				t.Fatalf("Normalize: %v", err)
+			}
+			err = group.Validate(normalized)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("Validate accepted a target outside the data root")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Validate: %v", err)
+			}
+			if got := normalized.(Backup).Target; got != tc.want {
+				t.Fatalf("target = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSnapshotPublishIsMonotonic(t *testing.T) {
+	store := NewStore()
+	if !store.Publish(Entry{Key: "a", Revision: 2, Value: "two"}) {
+		t.Fatal("first publish rejected")
+	}
+	if store.Publish(Entry{Key: "a", Revision: 1, Value: "one"}) {
+		t.Fatal("stale publish accepted")
+	}
+	if store.Publish(Entry{Key: "a", Revision: 2, Value: "two-again"}) {
+		t.Fatal("same-revision publish accepted")
+	}
+	if value, _ := store.Snapshot().Value("a"); value != "two" {
+		t.Fatalf("value = %v", value)
+	}
+}
+
+func TestCodecEncryptsSecretGroups(t *testing.T) {
+	registry, err := DefaultRegistry()
+	if err != nil {
+		t.Fatalf("registry: %v", err)
+	}
+	group, _ := registry.Group(KeyS3)
+	codec := newTestCodec(t)
+
+	encoded, err := codec.Encode(group, S3{SecretKey: "s3cr3t"})
+	if err != nil {
+		t.Fatalf("Encode: %v", err)
+	}
+	if !strings.HasPrefix(encoded, "enc:v1:") {
+		t.Fatalf("secret group was not encrypted: %q", encoded)
+	}
+	if strings.Contains(encoded, "s3cr3t") {
+		t.Fatal("plaintext secret appears in the encoded value")
+	}
+	value, err := codec.Decode(group, encoded)
+	if err != nil {
+		t.Fatalf("Decode: %v", err)
+	}
+	if value.(S3).SecretKey != "s3cr3t" {
+		t.Fatalf("secret roundtrip = %q", value.(S3).SecretKey)
+	}
+	if _, err := codec.Decode(group, `{"secretKey":"plain"}`); err == nil {
+		t.Fatal("plaintext was accepted for an encrypted group")
+	}
+}
+
+func TestCodecRejectsEnvelopeForPlainGroup(t *testing.T) {
+	registry, err := DefaultRegistry()
+	if err != nil {
+		t.Fatalf("registry: %v", err)
+	}
+	group, _ := registry.Group(KeySystem)
+	codec := newTestCodec(t)
+	if _, err := codec.Decode(group, "enc:v1:00000000:AAAA"); err == nil {
+		t.Fatal("envelope was accepted for a plain group")
+	}
+}
+
+func TestNormalizeServerURL(t *testing.T) {
+	valid := map[string]string{
+		"ech0.example.com":              "https://ech0.example.com",
+		"  https://ECH0.example.com/  ": "https://ECH0.example.com",
+		"http://localhost:6277":         "http://localhost:6277",
+		"example.com/sub/":              "https://example.com/sub",
+	}
+	for raw, want := range valid {
+		got, err := NormalizeServerURL(raw)
+		if err != nil {
+			t.Fatalf("NormalizeServerURL(%q) = %v", raw, err)
+		}
+		if got != want {
+			t.Fatalf("NormalizeServerURL(%q) = %q, want %q", raw, got, want)
+		}
+	}
+
+	invalid := []string{"", "   ", "ftp://example.com", "https://exa mple.com", "https://example.com/?q=1", "https://user:pass@example.com"}
+	for _, raw := range invalid {
+		if got, err := NormalizeServerURL(raw); err == nil {
+			t.Fatalf("NormalizeServerURL(%q) = %q, want error", raw, got)
+		}
 	}
 }

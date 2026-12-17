@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2025-2026 lin-snow
 
-package cap
+package cap //nolint:predeclared // mirrors the upstream gocap package name
 
 import (
 	"crypto/rand"
@@ -80,10 +80,10 @@ func (e *Engine) SiteVerify(siteKey, secret, response string) (bool, error) {
 
 func (e *Engine) RegisterSite(site SiteRegistration) error {
 	if site.SiteKey == "" {
-		return fmt.Errorf("site key is required")
+		return errors.New("site key is required")
 	}
 	if site.Secret == "" {
-		return fmt.Errorf("secret is required")
+		return errors.New("secret is required")
 	}
 
 	jwtSecret := make([]byte, 32)
@@ -96,7 +96,7 @@ func (e *Engine) RegisterSite(site SiteRegistration) error {
 		challengeCount = 80
 	}
 	if challengeCount > 500 {
-		return fmt.Errorf("challenge count out of range")
+		return errors.New("challenge count out of range")
 	}
 
 	difficulty := site.Difficulty
@@ -104,7 +104,7 @@ func (e *Engine) RegisterSite(site SiteRegistration) error {
 		difficulty = 4
 	}
 	if difficulty > 8 {
-		return fmt.Errorf("difficulty out of range")
+		return errors.New("difficulty out of range")
 	}
 
 	saltSize := site.SaltSize

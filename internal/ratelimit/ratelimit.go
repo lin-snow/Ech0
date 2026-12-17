@@ -1,356 +1,388 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 lin-snow
-
-// Package ratelimit is the in-process request budget used to protect the API
-// from abuse. It keeps the shape of a sliding window counter: every key owns a
-// current and a previous window, and the estimate decays linearly as the
-// current window advances, so a client that stops hammering recovers smoothly.
-//
-// Two properties matter for this codebase:
-//
-//   - Nothing is persisted. Self-hosted Ech0 runs as a single process, and a
-//     durable table would let an attacker lock an account across restarts.
-//   - Refund exists. Login reserves budget before the password is checked and
-//     hands it back once the credentials are proven, so bursts of legitimate
-//     sign-ins are not punished while failures keep consuming budget.
+// Package ratelimit owns the in-process request budgets. It is deliberately
+// transport-free: HTTP middleware and service adapters supply the key and turn
+// a denial into their own error shape.
 package ratelimit
 
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"math"
+	"log/slog"
+	"maps"
+	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
-
-	"github.com/google/wire"
-	logUtil "github.com/lin-snow/ech0/pkg/log"
 )
 
-// Scope names one budget table inside a Policy.
+// Scope names one budget. Values are stable and appear in error metadata.
 type Scope string
 
 const (
-	// ScopeAnonymous is the fallback budget shared by every unauthenticated
-	// caller, keyed by client address.
-	ScopeAnonymous Scope = "anonymous"
-	// ScopeAuthenticated is the fallback budget for signed-in callers, keyed
-	// by user id so a shared NAT does not pool unrelated users.
-	ScopeAuthenticated Scope = "authenticated"
-	// ScopeSignInIP bounds sign-in attempts from one address.
-	ScopeSignInIP Scope = "signin_ip"
-	// ScopeSignInAccount bounds sign-in attempts against one account name.
-	// Unknown names are counted too, so the budget cannot be used to probe
-	// which accounts exist.
-	ScopeSignInAccount Scope = "signin_account"
-	// ScopeSignUpIP bounds account creation from one address.
-	ScopeSignUpIP Scope = "signup_ip"
-	// ScopeRoute is used by middlewares that own a private limiter for a
-	// single route (burst control on reactions, MCP and OAuth endpoints).
-	ScopeRoute Scope = "route"
+	ScopeAnonymous      Scope = "anonymous"
+	ScopeAuthenticated  Scope = "authenticated"
+	ScopeSigninIP       Scope = "signin_ip"
+	ScopeSigninAccount  Scope = "signin_account"
+	ScopeRegisterIP     Scope = "register_ip"
+	ScopeSetupIP        Scope = "setup_ip"
+	ScopeAuthFlowIP     Scope = "auth_flow_ip"
+	ScopeDeviceStartIP  Scope = "device_start_ip"
+	ScopeDevicePollIP   Scope = "device_poll_ip"
+	ScopeOAuthUser      Scope = "oauth_user"
+	ScopeCredentialUser Scope = "credential_user"
+	ScopeUploadUser     Scope = "upload_user"
+	ScopeWriteUser      Scope = "write_user"
+	ScopeSocialWriteIP  Scope = "social_write_ip"
+	ScopeWebhookUser    Scope = "webhook_user"
+	ScopeConnectUser    Scope = "connect_user"
+	ScopePreAuthIP      Scope = "preauth_ip"
 )
 
-// Rule is the allowance for one scope.
+// Rule is one budget.
 type Rule struct {
 	Limit  int
 	Window time.Duration
 }
 
-// Policy maps every scope to its rule. Missing scopes are allowed.
+// Policy maps every scope to its rule.
 type Policy map[Scope]Rule
 
-// DefaultPolicy is the built-in allowance. Numbers follow the shape used by
-// comparable single-node software: generous per-request budgets, strict
-// budgets on credential entry, and no account lockout.
-func DefaultPolicy() Policy {
-	return Policy{
-		ScopeAnonymous:     {Limit: 300, Window: time.Minute},
-		ScopeAuthenticated: {Limit: 600, Window: time.Minute},
-		ScopeSignInIP:      {Limit: 30, Window: 15 * time.Minute},
-		ScopeSignInAccount: {Limit: 10, Window: 15 * time.Minute},
-		ScopeSignUpIP:      {Limit: 10, Window: time.Hour},
-	}
+// DefaultPolicy is the production table. A missing scope is unlimited, which
+// keeps a new handler fail-open until its budget is deliberate.
+var DefaultPolicy = Policy{
+	ScopeAnonymous:      {Limit: 300, Window: time.Minute},
+	ScopeAuthenticated:  {Limit: 600, Window: time.Minute},
+	ScopeSigninIP:       {Limit: 30, Window: 15 * time.Minute},
+	ScopeSigninAccount:  {Limit: 10, Window: 15 * time.Minute},
+	ScopeRegisterIP:     {Limit: 10, Window: time.Hour},
+	ScopeSetupIP:        {Limit: 10, Window: time.Hour},
+	ScopeAuthFlowIP:     {Limit: 60, Window: time.Minute},
+	ScopeDeviceStartIP:  {Limit: 10, Window: time.Hour},
+	ScopeDevicePollIP:   {Limit: 120, Window: time.Minute},
+	ScopeOAuthUser:      {Limit: 30, Window: time.Minute},
+	ScopeCredentialUser: {Limit: 20, Window: time.Hour},
+	ScopeUploadUser:     {Limit: 20, Window: time.Minute},
+	ScopeWriteUser:      {Limit: 60, Window: time.Minute},
+	ScopeSocialWriteIP:  {Limit: 30, Window: time.Minute},
+	ScopeWebhookUser:    {Limit: 10, Window: time.Hour},
+	ScopeConnectUser:    {Limit: 30, Window: time.Minute},
+	ScopePreAuthIP:      {Limit: 1200, Window: time.Minute},
 }
 
-// Decision is the outcome of one Consume call.
+// Decision is the outcome of a reservation or a charge.
 type Decision struct {
 	Allowed    bool
-	Rule       Rule
+	Scope      Scope
+	Limit      int
 	Remaining  int
+	Window     time.Duration
 	RetryAfter time.Duration
 }
 
-// Limiter is the budget surface consumed by middlewares and services.
-type Limiter interface {
-	Consume(scope Scope, key string, cost int) Decision
-	Refund(scope Scope, key string, cost int)
+// Metadata is the ErrorInfo payload for a denial.
+func (d Decision) Metadata() map[string]string {
+	if d.Scope == "" {
+		return nil
+	}
+	remaining := max(0, d.Remaining)
+	seconds := max(1, int64((d.RetryAfter+time.Second-1)/time.Second))
+	return map[string]string{
+		"scope":               string(d.Scope),
+		"retry_after_seconds": strconv.FormatInt(seconds, 10),
+		"limit":               strconv.Itoa(d.Limit),
+		"window_seconds":      strconv.FormatInt(int64(d.Window/time.Second), 10),
+		"remaining":           strconv.Itoa(remaining),
+	}
 }
 
-const (
-	defaultCapacity = 10000
-	sweepSample     = 32
-	warnInterval    = time.Minute
-	maxKeyLen       = 128
-)
+// Ticket is one admitted reservation. Cancel returns its cost to the window.
+// Cancelling twice is safe.
+type Ticket struct {
+	limiter *MemoryLimiter
+	entry   *entry
+	scope   Scope
+	key     string
+	cost    int
+	window  time.Duration
+	start   time.Time
+	once    sync.Once
+}
+
+// Cancel returns the reservation when the work did not happen.
+func (t *Ticket) Cancel() {
+	if t == nil || t.limiter == nil {
+		return
+	}
+	t.once.Do(func() {
+		l := t.limiter
+		l.mu.Lock()
+		defer l.mu.Unlock()
+		if t.entry == nil {
+			return
+		}
+		switch {
+		case t.entry.windowStart.Equal(t.start):
+			t.entry.current -= t.cost
+			if t.entry.current < 0 {
+				t.entry.current = 0
+			}
+		case t.entry.windowStart.Equal(t.start.Add(t.window)):
+			t.entry.previous -= t.cost
+			if t.entry.previous < 0 {
+				t.entry.previous = 0
+			}
+		}
+	})
+}
+
+// Limiter is the port used by middleware and handlers.
+type Limiter interface {
+	Reserve(scope Scope, key string, cost int) (*Ticket, Decision)
+	Consume(scope Scope, key string, cost int) Decision
+}
+
+// Options tunes one limiter.
+type Options struct {
+	MaxKeyBytes    int
+	EvictionSample int
+	Now            func() time.Time
+}
+
+// MemoryLimiter keeps sliding-window counters in process memory.
+type MemoryLimiter struct {
+	mu          sync.Mutex
+	policy      Policy
+	shards      map[Scope]*shard
+	shardCap    int
+	maxKeyBytes int
+	sample      int
+	now         func() time.Time
+}
+
+type shard struct {
+	entries  map[string]*entry
+	lastWarn time.Time
+}
 
 type entry struct {
-	rule        Rule
-	windowStart time.Time
 	current     int
 	previous    int
+	windowStart time.Time
+	lastSeen    time.Time
 }
 
-// MemoryLimiter keeps every budget in process memory. Its state is bounded:
-// when the table is full it first drops entries that can no longer contribute
-// to an estimate, then fails open and warns, because degrading rate limiting
-// is preferable to rejecting every request or growing without limit.
-type MemoryLimiter struct {
-	policy   Policy
-	now      func() time.Time
-	capacity int
-
-	mu       sync.Mutex
-	entries  map[string]*entry
-	lastWarn atomic.Int64
-}
-
-// Option customises a MemoryLimiter.
-type Option func(*MemoryLimiter)
-
-// WithClock replaces the time source, for tests.
-func WithClock(now func() time.Time) Option {
-	return func(l *MemoryLimiter) { l.now = now }
-}
-
-// WithCapacity overrides the maximum number of tracked keys.
-func WithCapacity(capacity int) Option {
-	return func(l *MemoryLimiter) { l.capacity = capacity }
-}
-
-// NewMemoryLimiter builds a limiter for the given policy.
-func NewMemoryLimiter(policy Policy, opts ...Option) *MemoryLimiter {
-	l := &MemoryLimiter{
-		policy:   policy,
-		now:      time.Now,
-		capacity: defaultCapacity,
-		entries:  make(map[string]*entry, 64),
+// NewMemoryLimiter builds a limiter. Capacity is split evenly across the
+// policy's scopes so one noisy scope cannot evict the others.
+func NewMemoryLimiter(policy Policy, capacity int, opts Options) *MemoryLimiter {
+	if capacity <= 0 {
+		capacity = 100_000
 	}
-	for _, opt := range opts {
-		opt(l)
+	if opts.MaxKeyBytes <= 0 {
+		opts.MaxKeyBytes = 128
 	}
-	return l
+	if opts.EvictionSample <= 0 {
+		opts.EvictionSample = 32
+	}
+	if opts.Now == nil {
+		opts.Now = time.Now
+	}
+	cp := make(Policy, len(policy))
+	maps.Copy(cp, policy)
+	shardCap := max(1, capacity/max(1, len(cp)))
+	return &MemoryLimiter{
+		policy:      cp,
+		shards:      make(map[Scope]*shard, len(cp)),
+		shardCap:    shardCap,
+		maxKeyBytes: opts.MaxKeyBytes,
+		sample:      opts.EvictionSample,
+		now:         opts.Now,
+	}
 }
 
-var defaultLimiter struct {
-	once sync.Once
-	lim  *MemoryLimiter
-}
-
-// Default returns the process-wide limiter. It is shared by the HTTP budget
-// middleware and the auth service so both spend from the same tables.
-func Default() *MemoryLimiter {
-	defaultLimiter.once.Do(func() {
-		defaultLimiter.lim = NewMemoryLimiter(DefaultPolicy())
-	})
-	return defaultLimiter.lim
-}
-
-// ProvideLimiter exposes the shared limiter to the Wire graph.
-func ProvideLimiter() *MemoryLimiter { return Default() }
-
-// ProviderSet wires the limiter into both the server and the handler graphs.
-var ProviderSet = wire.NewSet(ProvideLimiter)
-
-// Consume takes cost units from scope/key when the allowance permits. A denied
-// call leaves the counters untouched.
-func (l *MemoryLimiter) Consume(scope Scope, key string, cost int) Decision {
+// Reserve admits cost units and returns a ticket. A refusal changes no state.
+func (l *MemoryLimiter) Reserve(scope Scope, key string, cost int) (*Ticket, Decision) {
 	rule, ok := l.policy[scope]
-	if !ok || rule.Limit <= 0 || rule.Window <= 0 || cost <= 0 || key == "" {
-		return Decision{Allowed: true, Rule: rule, Remaining: rule.Limit}
+	if !ok || rule.Limit <= 0 || rule.Window <= 0 {
+		return nil, Decision{Allowed: true, Scope: scope, Limit: rule.Limit, Window: rule.Window}
 	}
-
+	if cost <= 0 {
+		cost = 1
+	}
+	if cost > rule.Limit {
+		return nil, Decision{
+			Scope: scope, Limit: rule.Limit, Window: rule.Window,
+			RetryAfter: rule.Window,
+		}
+	}
+	key = l.key(key)
 	now := l.now()
-	bucket := string(scope) + "\x00" + key
 
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	e, ok := l.entries[bucket]
-	if !ok {
-		if !l.makeRoomLocked(now) {
-			l.warnOverflow(now)
-			return Decision{Allowed: true, Rule: rule}
+	sh := l.shard(scope)
+	e := sh.entries[key]
+	if e == nil {
+		if len(sh.entries) >= l.shardCap && !sh.evict(now, rule.Window, l.sample, l.shardCap) {
+			l.warn(scope, sh, now)
+			return nil, Decision{Allowed: true, Scope: scope, Limit: rule.Limit, Window: rule.Window}
 		}
-		e = &entry{rule: rule, windowStart: now}
-		l.entries[bucket] = e
+		e = &entry{windowStart: now}
+		sh.entries[key] = e
 	}
-
-	used := e.estimate(now, rule)
-	if used+cost > rule.Limit {
-		remaining := rule.Limit - used
-		if remaining < 0 {
-			remaining = 0
-		}
-		return Decision{
-			Allowed:    false,
-			Rule:       rule,
-			Remaining:  remaining,
-			RetryAfter: e.retryAfter(now, rule, cost),
+	e.roll(now, rule.Window)
+	estimate := e.estimate(now, rule.Window)
+	if estimate+cost > rule.Limit {
+		return nil, Decision{
+			Scope: scope, Limit: rule.Limit, Window: rule.Window,
+			Remaining:  max(0, rule.Limit-estimate),
+			RetryAfter: retryAfter(now, e, rule, cost),
 		}
 	}
-
 	e.current += cost
-	remaining := rule.Limit - used - cost
-	if remaining < 0 {
-		remaining = 0
+	e.lastSeen = now
+	ticket := Ticket{
+		limiter: l, entry: e, scope: scope, key: key,
+		cost: cost, window: rule.Window, start: e.windowStart,
 	}
-	return Decision{Allowed: true, Rule: rule, Remaining: remaining}
+	return &ticket, Decision{
+		Allowed:   true,
+		Scope:     scope,
+		Limit:     rule.Limit,
+		Window:    rule.Window,
+		Remaining: max(0, rule.Limit-estimate-cost),
+	}
 }
 
-// Refund returns previously consumed units, capped by what the key currently
-// holds. It is used when a guarded operation succeeds after reserving budget.
-func (l *MemoryLimiter) Refund(scope Scope, key string, cost int) {
-	rule, ok := l.policy[scope]
-	if !ok || cost <= 0 || key == "" {
-		return
-	}
+// Consume charges one request and leaves the charge in place.
+func (l *MemoryLimiter) Consume(scope Scope, key string, cost int) Decision {
+	_, decision := l.Reserve(scope, key, cost)
+	return decision
+}
 
-	now := l.now()
-	bucket := string(scope) + "\x00" + key
-
+// Stats reports the live key count per scope.
+func (l *MemoryLimiter) Stats() map[Scope]int {
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	out := make(map[Scope]int, len(l.shards))
+	for scope, sh := range l.shards {
+		out[scope] = len(sh.entries)
+	}
+	return out
+}
 
-	e, ok := l.entries[bucket]
+func (l *MemoryLimiter) shard(scope Scope) *shard {
+	sh, ok := l.shards[scope]
 	if !ok {
+		sh = &shard{entries: make(map[string]*entry)}
+		l.shards[scope] = sh
+	}
+	return sh
+}
+
+func (l *MemoryLimiter) key(key string) string {
+	key = strings.TrimSpace(key)
+	if key == "" {
+		key = "unknown"
+	}
+	if len(key) > l.maxKeyBytes {
+		sum := sha256.Sum256([]byte(key))
+		return "sha256:" + hex.EncodeToString(sum[:])
+	}
+	return key
+}
+
+func (l *MemoryLimiter) warn(scope Scope, sh *shard, now time.Time) {
+	if now.Sub(sh.lastWarn) < time.Minute {
 		return
 	}
-	e.rotate(now, rule)
-	if e.current <= 0 {
-		return
-	}
-	if cost > e.current {
-		cost = e.current
-	}
-	e.current -= cost
+	sh.lastWarn = now
+	slog.Warn("ratelimit: scope capacity reached; new keys are untracked",
+		"scope", scope, "capacity", l.shardCap)
 }
 
-// rotate advances the window pair. Elapsed windows older than one full window
-// are dropped instead of being folded into previous, so an idle key restarts
-// from zero.
-func (e *entry) rotate(now time.Time, rule Rule) {
-	elapsed := now.Sub(e.windowStart)
-	if elapsed < rule.Window {
-		return
-	}
-	windows := int(elapsed / rule.Window)
-	if windows >= 2 {
-		e.windowStart = now
-		e.current = 0
-		e.previous = 0
-		return
-	}
-	e.previous = e.current
-	e.current = 0
-	e.windowStart = e.windowStart.Add(time.Duration(windows) * rule.Window)
-}
-
-// estimate is the sliding window count: the current window in full plus the
-// share of the previous window that still overlaps the sliding window.
-func (e *entry) estimate(now time.Time, rule Rule) int {
-	e.rotate(now, rule)
-	elapsed := now.Sub(e.windowStart)
-	if elapsed < 0 {
-		elapsed = 0
-	}
-	if e.previous == 0 {
-		return e.current
-	}
-	weight := 1 - float64(elapsed)/float64(rule.Window)
-	if weight < 0 {
-		weight = 0
-	}
-	return e.current + int(math.Ceil(float64(e.previous)*weight))
-}
-
-// retryAfter answers "how long until cost more units fit" for the estimate
-// above. It is exact for the current window and falls back to the rollover when
-// the current window alone is already over the allowance.
-func (e *entry) retryAfter(now time.Time, rule Rule, cost int) time.Duration {
-	e.rotate(now, rule)
-	elapsed := now.Sub(e.windowStart)
-	if elapsed < 0 {
-		elapsed = 0
-	}
-	if elapsed >= rule.Window {
-		return time.Second
-	}
-	allow := rule.Limit - cost
-	if allow < 0 {
-		allow = 0
-	}
-
-	if e.current <= allow && e.previous > 0 {
-		decay := float64(allow-e.current) * float64(rule.Window) / float64(e.previous)
-		wait := float64(rule.Window-elapsed) - decay
-		if wait > 0 {
-			return atLeastSecond(time.Duration(wait))
-		}
-		return time.Second
-	}
-
-	rollover := rule.Window - elapsed
-	if e.current <= allow {
-		return atLeastSecond(rollover)
-	}
-	decay := float64(rule.Window) * float64(e.current-allow) / float64(e.current)
-	return atLeastSecond(rollover + time.Duration(decay))
-}
-
-func atLeastSecond(d time.Duration) time.Duration {
-	if d < time.Second {
-		return time.Second
-	}
-	return d
-}
-
-// makeRoomLocked drops entries that can no longer contribute to any estimate.
-// It reports whether a new key may be inserted.
-func (l *MemoryLimiter) makeRoomLocked(now time.Time) bool {
-	if l.capacity <= 0 || len(l.entries) < l.capacity {
-		return true
-	}
+func (s *shard) evict(now time.Time, window time.Duration, sample, limit int) bool {
 	checked := 0
-	for key, e := range l.entries {
-		if checked >= sweepSample {
+	for key, e := range s.entries {
+		if checked >= sample {
 			break
 		}
 		checked++
-		if now.Sub(e.windowStart) >= 2*e.rule.Window {
-			delete(l.entries, key)
+		if now.Sub(e.lastSeen) >= 2*window {
+			delete(s.entries, key)
 		}
 	}
-	return len(l.entries) < l.capacity
+	return len(s.entries) < limit
 }
 
-func (l *MemoryLimiter) warnOverflow(now time.Time) {
-	last := l.lastWarn.Load()
-	if last > 0 && now.Sub(time.Unix(0, last)) < warnInterval {
+func (e *entry) roll(now time.Time, window time.Duration) {
+	if e.windowStart.IsZero() {
+		e.windowStart = now
 		return
 	}
-	if l.lastWarn.CompareAndSwap(last, now.UnixNano()) {
-		logUtil.GetLogger().Warn("Rate limit table is full; allowing requests (limiting degraded)")
+	elapsed := now.Sub(e.windowStart)
+	if elapsed < window {
+		return
 	}
+	steps := int(elapsed / window)
+	if steps == 1 {
+		e.previous = e.current
+	} else {
+		e.previous = 0
+	}
+	e.current = 0
+	e.windowStart = e.windowStart.Add(time.Duration(steps) * window)
 }
 
-// AccountKey normalises a submitted account name into a stable bucket key and
-// digests absurdly long names so the table cannot be filled with them.
+func (e *entry) estimate(now time.Time, window time.Duration) int {
+	elapsed := max(0, now.Sub(e.windowStart))
+	if elapsed >= window {
+		return e.current
+	}
+	overlap := 1 - float64(elapsed)/float64(window)
+	if overlap < 0 {
+		overlap = 0
+	}
+	return e.current + int(float64(e.previous)*overlap)
+}
+
+func retryAfter(now time.Time, e *entry, rule Rule, cost int) time.Duration {
+	target := rule.Limit - cost
+	elapsed := max(0, now.Sub(e.windowStart))
+	var wait time.Duration
+	if e.current <= target {
+		if e.previous <= 0 {
+			return time.Second
+		}
+		need := float64(target-e.current) / float64(e.previous)
+		if need < 0 {
+			need = 0
+		}
+		wait = time.Duration(float64(rule.Window)*(1-need)) - elapsed
+	} else {
+		// The current window cannot recover. Wait for the roll and for the
+		// previous weight to decay to the target.
+		need := float64(target) / float64(e.current)
+		if need < 0 {
+			need = 0
+		}
+		wait = rule.Window - elapsed + time.Duration(float64(rule.Window)*(1-need))
+	}
+	if wait < time.Second {
+		wait = time.Second
+	}
+	if wait > 2*rule.Window {
+		wait = 2 * rule.Window
+	}
+	return wait
+}
+
+// AccountKey canonicalizes a login name the same way the user lookup does:
+// trim and lower-case. Long names are hashed so the key stays bounded.
 func AccountKey(username string) string {
 	key := strings.ToLower(strings.TrimSpace(username))
-	if len(key) <= maxKeyLen {
-		return key
+	if len(key) > 32 {
+		sum := sha256.Sum256([]byte(key))
+		return "sha256:" + hex.EncodeToString(sum[:])
 	}
-	sum := sha256.Sum256([]byte(key))
-	return "sha256:" + hex.EncodeToString(sum[:])
+	return key
 }

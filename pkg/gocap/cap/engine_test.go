@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2025-2026 lin-snow
 
-package cap
+package cap //nolint:predeclared // mirrors the upstream gocap package name
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -49,7 +50,7 @@ func TestEngineHTTPFlow(t *testing.T) {
 
 	h := engine.Handler()
 
-	req := httptest.NewRequest(http.MethodPost, "/my-site/challenge", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/my-site/challenge", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -65,7 +66,7 @@ func TestEngineHTTPFlow(t *testing.T) {
 		"token":     ch.Token,
 		"solutions": []int{sol},
 	})
-	req = httptest.NewRequest(http.MethodPost, "/my-site/redeem", bytes.NewReader(redeemBody))
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/my-site/redeem", bytes.NewReader(redeemBody))
 	req.Header.Set("Content-Type", "application/json")
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -85,7 +86,7 @@ func TestEngineHTTPFlow(t *testing.T) {
 		"secret":   "my-secret",
 		"response": rdm.Token,
 	})
-	req = httptest.NewRequest(http.MethodPost, "/my-site/siteverify", bytes.NewReader(verifyBody))
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/my-site/siteverify", bytes.NewReader(verifyBody))
 	req.Header.Set("Content-Type", "application/json")
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -143,7 +144,7 @@ func TestEngineSiteVerifyInProcess(t *testing.T) {
 func redeemViaHTTP(t *testing.T, h http.Handler) string {
 	t.Helper()
 
-	req := httptest.NewRequest(http.MethodPost, "/my-site/challenge", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/my-site/challenge", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
@@ -158,7 +159,7 @@ func redeemViaHTTP(t *testing.T, h http.Handler) string {
 		"token":     ch.Token,
 		"solutions": []int{sol},
 	})
-	req = httptest.NewRequest(http.MethodPost, "/my-site/redeem", bytes.NewReader(redeemBody))
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/my-site/redeem", bytes.NewReader(redeemBody))
 	req.Header.Set("Content-Type", "application/json")
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)

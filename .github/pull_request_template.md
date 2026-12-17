@@ -1,52 +1,19 @@
-<!--
-Thanks for contributing to Ech0!
-Please keep this PR focused on a single change. For larger work, split into smaller reviewable PRs.
--->
+## What
 
-## Summary
+<!-- One paragraph: the change and the problem it solves. -->
 
-<!-- Why is this change needed? What does it do? Link related issues with "Closes #123" / "Refs #123". -->
+## Why
 
-## Type of change
+<!-- The constraint or bug that makes this necessary. -->
 
-<!-- Tick all that apply. -->
+## Checklist
 
-- [ ] Bug fix
-- [ ] Feature / enhancement
-- [ ] Refactor (no behavior change)
-- [ ] Docs
-- [ ] Build / CI / chore
-- [ ] Breaking change
+- [ ] `just ci` passes locally
+- [ ] Generated code is committed (`proto/gen`, `proto/openapi`, `internal/db/sqlcgen`, `web/packages/api-contract/src/generated/schema.ts`)
+- [ ] Proto or HTTP changes were checked with `proto-breaking` / `proto-breaking-http`
+- [ ] Docs under `resources/docs/` updated when behavior or architecture changed
+- [ ] UI changes include a screenshot or short recording
 
-## Area
+## Release note
 
-<!-- Tick all that apply. -->
-
-- [ ] Backend / API
-- [ ] Frontend / UI
-- [ ] Auth / Access tokens
-- [ ] Storage (local / S3)
-- [ ] Webhook / Agent / Events
-- [ ] Migration / Backup
-- [ ] Hub / Connect
-- [ ] Docs
-
-## How to verify
-
-<!-- Steps a reviewer can follow to confirm the change. Include curl/HTTP requests, UI steps, or test commands. -->
-
-## Impact
-
-<!-- Compatibility, migration, rollback, config / env var changes, breaking notes. Write "None" if not applicable. -->
-
-## Pre-submission checklist
-
-- [ ] `just check` passes locally.
-- [ ] `go build ./...` passes.
-- [ ] `pnpm build` passes (when frontend is touched).
-- [ ] Tests added / updated when behavior changed.
-- [ ] `just wire` re-run when DI providers/bindings changed; `wire_gen.go` committed.
-- [ ] `just openapi` re-run when routes or request/response shapes changed; `internal/openapi/openapi.yaml` committed.
-- [ ] Docs updated when changes affect users or deployment.
-- [ ] No hardcoded UI strings — i18n keys used; `pnpm i18n:check` passes.
-- [ ] No secrets, tokens, or personal data in diffs, logs, or screenshots.
+<!-- Apply one label: breaking, feature, fix, documentation, or skip-changelog. -->

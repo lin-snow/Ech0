@@ -1,79 +1,96 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 lin-snow
+import { defineConfig } from "vite-plus";
 
-/// <reference types="vitest/config" />
-import { fileURLToPath, URL } from 'node:url'
-
-import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
-import vueDevTools from 'vite-plugin-vue-devtools'
-import UnoCSS from 'unocss/vite'
-import viteCompression from 'vite-plugin-compression'
-
-import { fingerprintPlugin } from './src/plugins/fingerprint-plugin.ts'
-import { welcomePlugin } from './src/plugins/welcome-plugin.ts'
-
-export default defineConfig(({ command }) => ({
-  plugins: [
-    vue({
-      template: {
-        compilerOptions: {
-          isCustomElement: (tag) => tag === 'meting-js' || tag === 'cap-widget',
+export default defineConfig({
+  staged: {
+    "*": "vp check --fix",
+  },
+  fmt: {
+    // TanStack Router rewrites this file; formatting it would fail on every
+    // route change until the generator runs again.
+    ignorePatterns: ["apps/web/src/routeTree.gen.ts", "packages/tokens/generated/**"],
+  },
+  lint: {
+    plugins: ["react", "typescript", "oxc"],
+    rules: {
+      "react/rules-of-hooks": "error",
+      "react/only-export-components": ["warn", { allowConstantExport: true }],
+      "vite-plus/prefer-vite-plus-imports": "error",
+    },
+    options: { typeAware: true, typeCheck: true },
+    overrides: [
+      {
+        files: ["apps/web/src/routes/**"],
+        rules: { "react/only-export-components": "off" },
+      },
+      {
+        // Base UI is an implementation detail of @ech0/ui. The shell's toast
+        // provider is the one temporary exception until its host moves into
+        // the package.
+        files: [
+          "apps/web/src/features/**",
+          "apps/web/src/routes/**",
+          "apps/web/src/entities/**",
+          "apps/web/src/shared/**",
+          "apps/web/src/pages/**",
+          "apps/web/src/components/**",
+        ],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: ["@base-ui/react", "@base-ui/react/*"],
+                  message:
+                    "Import UI primitives from @ech0/ui/*; only packages/ui may import Base UI.",
+                },
+              ],
+            },
+          ],
         },
       },
-    }),
-    ...(command === 'serve' ? [vueDevTools()] : []),
-    UnoCSS(),
-    viteCompression({
-      deleteOriginFile: false,
-      threshold: 10240,
-      filter: (file) => /\.(js|mjs|css|html|svg)$/i.test(file),
-    }),
-    fingerprintPlugin(),
-    welcomePlugin(),
-  ],
-  resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
-  },
-  test: {
-    environment: 'jsdom',
-    globals: true,
-    setupFiles: ['./tests/setup.ts'],
-    include: ['tests/**/*.{test,spec}.ts'],
-    clearMocks: true,
-    restoreMocks: true,
-  },
-  build: {
-    outDir: '../template/dist',
-    emptyOutDir: true,
-    reportCompressedSize: false,
-    rollupOptions: {
-      checks: {
-        invalidAnnotation: false,
-        pluginTimings: false,
-      },
-      output: {
-        manualChunks(id) {
-          const normalizedId = id.replaceAll('\\', '/')
-          if (normalizedId.includes('/node_modules/floating-vue/')) {
-            return 'floating-vue'
-          }
-          if (normalizedId.includes('/node_modules/highlight.js/')) {
-            return 'highlight'
-          }
-          if (
-            normalizedId.includes('/node_modules/markdown-it/') ||
-            normalizedId.includes('/node_modules/linkify-it/') ||
-            normalizedId.includes('/node_modules/mdurl/') ||
-            normalizedId.includes('/node_modules/uc.micro/')
-          ) {
-            return 'markdown'
-          }
-          return undefined
+      {
+        // Dependency direction: http/ and types.ts are the bottom layer.
+        files: ["packages/api-client/src/http/**", "packages/api-client/src/types.ts"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: ["**/endpoints/**", "**/client"],
+                  message:
+                    "http/ and types.ts are the bottom layer; import from endpoints or client.",
+                },
+              ],
+            },
+          ],
         },
       },
-    },
+      {
+        // Endpoints may use http/ and types/ only; importing client closes a cycle.
+        files: ["packages/api-client/src/endpoints/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                { group: ["**/client"], message: "endpoints must not import client (cycle)." },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
   },
-}))
+  pack: {
+    dts: true,
+    sourcemap: true,
+    platform: "neutral",
+    workspace: ["packages/*"],
+  },
+  run: {
+    cache: true,
+  },
+});

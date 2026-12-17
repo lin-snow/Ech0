@@ -5,6 +5,7 @@ package caphttp
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -19,9 +20,9 @@ import (
 )
 
 func TestPathStrictAndMethodAllow(t *testing.T) {
-	h, _, _ := newTestHandler(t)
+	h := newTestHandler(t)
 
-	req := httptest.NewRequest(http.MethodGet, "/site1/challenge", nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/site1/challenge", nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusMethodNotAllowed {
@@ -31,7 +32,7 @@ func TestPathStrictAndMethodAllow(t *testing.T) {
 		t.Fatalf("expected Allow header")
 	}
 
-	req = httptest.NewRequest(http.MethodPost, "/x/site1/challenge", nil)
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/x/site1/challenge", nil)
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusNotFound {
@@ -40,7 +41,7 @@ func TestPathStrictAndMethodAllow(t *testing.T) {
 }
 
 func TestRedeemCompatUnknownFieldsAndSiteverifyNoRateLimit(t *testing.T) {
-	h, _, _ := newTestHandler(t)
+	h := newTestHandler(t)
 
 	challengeToken, challenge := requestChallenge(t, h, "/site1/challenge")
 	solution := bruteOneLocal(challengeToken, challenge.C, challenge.S, challenge.D)
@@ -52,7 +53,7 @@ func TestRedeemCompatUnknownFieldsAndSiteverifyNoRateLimit(t *testing.T) {
 		"instr_blocked": false,
 		"unknown_extra": "ok",
 	})
-	req := httptest.NewRequest(http.MethodPost, "/site1/redeem", bytes.NewReader(body))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/site1/redeem", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -72,7 +73,7 @@ func TestRedeemCompatUnknownFieldsAndSiteverifyNoRateLimit(t *testing.T) {
 		"secret":   "secret1",
 		"response": redeemResp.Token,
 	})
-	req = httptest.NewRequest(http.MethodPost, "/site1/siteverify", bytes.NewReader(verifyBody))
+	req = httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/site1/siteverify", bytes.NewReader(verifyBody))
 	req.Header.Set("Content-Type", "application/json")
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
@@ -82,10 +83,10 @@ func TestRedeemCompatUnknownFieldsAndSiteverifyNoRateLimit(t *testing.T) {
 }
 
 func TestMaxBodyBytes(t *testing.T) {
-	h, _, _ := newTestHandler(t)
+	h := newTestHandler(t)
 
 	large := bytes.Repeat([]byte("a"), 2048)
-	req := httptest.NewRequest(http.MethodPost, "/site1/redeem", bytes.NewReader(large))
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, "/site1/redeem", bytes.NewReader(large))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
@@ -93,7 +94,7 @@ func TestMaxBodyBytes(t *testing.T) {
 	}
 }
 
-func newTestHandler(t *testing.T) (http.Handler, *core.Service, []byte) {
+func newTestHandler(t *testing.T) http.Handler {
 	t.Helper()
 	st := memstore.New(memstore.Options{GCInterval: time.Hour})
 	pepper := []byte("pepper")
@@ -120,12 +121,12 @@ func newTestHandler(t *testing.T) (http.Handler, *core.Service, []byte) {
 		RateLimitScope:  "cap",
 		MaxBodyBytes:    1024,
 	})
-	return h, svc, pepper
+	return h
 }
 
 func requestChallenge(t *testing.T, h http.Handler, path string) (string, core.ChallengeParams) {
 	t.Helper()
-	req := httptest.NewRequest(http.MethodPost, path, nil)
+	req := httptest.NewRequestWithContext(context.Background(), http.MethodPost, path, nil)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {

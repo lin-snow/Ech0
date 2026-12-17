@@ -1,68 +1,53 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 lin-snow
-
-package visitor
+package visitor_test
 
 import (
+	"strings"
 	"testing"
-	"time"
+	"uuid"
+
+	"github.com/lin-snow/ech0/internal/visitor"
 )
 
-func TestParseDate_UsesUTC(t *testing.T) {
-	parsed := parseDate("2026-01-02")
-	if parsed.Location() != time.UTC {
-		t.Fatalf("expected UTC location, got %s", parsed.Location())
+func TestSignerRoundTrip(t *testing.T) {
+	signer := visitor.New([]byte("test-signing-key"))
+	id := uuid.NewV7().String()
+	value := signer.Sign(id)
+
+	got, ok := signer.Verify(value)
+	if !ok || got != id {
+		t.Fatalf("Verify(%q) = %q, %v", value, got, ok)
+	}
+	if _, ok := signer.Verify(id); ok {
+		t.Fatal("an unsigned id must not verify")
+	}
+	if _, ok := signer.Verify(value + "x"); ok {
+		t.Fatal("a tampered signature must not verify")
+	}
+	if _, ok := signer.Verify("not-a-uuid." + strings.Split(value, ".")[1]); ok {
+		t.Fatal("a malformed id must not verify")
+	}
+	if visitor.New([]byte("another-key")).Sign(id) == value {
+		t.Fatal("different keys must produce different signatures")
 	}
 }
 
-func TestRecordIP_UsesUTCDayBoundary(t *testing.T) {
-	state := runtimeState{
-		byDay:    make(map[string]DayStat),
-		todayUV:  make(map[string]struct{}),
-		lastPVAt: make(map[string]time.Time),
+func TestKeyIsNotTheCookieValue(t *testing.T) {
+	id := uuid.NewV7().String()
+	key := visitor.Key(id)
+	if key == id || len(key) != 64 {
+		t.Fatalf("Key(%q) = %q", id, key)
 	}
-
-	ev := recordEvent{
-		ipHash: "ip1",
-		at:     time.Date(2026, 1, 2, 1, 0, 0, 0, time.FixedZone("CST", 8*3600)),
-	}
-	recordIP(&state, ev)
-
-	stat, ok := state.byDay["2026-01-01"]
-	if !ok {
-		t.Fatalf("expected UTC day bucket 2026-01-01, got %+v", state.byDay)
-	}
-	if stat.PV != 1 || stat.UV != 1 {
-		t.Fatalf("expected pv=1 uv=1, got pv=%d uv=%d", stat.PV, stat.UV)
+	if key != visitor.Key(id) {
+		t.Fatal("Key must be deterministic")
 	}
 }
 
-func TestTrackerLoadHistory_ResumesTodayFromPersistedStats(t *testing.T) {
-	tracker := NewTracker()
-	now := time.Now().UTC()
-	today := now.Format(dateLayout)
-	yesterday := now.AddDate(0, 0, -1).Format(dateLayout)
-
-	tracker.LoadHistory([]DayStat{
-		{Date: today, PV: 7, UV: 3},
-		{Date: yesterday, PV: 12, UV: 8},
-	})
-
-	todayStat := tracker.TodayStat()
-	if todayStat.Date != today {
-		t.Fatalf("expected today date %s, got %s", today, todayStat.Date)
+func TestNewIDIsParseable(t *testing.T) {
+	id := visitor.NewID()
+	if _, err := uuid.Parse(id); err != nil {
+		t.Fatalf("NewID() = %q: %v", id, err)
 	}
-	if todayStat.PV != 7 || todayStat.UV != 3 {
-		t.Fatalf("expected today stat resumed pv=7 uv=3, got pv=%d uv=%d", todayStat.PV, todayStat.UV)
-	}
-
-	stats := tracker.Last7Days()
-	byDate := make(map[string]DayStat, len(stats))
-	for _, stat := range stats {
-		byDate[stat.Date] = stat
-	}
-	loaded := byDate[yesterday]
-	if loaded.PV != 12 || loaded.UV != 8 {
-		t.Fatalf("expected yesterday stat pv=12 uv=8, got pv=%d uv=%d", loaded.PV, loaded.UV)
+	if id == visitor.NewID() {
+		t.Fatal("NewID must not repeat")
 	}
 }

@@ -1,0 +1,49 @@
+{
+  "note": "Real captures exercised by TestSamples. Provenance, licence and what each file covers are in README.md; sha256 pins the bytes the expectations were measured on.",
+  "samples": [
+    {
+      "path": "apple/IMG_4767.HEIC",
+      "case": "pair",
+      "pair": "IMG_4767",
+      "role": "still",
+      "id": "D16F79A1-66B2-43A6-9B36-E1213996604E",
+      "sha256": "619a5b628b1c4f5cd421c19f0ea7f64198d3967f3bd1131f5756a65a57fcdeaf"
+    },
+    {
+      "path": "apple/IMG_4767.MOV",
+      "case": "pair",
+      "pair": "IMG_4767",
+      "role": "video",
+      "id": "D16F79A1-66B2-43A6-9B36-E1213996604E",
+      "sha256": "c2b95b72f221168c74d981d601d867ebc8672a21b2fbcdded27bcfc10c8fe504"
+    },
+    {
+      "path": "google/pixel-8a.jpg",
+      "case": "single",
+      "sha256": "c0f8317d1c2fca83df19aa2108d4754faf70d60a1baab60f7220a5d463dad1d0",
+      "offset": 3082135,
+      "length": 2979340
+    },
+    {
+      "path": "samsung/samsung-one-ui-5.jpg",
+      "case": "single",
+      "sha256": "abfa7937af1c3dc2e4321dd713c7041c6871c21772d671d065b059ec07779537",
+      "offset": 2832871,
+      "length": 4384019
+    },
+    {
+      "path": "samsung/samsung-one-ui-6.heic",
+      "case": "single",
+      "sha256": "4a604f5f28dee41565f766585ab4b29026e0031389504a0d2152a3b844a7e19c",
+      "offset": 452284,
+      "length": 3226469
+    },
+    {
+      "path": "xiaomi/hyperos-4.jpg",
+      "case": "single",
+      "sha256": "b771a00199a3b46ffc66ef4d75757c6fac143fc3ee75bbcb0ce2b044e2b1d30e",
+      "offset": 3418699,
+      "length": 1903620
+    }
+  ]
+}

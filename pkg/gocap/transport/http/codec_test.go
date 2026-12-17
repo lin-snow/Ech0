@@ -4,13 +4,14 @@
 package caphttp
 
 import (
+	"context"
 	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
 func TestDecodeJSON_StrictUnknownFieldRejected(t *testing.T) {
-	req := httptest.NewRequest("POST", "/x", strings.NewReader(`{"secret":"a","response":"b","x":1}`))
+	req := httptest.NewRequestWithContext(context.Background(), "POST", "/x", strings.NewReader(`{"secret":"a","response":"b","x":1}`))
 	var out struct {
 		Secret   string `json:"secret"`
 		Response string `json:"response"`
@@ -21,7 +22,7 @@ func TestDecodeJSON_StrictUnknownFieldRejected(t *testing.T) {
 }
 
 func TestDecodeJSON_NonStrictUnknownFieldAllowed(t *testing.T) {
-	req := httptest.NewRequest("POST", "/x", strings.NewReader(`{"token":"a","solutions":[1],"x":1}`))
+	req := httptest.NewRequestWithContext(context.Background(), "POST", "/x", strings.NewReader(`{"token":"a","solutions":[1],"x":1}`))
 	var out struct {
 		Token     string `json:"token"`
 		Solutions []int  `json:"solutions"`
@@ -32,7 +33,7 @@ func TestDecodeJSON_NonStrictUnknownFieldAllowed(t *testing.T) {
 }
 
 func TestDecodeJSON_MultiplePayloadRejected(t *testing.T) {
-	req := httptest.NewRequest("POST", "/x", strings.NewReader(`{"token":"a","solutions":[1]}{"x":1}`))
+	req := httptest.NewRequestWithContext(context.Background(), "POST", "/x", strings.NewReader(`{"token":"a","solutions":[1]}{"x":1}`))
 	var out struct {
 		Token     string `json:"token"`
 		Solutions []int  `json:"solutions"`

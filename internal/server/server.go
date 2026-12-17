@@ -1,101 +1,80 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 lin-snow
-
 package server
 
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
-	"strings"
 	"time"
-
-	"github.com/gin-gonic/gin"
-	"github.com/lin-snow/ech0/internal/config"
-	commonModel "github.com/lin-snow/ech0/internal/model/common"
-	errUtil "github.com/lin-snow/ech0/internal/util/err"
 )
 
+const (
+	// readHeaderTimeout bounds how long a client may take to send request
+	// headers, so idle or slow connections cannot pin a worker forever. Bodies
+	// and responses are not bounded here: uploads and SSE streams are
+	// legitimately long, and the request context still ends on disconnect.
+	readHeaderTimeout = 15 * time.Second
+	// idleTimeout closes keep-alive connections that send nothing.
+	idleTimeout = 2 * time.Minute
+)
+
+type Config struct {
+	Addr string
+}
+
+// Server owns the HTTP listener. Run serves; Stop drains. The shutdown budget
+// belongs to the process, so it is not configured here.
 type Server struct {
-	GinEngine  *gin.Engine
 	httpServer *http.Server
 	listener   net.Listener
 }
 
-func (s *Server) Name() string {
-	return "server"
+func New(cfg Config, handler http.Handler) *Server {
+	return &Server{httpServer: &http.Server{
+		Addr:              cfg.Addr,
+		Handler:           handler,
+		ReadHeaderTimeout: readHeaderTimeout,
+		IdleTimeout:       idleTimeout,
+	}}
 }
 
-func New(engine *gin.Engine) *Server {
-	return &Server{
-		GinEngine: engine,
-	}
-}
-
-// listenAddr honors ECH0_SERVER_HOST. Empty, 0.0.0.0 and :: all mean "every
-// interface" and keep the historical dual-stack bind (":port").
-func listenAddr(host, port string) string {
-	switch strings.TrimSpace(host) {
-	case "", "0.0.0.0", "::", "[::]":
-		host = ""
-	}
-	return net.JoinHostPort(host, port)
-}
-
-func (s *Server) Start(context.Context) error {
-	if s.GinEngine == nil {
-		return errors.New("gin engine is nil")
-	}
-	if s.listener != nil {
-		return errors.New("http server already started")
-	}
-
-	port := config.Config().Server.Port
-	PrintGreetings(port)
-
-	s.httpServer = &http.Server{
-		Addr:    listenAddr(config.Config().Server.Host, port),
-		Handler: s.GinEngine,
-	}
-
-	listener, err := net.Listen("tcp", s.httpServer.Addr)
+// Run serves until ctx is done or Serve fails. It does not drain: Stop owns
+// shutdown, so in-flight requests survive until the process stops them.
+func (s *Server) Run(ctx context.Context) error {
+	var lc net.ListenConfig
+	ln, err := lc.Listen(ctx, "tcp", s.httpServer.Addr)
 	if err != nil {
-		return err
+		return fmt.Errorf("listen %s: %w", s.httpServer.Addr, err)
 	}
-	s.listener = listener
+	s.listener = ln
 
-	go func() {
-		if err := s.httpServer.Serve(listener); err != nil &&
-			!errors.Is(err, http.ErrServerClosed) {
-			errUtil.HandlePanicError(&commonModel.ServerError{
-				Msg: commonModel.GIN_RUN_FAILED,
-				Err: err,
-			})
+	serveErr := make(chan error, 1)
+	go func() { serveErr <- s.httpServer.Serve(ln) }()
+
+	select {
+	case err := <-serveErr:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
 		}
-	}()
-
-	return nil
+		return fmt.Errorf("serve: %w", err)
+	case <-ctx.Done():
+		return nil
+	}
 }
 
+// Stop drains in-flight requests within ctx and aborts what is left. It is safe
+// on a server that never started.
 func (s *Server) Stop(ctx context.Context) error {
-	shutdownCtx := ctx
-	var cancel context.CancelFunc
-
-	if ctx == nil {
-		shutdownCtx, cancel = context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-	}
-
-	if s.httpServer == nil {
+	if s.listener == nil {
 		return nil
-	} else {
-		if err := s.httpServer.Shutdown(shutdownCtx); err != nil {
-			return err
-		}
 	}
-
-	s.httpServer = nil
+	slog.Info("http server draining")
+	if err := s.httpServer.Shutdown(ctx); err != nil {
+		_ = s.httpServer.Close()
+		return fmt.Errorf("shutdown: %w", err)
+	}
 	s.listener = nil
 	return nil
 }

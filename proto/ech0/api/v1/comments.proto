@@ -1,0 +1,320 @@
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+// CommentService is the conversation contract.
+//
+// Public reads expose only approved, non-deleted comments and leave moderation
+// absent; moderation reads require comment:moderate and fill the nested
+// Moderation projection. Submission is a custom method because it carries
+// anti-spam material that is not part of the resource.
+service CommentService {
+  // ListComments returns one Echo's approved thread, newest first.
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse) {
+    option (google.api.http) = {get: "/api/v1/echoes/{echo_id}/comments"};
+    option (google.api.method_signature) = "echo_id";
+  }
+
+  // GetComment reads one comment. A deleted comment reads as not found.
+  rpc GetComment(GetCommentRequest) returns (Comment) {
+    option (google.api.http) = {get: "/api/v1/comments/{id}"};
+    option (google.api.method_signature) = "id";
+  }
+
+  // QueryComments runs a filtered read. Public callers pass echo to read one
+  // thread; moderators may also select the moderation projection and filter by
+  // status, pin state, and body text.
+  rpc QueryComments(QueryCommentsRequest) returns (QueryCommentsResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/comments:query"
+      body: "*"
+    };
+  }
+
+  // IssueCommentForm returns the submission policy and its signed token. The
+  // token binds the Echo and the client address for a short window.
+  rpc IssueCommentForm(IssueCommentFormRequest) returns (IssueCommentFormResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/comments:issueCommentForm"
+      body: "*"
+    };
+  }
+
+  // SubmitComment accepts a guest or member comment. Guest comments wait for
+  // moderation unless the site disables approval.
+  rpc SubmitComment(SubmitCommentRequest) returns (SubmitCommentResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/comments:submitComment"
+      body: "*"
+    };
+  }
+
+  // UpdateComment writes the field named by update_mask: "pinned" for a public
+  // pin, or "status" for a moderation decision.
+  rpc UpdateComment(UpdateCommentRequest) returns (Comment) {
+    option (google.api.http) = {
+      patch: "/api/v1/comments/{id}"
+      body: "comment"
+    };
+    option (google.api.method_signature) = "comment,update_mask";
+  }
+
+  // DeleteComment soft-deletes a comment. A member may delete their own; a
+  // moderator may delete any. Replies keep their parent as a tombstone.
+  rpc DeleteComment(DeleteCommentRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/api/v1/comments/{id}"};
+    option (google.api.method_signature) = "id";
+  }
+
+  // ModerateComments applies one moderation action to up to 100 comments.
+  // It is a custom method because a bulk approve, reject, or delete is a single
+  // editorial decision, not a set of independent updates.
+  rpc ModerateComments(ModerateCommentsRequest) returns (ModerateCommentsResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/comments:moderate"
+      body: "*"
+    };
+  }
+}
+
+// Comment is one message in a thread.
+message Comment {
+  // id is the server-assigned comment id.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // echo_id is the Echo this comment belongs to.
+  string echo_id = 2 [(google.api.field_behavior) = IMMUTABLE];
+
+  // parent_id is the comment being replied to, and is empty at the top level.
+  string parent_id = 3 [(google.api.field_behavior) = IMMUTABLE];
+
+  // author_name is the display name the author supplied.
+  string author_name = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // author_website is the author's optional homepage.
+  string author_website = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // content is the comment body, stored as submitted.
+  string content = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // source is the surface the comment came from, such as "web" or "api".
+  string source = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // pinned reports whether the comment is pinned to the top.
+  bool pinned = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // deleted reports whether the comment was soft-deleted; the row survives as
+  // a tombstone for its replies.
+  bool deleted = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // create_time is when the comment was submitted.
+  google.protobuf.Timestamp create_time = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // update_time is when the comment was last modified.
+  google.protobuf.Timestamp update_time = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // version is the optimistic-concurrency counter; every write bumps it.
+  int64 version = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // moderation is the moderation projection. It is absent for public reads and
+  // filled only when the caller holds comment:moderate.
+  Moderation moderation = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Moderation is the moderator-only projection of a Comment. It groups every
+// field a public reader must never see, so visibility is one named boundary
+// rather than a scattering of sometimes-present fields.
+message Moderation {
+  // status is the moderation state: "pending", "approved", or "rejected".
+  string status = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // author_id is the member account id, empty for a guest.
+  string author_id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // author_email is the guest's address, used only for moderation.
+  string author_email = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // ip_hash is the salted hash of the submitter's address.
+  string ip_hash = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // user_agent is the submitter's User-Agent header.
+  string user_agent = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListCommentsRequest pages one Echo's thread.
+message ListCommentsRequest {
+  // echo_id lists one Echo's thread.
+  string echo_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is opaque; empty starts at the first page.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListCommentsResponse is one page of a thread.
+message ListCommentsResponse {
+  // comments is the requested page, newest first.
+  repeated Comment comments = 1;
+
+  // next_page_token is empty when the collection has ended.
+  string next_page_token = 2;
+}
+
+// GetCommentRequest names the comment to read.
+message GetCommentRequest {
+  // id is the server-assigned comment id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// QueryCommentsRequest runs a filtered read.
+message QueryCommentsRequest {
+  // echo_id keeps only comments under one Echo.
+  string echo_id = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // status keeps one moderation state; empty keeps the public view. Reading a
+  // non-approved state requires comment:moderate.
+  string status = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // search is a substring match on body and author.
+  string search = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // pinned keeps only pinned or only unpinned comments; omitted keeps both.
+  optional bool pinned = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+  int32 page_size = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is opaque; empty starts at the first page.
+  string page_token = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // moderation selects the moderation projection, which includes non-approved
+  // comments and carries the moderation fields. Reading it requires
+  // comment:moderate; omitted keeps the public view.
+  bool moderation = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// QueryCommentsResponse is one page of the filtered read.
+message QueryCommentsResponse {
+  // comments is the requested page. Moderation reads carry the nested
+  // moderation projection; public reads leave it absent.
+  repeated Comment comments = 1;
+
+  // next_page_token is empty when the collection has ended.
+  string next_page_token = 2;
+}
+
+// IssueCommentFormRequest selects the Echo to comment on.
+message IssueCommentFormRequest {
+  // echo_id is the Echo the form will submit to.
+  string echo_id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// IssueCommentFormResponse is the submission policy and its signed token.
+message IssueCommentFormResponse {
+  // form is the policy and token for this Echo.
+  CommentForm form = 1;
+}
+
+// CommentForm is the submission policy and its signed token.
+message CommentForm {
+  // echo_id is the Echo the form submits to.
+  string echo_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // enabled reports whether comments are open on this Echo.
+  bool enabled = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // require_approval reports whether a new comment waits for moderation.
+  bool require_approval = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // captcha_enabled reports whether a captcha token is required.
+  bool captcha_enabled = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // form_token is the signed token to send back with the submission.
+  string form_token = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // min_submit_delay is the minimum time between fetching the form and
+  // submitting. It is a duration, not a timestamp.
+  google.protobuf.Duration min_submit_delay = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // max_age is how long the form token stays valid.
+  google.protobuf.Duration max_age = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SubmitCommentRequest submits one comment.
+message SubmitCommentRequest {
+  // comment is the comment to submit; echo, parent, author_name, and content
+  // are read from it.
+  Comment comment = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // form_token is the signed token from CommentForm.
+  string form_token = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // honeypot must stay empty; a non-empty value marks a bot.
+  string honeypot = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // captcha_token is the captcha solution, when the form requires one.
+  string captcha_token = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // author_email is the guest's address, used only for moderation and never
+  // echoed back on a public read.
+  string author_email = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SubmitCommentResponse reports the stored comment.
+message SubmitCommentResponse {
+  // comment is the stored comment; a pending comment is included as such.
+  Comment comment = 1;
+}
+
+// UpdateCommentRequest writes the field named by update_mask. The resource
+// carries name, version, and the public editable value; status is an
+// input-only moderation decision because it is never a public field.
+message UpdateCommentRequest {
+  // id selects the Comment to write; the body carries the desired state.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // comment carries the desired pinned state and version.
+  Comment comment = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // update_mask names the field to write: "status" or "pinned".
+  google.protobuf.FieldMask update_mask = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // status is the moderation decision, used only when update_mask names
+  // "status". It is a query parameter because it is not part of the resource
+  // body, and it requires comment:moderate.
+  string status = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// DeleteCommentRequest names the comment to soft-delete.
+message DeleteCommentRequest {
+  // id is the server-assigned comment id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ModerateCommentsRequest applies one action to a set of comments.
+message ModerateCommentsRequest {
+  // ids are the comments to act on.
+  repeated string ids = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // action is one of "approve", "reject", or "delete".
+  string action = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ModerateCommentsResponse reports every comment after the action.
+message ModerateCommentsResponse {
+  // comments are the affected rows, in request order, with moderation filled;
+  // a deleted row is returned as its tombstone.
+  repeated Comment comments = 1;
+}

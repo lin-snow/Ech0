@@ -1,0 +1,840 @@
+# Hand-written HTTP surface. The gateway generates proto/openapi/openapi.yaml;
+# cookie-setting auth, multipart uploads, content streaming and storage menus
+# do not pass through the gateway, so their contract lives here.
+openapi: 3.0.3
+info:
+  title: Ech0 hand-written HTTP additions
+  version: "1.0"
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      operationId: Auth_Register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: Auth_Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: Auth_Logout
+      responses:
+        '204': { description: No Content }
+  /api/v1/auth/session:
+    get:
+      tags: [Auth]
+      operationId: Auth_Session
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+  /api/v1/auth/password:
+    post:
+      tags: [Auth]
+      operationId: Auth_ChangePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+  /api/v1/auth/reauth:
+    post:
+      tags: [Auth]
+      operationId: Auth_Reauth
+      description: Re-prove the current password and reopen the session's freshness window.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReauthRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+  /api/v1/auth/reauth/passkey:begin:
+    post:
+      tags: [Auth]
+      operationId: Auth_ReauthPasskeyBegin
+      description: Begin a passkey assertion bound to the current session.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PasskeyBeginResponse' }
+  /api/v1/auth/reauth/passkey:finish:
+    post:
+      tags: [Auth]
+      operationId: Auth_ReauthPasskeyFinish
+      parameters:
+        - name: ceremony
+          in: query
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+  /api/v1/auth/credentials:
+    get:
+      tags: [Auth]
+      operationId: Auth_ListCredentials
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CredentialsResponse' }
+    delete:
+      tags: [Auth]
+      operationId: Auth_RevokeOtherSessions
+      responses:
+        '204': { description: No Content }
+  /api/v1/auth/credentials/{id}:
+    delete:
+      tags: [Auth]
+      operationId: Auth_RevokeCredential
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No Content }
+  /api/v1/auth/tokens:
+    post:
+      tags: [Auth]
+      operationId: Auth_CreateToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTokenRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreateTokenResponse' }
+  /api/v1/auth/methods:
+    get:
+      tags: [Auth]
+      operationId: Auth_Methods
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthMethodsResponse' }
+  /api/v1/auth/passkey/register:begin:
+    post:
+      tags: [Auth]
+      operationId: Auth_PasskeyRegisterBegin
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PasskeyBeginResponse' }
+  /api/v1/auth/passkey/register:finish:
+    post:
+      tags: [Auth]
+      operationId: Auth_PasskeyRegisterFinish
+      parameters:
+        - name: ceremony
+          in: query
+          required: true
+          schema: { type: string }
+        - name: name
+          in: query
+          required: false
+          schema: { type: string, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PasskeyRegistrationResponse' }
+  /api/v1/auth/passkey/login:begin:
+    post:
+      tags: [Auth]
+      operationId: Auth_PasskeyLoginBegin
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasskeyLoginBeginRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PasskeyBeginResponse' }
+  /api/v1/auth/passkey/login:finish:
+    post:
+      tags: [Auth]
+      operationId: Auth_PasskeyLoginFinish
+      parameters:
+        - name: ceremony
+          in: query
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+  /api/v1/auth/passkeys:
+    get:
+      tags: [Auth]
+      operationId: Auth_PasskeyList
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PasskeyListResponse' }
+  /api/v1/auth/passkeys/{id}:
+    patch:
+      tags: [Auth]
+      operationId: Auth_PasskeyRename
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasskeyRenameRequest' }
+      responses:
+        '204': { description: No Content }
+    delete:
+      tags: [Auth]
+      operationId: Auth_PasskeyDelete
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No Content }
+  /api/v1/auth/identities:
+    get:
+      tags: [Auth]
+      operationId: Auth_IdentityList
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/IdentityListResponse' }
+  /api/v1/auth/identities/{id}:
+    delete:
+      tags: [Auth]
+      operationId: Auth_IdentityUnlink
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No Content }
+  /oauth/device_authorization:
+    post:
+      tags: [OAuth]
+      operationId: OAuth_DeviceAuthorization
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OAuthDeviceAuthorizationResponse' }
+  /oauth/revoke:
+    post:
+      tags: [OAuth]
+      operationId: OAuth_Revoke
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        '200': { description: Revoked or unknown }
+  /api/v1/auth/device:start:
+    post:
+      tags: [Auth]
+      operationId: Auth_DeviceStart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceStartRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DeviceStartResponse' }
+  /api/v1/auth/device:poll:
+    post:
+      tags: [Auth]
+      operationId: Auth_DevicePoll
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DevicePollRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DevicePollResponse' }
+  /api/v1/auth/device:approve:
+    post:
+      tags: [Auth]
+      operationId: Auth_DeviceApprove
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DeviceApproveRequest' }
+      responses:
+        '204': { description: No Content }
+  /files/livephoto:
+    post:
+      tags: [File]
+      operationId: File_AnalyzeLivePhoto
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LivePhotoRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LivePhotoResponse' }
+  /files/upload:
+    post:
+      tags: [File]
+      operationId: File_Upload
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: array
+                  items: { type: string, format: binary }
+                storage: { type: string }
+                meta: { type: string, description: JSON array aligned with file order }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadFilesResponse' }
+  /files/uploads:
+    post:
+      tags: [File]
+      operationId: File_BeginUpload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BeginUploadRequest' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadSession' }
+  /files/uploads/{id}/status:
+    get:
+      tags: [File]
+      operationId: File_UploadStatus
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadSession' }
+  /files/uploads/{id}:
+    patch:
+      tags: [File]
+      operationId: File_AppendUpload
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: Upload-Offset
+          in: header
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadSession' }
+    delete:
+      tags: [File]
+      operationId: File_AbortUpload
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: No Content }
+  /files/uploads/{id}/complete:
+    post:
+      tags: [File]
+      operationId: File_CompleteUpload
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/File' }
+  /files/storages:
+    get:
+      tags: [File]
+      operationId: File_UploadStorages
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StorageListResponse' }
+  /storages:
+    get:
+      tags: [File]
+      operationId: File_Storages
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StorageListResponse' }
+  /files/{id}/content:
+    get:
+      tags: [File]
+      operationId: File_Content
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+    head:
+      tags: [File]
+      operationId: File_ContentHead
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: OK }
+components:
+  schemas:
+    AuthUser:
+      type: object
+      required: [id, username, nickname, email, role, status, avatarFileId, locale, timezone, version, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        username: { type: string }
+        nickname: { type: string, description: Display name. Empty falls back to the username. }
+        email: { type: string }
+        role: { type: string, enum: [owner, admin, member] }
+        status: { type: string, enum: [active, disabled] }
+        avatarFileId: { type: string, description: File id of the avatar. }
+        locale: { type: string }
+        timezone: { type: string }
+        version: { type: integer, format: uint64 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    Session:
+      type: object
+      required: [kind, credentialId, scopes, audience, createdAt, expiresAt, authenticatedAt, freshUntil, user]
+      properties:
+        kind: { type: string }
+        credentialId: { type: string }
+        scopes: { type: array, items: { type: string } }
+        audience: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        authenticatedAt:
+          type: string
+          format: date-time
+          description: Informational time of the last strong proof. Display only, never an authorization input.
+        freshUntil:
+          type: string
+          format: date-time
+          description: End of the freshness window. A request accepted at or after this instant fails with SESSION_STALE.
+        user: { $ref: '#/components/schemas/AuthUser' }
+    SessionAccount:
+      type: object
+      required: [password, passkey]
+      properties:
+        password: { type: boolean }
+        passkey: { type: boolean }
+    Credential:
+      type: object
+      required: [id, kind, name, scopes, audience, createdAt, expiresAt, lastUsedAt, current]
+      properties:
+        id: { type: string }
+        kind: { type: string }
+        name: { type: string }
+        scopes: { type: array, items: { type: string } }
+        audience: { type: string }
+        createdAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time, nullable: true, description: Null until the credential authenticates once. }
+        current: { type: boolean }
+    CaptchaPolicy:
+      type: object
+      required: [enabled, protectLogin, protectRegister]
+      properties:
+        enabled: { type: boolean }
+        protectLogin: { type: boolean }
+        protectRegister: { type: boolean }
+        endpoint:
+          type: string
+          description: Mounted challenge transport the browser solver posts to.
+    OAuthProvider:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    AuthMethods:
+      type: object
+      required: [password, passkey, providers, allowRegister, setupRequired, oauthAutoProvision, captcha]
+      properties:
+        password: { type: boolean }
+        passkey: { type: boolean }
+        providers: { type: array, items: { $ref: '#/components/schemas/OAuthProvider' } }
+        allowRegister: { type: boolean }
+        setupRequired: { type: boolean }
+        oauthAutoProvision: { type: boolean }
+        captcha: { $ref: '#/components/schemas/CaptchaPolicy' }
+        account:
+          $ref: '#/components/schemas/SessionAccount'
+          description: Methods available to the acting account. Present only for an authenticated request.
+    RegisterRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string, format: password }
+        email: { type: string }
+        locale: { type: string }
+        timezone: { type: string }
+        captchaToken: { type: string }
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string, format: password }
+        captchaToken: { type: string }
+    ReauthRequest:
+      type: object
+      required: [password]
+      properties:
+        password: { type: string, format: password }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, format: password }
+        newPassword: { type: string, format: password }
+    CreateTokenRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        scopes: { type: array, items: { type: string } }
+        audience: { type: string }
+        expiresInDays: { type: integer, format: int32 }
+    CreateTokenResponse:
+      type: object
+      required: [token, credential]
+      properties:
+        token: { type: string }
+        credential: { $ref: '#/components/schemas/Credential' }
+    SessionResponse:
+      type: object
+      required: [session]
+      properties:
+        session: { $ref: '#/components/schemas/Session' }
+    CredentialsResponse:
+      type: object
+      required: [items, currentId]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Credential' } }
+        currentId: { type: string }
+    AuthMethodsResponse:
+      type: object
+      required: [methods]
+      properties:
+        methods: { $ref: '#/components/schemas/AuthMethods' }
+    PasskeyBeginResponse:
+      type: object
+      required: [ceremony, options]
+      properties:
+        ceremony: { type: string }
+        options: { type: object, additionalProperties: true }
+    PasskeyRegistrationResponse:
+      type: object
+      required: [credentialId, createdAt]
+      properties:
+        credentialId: { type: string }
+        createdAt: { type: string, format: date-time }
+    PasskeyLoginBeginRequest:
+      type: object
+      properties:
+        username: { type: string }
+        conditional: { type: boolean }
+    PasskeyRenameRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 64 }
+    PasskeyListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/PasskeyView' }
+    PasskeyView:
+      type: object
+      required: [id, name, createdAt, backupState, compromised]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time }
+        backupState: { type: boolean }
+        compromised: { type: boolean }
+    IdentityView:
+      type: object
+      required: [id, provider, createdAt]
+      properties:
+        id: { type: string }
+        provider: { type: string }
+        createdAt: { type: string, format: date-time }
+    IdentityListResponse:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/IdentityView' }
+    OAuthDeviceAuthorizationResponse:
+      type: object
+      required: [device_code, user_code, verification_uri, verification_uri_complete, expires_in, interval]
+      properties:
+        device_code: { type: string }
+        user_code: { type: string }
+        verification_uri: { type: string }
+        verification_uri_complete: { type: string }
+        expires_in: { type: integer, format: int64 }
+        interval: { type: integer }
+    DeviceStartRequest:
+      type: object
+      properties:
+        scopes: { type: array, items: { type: string } }
+        audience: { type: string }
+    DeviceStartResponse:
+      type: object
+      required: [deviceCode, userCode, verificationUri, expiresIn, interval]
+      properties:
+        deviceCode: { type: string }
+        userCode: { type: string }
+        verificationUri: { type: string }
+        expiresIn: { type: integer, format: int64 }
+        interval: { type: integer }
+    DevicePollRequest:
+      type: object
+      required: [deviceCode]
+      properties:
+        deviceCode: { type: string }
+    DevicePollResponse:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [authorization_pending, slow_down, approved, expired] }
+        token: { type: string }
+        credential: { $ref: '#/components/schemas/Credential' }
+        retryAfter: { type: integer }
+    DeviceApproveRequest:
+      type: object
+      required: [userCode]
+      properties:
+        userCode: { type: string }
+    BeginUploadRequest:
+      type: object
+      required: [storageId, label, sizeBytes, mimeType]
+      properties:
+        storageId: { type: string, description: Mount id chosen by the uploader. }
+        label: { type: string }
+        sizeBytes: { type: integer, format: int64 }
+        mimeType: { type: string }
+        meta: { type: object, additionalProperties: true }
+    UploadSession:
+      type: object
+      required: [uploadId, offset, sizeBytes, chunkSizeBytes, expiresAt]
+      properties:
+        uploadId: { type: string }
+        offset: { type: integer, format: int64 }
+        sizeBytes: { type: integer, format: int64 }
+        chunkSizeBytes: { type: integer, format: int64 }
+        expiresAt: { type: string, format: date-time }
+        fileId: { type: string, description: File id once the upload completes. }
+    UploadFilesResponse:
+      type: object
+      required: [files]
+      properties:
+        files:
+          type: array
+          items: { $ref: '#/components/schemas/File' }
+    LivePhotoRequest:
+      type: object
+      required: [family, files]
+      properties:
+        family: { type: string, enum: [apple, android] }
+        files:
+          type: array
+          items: { type: string, description: File id. }
+    LivePhotoResponse:
+      type: object
+      required: [detected, family]
+      properties:
+        detected: { type: boolean }
+        family: { type: string, enum: [apple, android] }
+        reason: { type: string, enum: [no_embedded_video, identifier_mismatch, missing_identifier, wrong_kind] }
+        groupId: { type: string }
+        files: { type: array, items: { $ref: '#/components/schemas/LivePhotoFile' } }
+    LivePhotoFile:
+      type: object
+      required: [fileId, role, motion]
+      properties:
+        fileId: { type: string, description: File id. }
+        role: { type: string, enum: [motion, still, video] }
+        motion: { $ref: '#/components/schemas/LivePhotoMotion' }
+    LivePhotoMotion:
+      type: object
+      required: [family, role]
+      properties:
+        family: { type: string, enum: [pair, single] }
+        role: { type: string, enum: [motion, still, video] }
+        groupId: { type: string }
+        presentationTimestampUs: { type: integer, format: int64 }
+        videoOffset: { type: integer, format: int64 }
+        videoLength: { type: integer, format: int64 }
+        videoFormat: { type: string }
+    Storage:
+      type: object
+      required: [id, type, enabled, ready]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        label: { type: string }
+        enabled: { type: boolean }
+        ready: { type: boolean }
+        maxObjectSize: { type: integer, format: int64 }
+    StorageListResponse:
+      type: object
+      required: [storages]
+      properties:
+        storages: { type: array, items: { $ref: '#/components/schemas/Storage' } }
+        default:
+          type: string
+          description: The instance's configured upload mount. Present only on the uploader view.

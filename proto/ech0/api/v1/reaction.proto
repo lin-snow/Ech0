@@ -1,0 +1,39 @@
+// Reaction service: the instance-wide catalog of selectable reactions.
+//
+// The catalog is a singleton derived from a compile-time table, not from user
+// data. Reacting writes the Echo aggregate and therefore lives in EchoService;
+// this file only publishes what can be chosen.
+syntax = "proto3";
+
+package ech0.api.v1;
+
+option go_package = "github.com/lin-snow/ech0/proto/gen/ech0/api/v1;apipb";
+
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+// ReactionService exposes the catalog of selectable reactions.
+service ReactionService {
+  // GetReactionCatalog returns the singleton catalog, in display order.
+  rpc GetReactionCatalog(GetReactionCatalogRequest) returns (ReactionCatalog) {
+    option (google.api.http) = {get: "/api/v1/reactions"};
+  }
+}
+
+// ReactionCatalog is the singleton list of selectable reactions.
+message ReactionCatalog {
+  // reactions are the selectable reactions, in display order.
+  repeated ReactionEmoji reactions = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ReactionEmoji is one selectable reaction. Clients store and send reaction.
+message ReactionEmoji {
+  // reaction is the catalog key, such as "like" or "heart".
+  string reaction = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // emoji is the glyph to render for reaction.
+  string emoji = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GetReactionCatalogRequest selects the singleton.
+message GetReactionCatalogRequest {}

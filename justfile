@@ -1,139 +1,107 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
 
-set shell := ["bash", "-cu"]
+default: check
 
-mod web
-mod site
-mod hub
-mod design
-mod cli "apps/cli/justfile"
-mod docker
+check: fmt-check vet lint test
 
-VERSION       := `git describe --tags --always 2>/dev/null || echo unknown`
-BUILD_TIME    := `date -u +%Y-%m-%dT%H:%M:%SZ`
-GIT_COMMIT    := `git rev-parse --short HEAD 2>/dev/null || echo unknown`
+fmt-check:
+    @files=$(gofmt -l .); test -z "$files" || { printf '%s\n' "$files"; exit 1; }
 
-VERSION_PKG   := "github.com/lin-snow/ech0/internal/version"
-LDFLAGS       := "-X " + VERSION_PKG + ".Commit=" + GIT_COMMIT + " -X " + VERSION_PKG + ".BuildTime=" + BUILD_TIME
+fmt:
+    gofmt -w .
 
-# mockery reads package export data via x/tools; it must know the unified-IR export
-# data version the pinned Go toolchain writes (Go 1.27.4 writes v5, v3.7.4 tops out at v4).
-MOCKERY_VERSION := env_var_or_default("MOCKERY_VERSION", "v3.8.1")
-
-COVER_EXCLUDE := 'internal/test/mocks/|/wire_gen\.go:'
-
-default:
-    @just --list
-
-
-run:
-    ECH0_SERVER_MODE=debug ECH0_EGRESS_ALLOW_PRIVATE=true go run -ldflags "{{LDFLAGS}}" ./cmd/ech0 serve
-
-build:
-    go build -ldflags "{{LDFLAGS}}" -o ./bin/ech0 ./cmd/ech0
-
-dev:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    AIR_BIN="$(command -v air 2>/dev/null || echo "$(go env GOPATH)/bin/air")"
-    if [ ! -x "$AIR_BIN" ]; then
-        echo "air not found, installing..."
-        just air-install
-        AIR_BIN="$(go env GOPATH)/bin/air"
-    fi
-    ECH0_SERVER_MODE=debug ECH0_EGRESS_ALLOW_PRIVATE=true "$AIR_BIN" -c .air.toml
-
-air-install:
-    go install github.com/air-verse/air@latest
-
+vet:
+    go vet ./...
 
 lint:
     golangci-lint run
 
-fmt:
+lint-fmt:
     golangci-lint fmt
 
 test:
     go test ./...
 
-test-race:
-    CGO_ENABLED=1 go test -race ./...
+# --path keeps event messages from shadowing api messages in the OpenAPI document.
+gen:
+    cd proto && buf generate --template buf.gen.yaml
+    cd proto && buf generate --template buf.gen.openapi.yaml --path ech0/api/v1
 
-test-cover:
-    CGO_ENABLED=1 go test -coverprofile=coverage.out -covermode=atomic ./...
-    @grep -v -E '{{COVER_EXCLUDE}}' coverage.out > coverage.calibrated.out
-    @printf 'RAW        (incl. generated): '; go tool cover -func=coverage.out            | tail -1 | awk '{print $NF}'
-    @printf 'CALIBRATED (excl. generated): '; go tool cover -func=coverage.calibrated.out | tail -1 | awk '{print $NF}'
+gen-check: gen
+    git diff --exit-code -- proto/gen proto/openapi
+    test -z "$(git ls-files --others --exclude-standard -- proto/gen proto/openapi)"
 
+web:
+    cd web && pnpm install --frozen-lockfile
+    cd web && pnpm run build
 
-mocks:
-    go run github.com/vektra/mockery/v3@{{MOCKERY_VERSION}}
+web-build:
+    cd web && pnpm run build
 
-mocks-check: mocks
-    git diff --exit-code -- internal/test/mocks
+build: web
+    go build -trimpath -o bin/ech0 ./cmd/ech0
 
-wire:
-    go generate ./internal/di
+# release.yml and edge.yml call this, so the version ldflags have one home.
+release-build version commit:
+    @built=$(date -u +%Y-%m-%dT%H:%M:%SZ); \
+    for arch in amd64 arm64; do \
+      CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build \
+        -trimpath -buildvcs=false \
+        -ldflags "-s -w \
+          -X github.com/lin-snow/ech0/internal/version.Version={{version}} \
+          -X github.com/lin-snow/ech0/internal/version.Commit={{commit}} \
+          -X github.com/lin-snow/ech0/internal/version.BuildDate=$built" \
+        -o "bin/ech0-linux-$arch" ./cmd/ech0; \
+    done
 
-wire-check: wire
-    git diff --exit-code -- internal/di/wire_gen.go
+types:
+    cd web && pnpm run contract
+    cd web && pnpm --filter @ech0/api-contract generate
 
-openapi:
-    go run ./cmd/openapi-gen
+types-check: types
+    git ls-files --error-unmatch proto/openapi/api.yaml web/packages/api-contract/src/generated/schema.ts >/dev/null
+    git diff --exit-code -- proto/openapi/api.yaml web/packages/api-contract/src/generated/schema.ts
 
-openapi-check: openapi
-    git diff --exit-code -- internal/openapi/openapi.yaml
+web-check:
+    cd web && pnpm --filter @ech0/api-contract build
+    cd web && pnpm --filter @ech0/api-client build
+    cd web && pnpm --filter @ech0/tokens build
+    git diff --exit-code -- web/packages/tokens/generated
+    cd web && pnpm --filter @ech0/tokens type-check
+    cd web && pnpm --filter @ech0/tokens test
+    cd web && pnpm --filter @ech0/tokens lint
+    cd web && pnpm --filter @ech0/markdown build
+    cd web && pnpm --filter @ech0/markdown type-check
+    cd web && pnpm --filter @ech0/markdown test
+    cd web && pnpm --filter @ech0/markdown lint
+    cd web && pnpm --filter @ech0/ui build
+    cd web && pnpm --filter @ech0/ui type-check
+    cd web && pnpm --filter @ech0/ui test
+    cd web && pnpm --filter @ech0/ui lint
+    cd web && pnpm --filter @ech0/web type-check
+    cd web && pnpm --filter @ech0/web test:unit
+    cd web && pnpm --filter @ech0/web lint:check
 
+sqlc:
+    sqlc generate -f internal/db/sqlc.yaml
 
-spdx:
-    node scripts/add-spdx-headers.mjs
+sqlc-check: sqlc
+    git diff --exit-code -- internal/db/sqlcgen
 
-spdx-check:
-    node scripts/add-spdx-headers.mjs --check
+# Rules still disabled in api-linter.yaml are known debt, not policy; see its header.
+proto-lint:
+    cd proto && buf lint
+    cd proto && deps=$(mktemp -d) && trap 'rm -rf "$deps"' EXIT && buf export . -o "$deps" && api-linter -I "$deps" --config api-linter.yaml --set-exit-status ech0/api/v1/*.proto
 
+# Baseline is the newest release tag. buf ignores google.api.http, so this gate cannot see REST paths; proto-breaking-http guards those.
+proto-breaking ref="":
+    ref="{{ref}}"; [ -n "$ref" ] || ref=$(git describe --tags --abbrev=0 2>/dev/null || true); if [ -z "$ref" ]; then echo "proto-breaking: no release tag yet, nothing released to break"; exit 0; fi; if ! git cat-file -e "$ref:proto/ech0/api/v1" 2>/dev/null; then echo "proto-breaking: release tag $ref has no proto/ech0/api/v1 API surface, nothing to compare"; exit 0; fi; base=$(mktemp -d) && trap 'rm -rf "$base"' EXIT && git archive "$ref" proto | tar -x -C "$base" && (cd "$base/proto" && buf build -o "$base/image.bin") && buf breaking proto --against "$base/image.bin"
 
-check:
-    bash scripts/check.sh
+# oasdiff guards the REST surface buf cannot see; the baseline is regenerated from the ref's proto because the committed document can lag behind it.
+proto-breaking-http ref="":
+    ref="{{ref}}"; [ -n "$ref" ] || ref=$(git describe --tags --abbrev=0 2>/dev/null || true); if [ -z "$ref" ]; then echo "proto-breaking-http: no release tag yet, nothing released to break"; exit 0; fi; if ! git cat-file -e "$ref:proto/ech0/api/v1" 2>/dev/null; then echo "proto-breaking-http: release tag $ref has no proto/ech0/api/v1 API surface, nothing to compare"; exit 0; fi; base=$(mktemp -d) && trap 'rm -rf "$base"' EXIT && git archive "$ref" proto | tar -x -C "$base" && (cd "$base/proto" && buf generate --template buf.gen.openapi.yaml --path ech0/api/v1) && oasdiff breaking --fail-on ERR "$base/proto/openapi/openapi.yaml" proto/openapi/api.yaml
 
+ci: web-build check gen-check types-check web-check sqlc-check proto-lint proto-breaking proto-breaking-http
 
-bump NEW_VERSION:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    SEMVER='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$'
-    if ! echo "{{NEW_VERSION}}" | grep -Eq "$SEMVER"; then
-        echo "✘ '{{NEW_VERSION}}' is not valid semver (expected X.Y.Z[-prerelease])"
-        exit 1
-    fi
-    if [ -n "$(git status --porcelain)" ]; then
-        echo "✘ Working tree dirty — commit or stash first so the bump commit is clean."
-        git status --short
-        exit 1
-    fi
-    OLD_VERSION="$(grep -E '^[[:space:]]*Version[[:space:]]*=[[:space:]]*"' internal/version/version.go \
-                    | head -n1 \
-                    | sed -E 's/.*"([^"]+)".*/\1/')"
-    if [ -z "$OLD_VERSION" ]; then
-        echo "✘ Could not extract current Version from internal/version/version.go"
-        exit 1
-    fi
-    if [ "$OLD_VERSION" = "{{NEW_VERSION}}" ]; then
-        echo "✘ Version is already $OLD_VERSION — nothing to bump."
-        exit 1
-    fi
-    echo "→ bumping $OLD_VERSION → {{NEW_VERSION}}"
-    sed -i.bak -E "s/^([[:space:]]*Version[[:space:]]*=[[:space:]]*\")[^\"]+(\")/\\1{{NEW_VERSION}}\\2/" internal/version/version.go
-    rm -f internal/version/version.go.bak
-    echo "→ verifying go build still succeeds..."
-    go build ./... >/dev/null || { echo "✘ go build failed after bump — reverting"; git checkout -- internal/version/version.go; exit 1; }
-    echo ""
-    echo "✓ Version bumped. Diff:"
-    git --no-pager diff -- internal/version/version.go
-    echo ""
-    echo "Next steps (review the diff above, then run):"
-    echo ""
-    echo "  # 1. Update CHANGELOG.md: rename [Unreleased] → [{{NEW_VERSION}}] - $(date -u +%Y-%m-%d), open a new empty [Unreleased]"
-    echo "  # 2. Commit + tag:"
-    echo "       git commit -am 'chore(release): v{{NEW_VERSION}}'"
-    echo "       git tag -a v{{NEW_VERSION}} -m 'Release v{{NEW_VERSION}}'"
-    echo "  # 3. Push to trigger release workflow:"
-    echo "       git push origin main"
-    echo "       git push origin v{{NEW_VERSION}}"
+run:
+    go run ./cmd/ech0

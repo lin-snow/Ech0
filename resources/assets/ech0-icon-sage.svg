@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64" role="img" aria-label="Ech0 app icon — sage">
+  <title>Ech0 app icon — sage</title>
+  <defs>
+    <filter id="rough" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency="0.14" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="0.55" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs>
+  <rect width="64" height="64" rx="14.07" fill="#DEE4D3"/>
+  <g transform="translate(11.2 13.25) scale(.62)" color="#1A1814">
+    <g filter="url(#rough)" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14.8 27.8A18.5 18.5 0 1 0 21.1 16.8"/>
+      <path d="M21 16.6C15 17.2 9 19.4 5.2 21.6C9.6 24 13.4 26.2 14.9 27.9C17.8 24.8 20.2 21 21 16.6Z" fill="#D94E09" stroke="none"/>
+      <path d="M21 16.6C15 17.2 9 19.4 5.2 21.6" stroke-width="2.4"/>
+      <circle cx="24" cy="24" r="2.1" fill="currentColor" stroke="none"/>
+      <path d="M28.5 12.5C27.5 8.5 30 5.5 33 3.5" stroke-width="3.2"/>
+      <path d="M33.5 11.5C34 8 36.5 5.5 39.5 4" stroke-width="2.8"/>
+      <path d="M25.5 35.5C31 39 37 42 42.5 40.2" stroke-width="2.7"/>
+      <path d="M30 39.5C34 41.5 38.5 42.6 42.5 41.5" stroke-width="1.7" opacity="0.65"/>
+      <path d="M44 41C50 44 55 49 59 57" stroke-width="4.2"/>
+      <path d="M45 41.5C51 43 57 46.5 62 51" stroke-width="3.6"/>
+    </g>
+  </g>
+</svg>

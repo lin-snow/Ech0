@@ -1,93 +1,20 @@
-# Created by https://www.toptal.com/developers/gitignore/api/go,vue,vuejs,visualstudiocode
-# Edit at https://www.toptal.com/developers/gitignore?templates=go,vue,vuejs,visualstudiocode
-
-### Go ###
-# If you prefer the allow list template instead of the deny list, see community template:
-# https://github.com/github/gitignore/blob/main/community/Golang/Go.AllowList.gitignore
-#
-# Binaries for programs and plugins
-*.exe
-*.exe~
-*.dll
-*.so
-*.dylib
-
-# Test binary, built with `go test -c`
-*.test
-
-# Output of the go coverage tool, specifically when used with LiteIDE
-*.out
-
-# Dependency directories (remove the comment below to include it)
-# vendor/
-
-# Go workspace file
-go.work
-
-### VisualStudioCode ###
-.vscode/
-
-# Local History for Visual Studio Code
-.history/
-
-# Built Visual Studio Code Extensions
-*.vsix
-
-### VisualStudioCode Patch ###
-# Ignore all local history of files
-.history
-.ionide
-
-### Vue ###
-# gitignore template for Vue.js projects
-# Recommended template: Node.gitignore
-
-# TODO: where does this rule come from?
-docs/_book
-
-
-
-### Vuejs ###
-# Recommended template: Node.gitignore
-
 node_modules/
-web/dist/
-apps/cli/dist/
-npm-debug.log
-yarn-error.log
 
-# hub 的 prebuild 会 `npm install --prefix ../web`（只为让 vue-tsc 能解析 ../web/src），
-# 这会在 web/ 下生成一个 npm lockfile。web 用 pnpm，这个文件是副产物，别入库。
-web/package-lock.json
-
-# End of https://www.toptal.com/developers/gitignore/api/go,vue,vuejs,visualstudiocode
-/data/*
-# 运行/测试时 zap logger 会按当前工作目录写 data/app.log（如 internal/**/data/app.log），
-# 统一忽略任意层级的 data/ 目录，避免把测试产生的日志/库文件误提交。
-data/
-temp
-tmp/
-bin/
-build-errors.log
-**/node_modules
-template/dist/**
-!template/dist/.keep
-/backup/*
-quality-report.md
-
-.idea
-.VSCodeCounter
-
-# dotenv
-.env
-
-.cursor-go
-.claude
-
+# macOS directory metadata.
 .DS_Store
-.cache/
-.worktrees/
-.pnpm-store/vecspike
 
-# wrangler local cache (see docs/assets/keynotes/wrangler.jsonc)
-.wrangler/
+# Built SPA assets embedded into the binary; run `just web` before building Go.
+/internal/server/web/dist/*
+!/internal/server/web/dist/.keep
+
+# Compiled binaries and local build output (`just build` writes bin/).
+/bin/
+/build/data/
+/ech0
+
+# Local runtime state: database, uploads, generated keys.
+/data/
+
+# Internal docs and standards kept locally, outside version control.
+/resources/docs/dev/
+/resources/standards/

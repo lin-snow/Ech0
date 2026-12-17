@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# One gate: `just ci`. Do not path-filter this workflow; a skipped run leaves the
+# required check pending and blocks the pull request.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The proto-breaking gates compare against the newest release tag.
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup-go
+      - uses: ./.github/actions/setup-web
+      - uses: ./.github/actions/setup-tools
+
+      - name: just ci
+        run: just ci

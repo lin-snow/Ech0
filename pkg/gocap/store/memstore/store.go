@@ -4,6 +4,7 @@
 package memstore
 
 import (
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -57,13 +58,13 @@ func New(opts Options) *Store {
 
 func (s *Store) UpsertSite(siteCfg store.Site) error {
 	if siteCfg.SiteKey == "" {
-		return fmt.Errorf("site key is required")
+		return errors.New("site key is required")
 	}
 	if len(siteCfg.SecretHash) == 0 {
-		return fmt.Errorf("secret hash is required")
+		return errors.New("secret hash is required")
 	}
 	if len(siteCfg.JWTSecret) == 0 {
-		return fmt.Errorf("jwt secret is required")
+		return errors.New("jwt secret is required")
 	}
 
 	s.mu.Lock()
@@ -129,14 +130,14 @@ func (s *Store) ConsumeRedeemToken(siteKey, token string, now time.Time) (bool, 
 	return true, false, nil
 }
 
-func (s *Store) AllowRateLimit(scope, key string, max int, window time.Duration, now time.Time) (bool, int, error) {
-	if max <= 0 || window <= 0 {
-		return true, max, nil
+func (s *Store) AllowRateLimit(scope, key string, limit int, window time.Duration, now time.Time) (bool, int, error) {
+	if limit <= 0 || window <= 0 {
+		return true, limit, nil
 	}
 
 	windowMs := int64(window / time.Millisecond)
 	if windowMs <= 0 {
-		return true, max, nil
+		return true, limit, nil
 	}
 	windowBucket := now.UnixMilli() / windowMs
 	rlKey := rateKey(scope, key, windowMs, windowBucket)
@@ -154,11 +155,7 @@ func (s *Store) AllowRateLimit(scope, key string, max int, window time.Duration,
 	val.count++
 	s.rateWindows[rlKey] = val
 
-	remaining := max - val.count
-	if remaining < 0 {
-		remaining = 0
-	}
-	return val.count <= max, remaining, nil
+	return val.count <= limit, max(0, limit-val.count), nil
 }
 
 func (s *Store) Close() error {

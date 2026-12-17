@@ -26,7 +26,7 @@ type Store interface {
 
 	ConsumeRedeemToken(siteKey, token string, now time.Time) (found bool, expired bool, err error)
 
-	AllowRateLimit(scope, key string, max int, window time.Duration, now time.Time) (bool, int, error)
+	AllowRateLimit(scope, key string, limit int, window time.Duration, now time.Time) (bool, int, error)
 
 	Close() error
 }

@@ -2,23 +2,9 @@ Ech0
 Copyright (C) 2025-2026 L1nSn0w and contributors.
 
 This software is licensed under the GNU Affero General Public License v3.0
-or later (AGPL-3.0-or-later).
+or later (AGPL-3.0-or-later). See LICENSE for the full license text.
 
-If you modify Ech0 and make it available for use over a network, including as
-a hosted service, you must provide the complete corresponding source code of
-your modified version to every user of that network service, under the same
-license terms.
+If you modify Ech0 and make it available to users over a network, you must
+provide them the complete corresponding source code under the same license.
 
-You must preserve copyright notices, license notices, and source-code access
-information in source and binary distributions, container images, hosted
-services, and modified deployments.
-
-Official source code:
-https://github.com/lin-snow/Ech0
-
-Commercial licensing is available for proprietary products, closed-source
-hosted services, white-label deployments, and other use cases where you do not
-want to release your modifications under AGPL-3.0-or-later.
-
-Commercial licensing contact:
-https://github.com/lin-snow/Ech0/discussions
+Source code: https://github.com/lin-snow/Ech0

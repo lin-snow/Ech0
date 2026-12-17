@@ -1,0 +1,3685 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: Ech0 API
+    version: "1.0"
+paths:
+    /api/v1/comments/{id}:
+        get:
+            tags:
+                - CommentService
+            description: GetComment reads one comment. A deleted comment reads as not found.
+            operationId: CommentService_GetComment
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned comment id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Comment'
+        delete:
+            tags:
+                - CommentService
+            description: |-
+                DeleteComment soft-deletes a comment. A member may delete their own; a
+                 moderator may delete any. Replies keep their parent as a tombstone.
+            operationId: CommentService_DeleteComment
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned comment id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+        patch:
+            tags:
+                - CommentService
+            description: |-
+                UpdateComment writes the field named by update_mask: "pinned" for a public
+                 pin, or "status" for a moderation decision.
+            operationId: CommentService_UpdateComment
+            parameters:
+                - name: id
+                  in: path
+                  description: id selects the Comment to write; the body carries the desired state.
+                  required: true
+                  schema:
+                    type: string
+                - name: updateMask
+                  in: query
+                  description: 'update_mask names the field to write: "status" or "pinned".'
+                  schema:
+                    type: string
+                    format: field-mask
+                - name: status
+                  in: query
+                  description: |-
+                    status is the moderation decision, used only when update_mask names
+                     "status". It is a query parameter because it is not part of the resource
+                     body, and it requires comment:moderate.
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/Comment'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Comment'
+    /api/v1/comments:issueCommentForm:
+        post:
+            tags:
+                - CommentService
+            description: |-
+                IssueCommentForm returns the submission policy and its signed token. The
+                 token binds the Echo and the client address for a short window.
+            operationId: CommentService_IssueCommentForm
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/IssueCommentFormRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/IssueCommentFormResponse'
+    /api/v1/comments:moderate:
+        post:
+            tags:
+                - CommentService
+            description: |-
+                ModerateComments applies one moderation action to up to 100 comments.
+                 It is a custom method because a bulk approve, reject, or delete is a single
+                 editorial decision, not a set of independent updates.
+            operationId: CommentService_ModerateComments
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ModerateCommentsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ModerateCommentsResponse'
+    /api/v1/comments:query:
+        post:
+            tags:
+                - CommentService
+            description: |-
+                QueryComments runs a filtered read. Public callers pass echo to read one
+                 thread; moderators may also select the moderation projection and filter by
+                 status, pin state, and body text.
+            operationId: CommentService_QueryComments
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/QueryCommentsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/QueryCommentsResponse'
+    /api/v1/comments:submitComment:
+        post:
+            tags:
+                - CommentService
+            description: |-
+                SubmitComment accepts a guest or member comment. Guest comments wait for
+                 moderation unless the site disables approval.
+            operationId: CommentService_SubmitComment
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SubmitCommentRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SubmitCommentResponse'
+    /api/v1/connect/feed:
+        get:
+            tags:
+                - ConnectService
+            description: |-
+                ListConnectFeed merges the public timelines of every enabled peer. Pass an
+                 empty page_token for the first page; an empty next_page_token means the
+                 merged stream ended.
+            operationId: ConnectService_ListConnectFeed
+            parameters:
+                - name: pageSize
+                  in: query
+                  description: |-
+                    page_size is the maximum number of items to return; 0 selects 20 and
+                     anything above 50 is coerced to 50.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  description: page_token is the Connect session cursor; empty starts a new scroll.
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListConnectFeedResponse'
+    /api/v1/connect/peers:
+        get:
+            tags:
+                - ConnectService
+            description: |-
+                ListConnectPeers returns every stored peer. The collection is owner-curated
+                 and bounded, so it is not paginated.
+            operationId: ConnectService_ListConnectPeers
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListConnectPeersResponse'
+        post:
+            tags:
+                - ConnectService
+            description: AddConnectPeer validates a URL, fetches its profile, and stores the peer.
+            operationId: ConnectService_AddConnectPeer
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AddConnectPeerRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ConnectPeer'
+    /api/v1/connect/peers/{id}:
+        delete:
+            tags:
+                - ConnectService
+            description: DeleteConnectPeer removes a stored peer. It deletes no remote content.
+            operationId: ConnectService_DeleteConnectPeer
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the local peer id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/connect/peers/{id}:probe:
+        post:
+            tags:
+                - ConnectService
+            description: |-
+                ProbeConnectPeer refetches a peer's profile and records the outcome. A
+                 failed fetch is reported on the returned peer, not as an RPC error.
+            operationId: ConnectService_ProbeConnectPeer
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the local peer id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ProbeConnectPeerRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ConnectPeer'
+    /api/v1/connect/profile:
+        get:
+            tags:
+                - ConnectService
+            description: |-
+                GetConnectProfile returns this installation's public identity. It is the
+                 handshake an aggregator uses: protocol gates compatibility, instance_id is
+                 the identity, and url is the canonical locator.
+            operationId: ConnectService_GetConnectProfile
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ConnectProfile'
+    /api/v1/echoes:
+        get:
+            tags:
+                - EchoService
+            description: |-
+                ListEchoes filters and paginates the timeline by structured criteria.
+                 Pass an empty page_token for the first page; an empty next_page_token
+                 means the collection ended.
+            operationId: EchoService_ListEchoes
+            parameters:
+                - name: search
+                  in: query
+                  description: search is a substring match on Echo content; empty keeps everything.
+                  schema:
+                    type: string
+                - name: tagIds
+                  in: query
+                  description: tag_ids keep Echoes carrying any listed tag.
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: visibility
+                  in: query
+                  description: |-
+                    visibility keeps one visibility level; empty keeps everything the caller
+                     may see.
+                  schema:
+                    type: string
+                - name: mine
+                  in: query
+                  description: mine keeps only Echoes authored by the authenticated caller.
+                  schema:
+                    type: boolean
+                - name: startTime
+                  in: query
+                  description: |-
+                    start_time is the inclusive lower bound on create_time; unset leaves the
+                     range open on that side.
+                  schema:
+                    type: string
+                    format: date-time
+                - name: endTime
+                  in: query
+                  description: |-
+                    end_time is the inclusive upper bound on create_time; unset leaves the
+                     range open on that side.
+                  schema:
+                    type: string
+                    format: date-time
+                - name: order
+                  in: query
+                  description: |-
+                    order is "create_time" (descending, the default) or "create_time asc".
+                     create_time is the only supported cursor key.
+                  schema:
+                    type: string
+                - name: pageSize
+                  in: query
+                  description: |-
+                    page_size is the maximum number of Echoes to return; 0 selects 20 and
+                     anything above 100 is coerced to 100.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  description: page_token is the cursor from a previous response; empty starts over.
+                  schema:
+                    type: string
+                - name: kind
+                  in: query
+                  description: |-
+                    kind keeps one Echo kind; empty keeps both. A draft listing requires
+                     kind=article.
+                  schema:
+                    type: string
+                - name: status
+                  in: query
+                  description: |-
+                    status keeps "published" (the default) or "draft". Drafts are visible only
+                     to the author, so a draft listing also requires mine=true.
+                  schema:
+                    type: string
+                - name: authorUsername
+                  in: query
+                  description: |-
+                    author_username keeps Echoes authored by this login handle; matching is
+                     case-insensitive. An unknown handle yields an empty page. It cannot be
+                     combined with mine=true.
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListEchoesResponse'
+        post:
+            tags:
+                - EchoService
+            description: CreateEcho stores a new Echo and returns it with its server-assigned id.
+            operationId: EchoService_CreateEcho
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/Echo'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes/{echoId}/comments:
+        get:
+            tags:
+                - CommentService
+            description: ListComments returns one Echo's approved thread, newest first.
+            operationId: CommentService_ListComments
+            parameters:
+                - name: echoId
+                  in: path
+                  description: echo_id lists one Echo's thread.
+                  required: true
+                  schema:
+                    type: string
+                - name: pageSize
+                  in: query
+                  description: page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  description: page_token is opaque; empty starts at the first page.
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListCommentsResponse'
+    /api/v1/echoes/{id}:
+        get:
+            tags:
+                - EchoService
+            description: GetEcho returns one Echo by id.
+            operationId: EchoService_GetEcho
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+        delete:
+            tags:
+                - EchoService
+            description: DeleteEcho removes an Echo and its attachment links. File rows survive.
+            operationId: EchoService_DeleteEcho
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+        patch:
+            tags:
+                - EchoService
+            description: |-
+                UpdateEcho replaces the editable state of an existing Echo. Send the
+                 complete desired state: an empty repeated field clears attachments/tags.
+                 A stale Echo.version is rejected with 409.
+            operationId: EchoService_UpdateEcho
+            parameters:
+                - name: id
+                  in: path
+                  description: id selects the Echo to write; the body carries the desired state.
+                  required: true
+                  schema:
+                    type: string
+                - name: updateMask
+                  in: query
+                  description: update_mask limits the write to the listed fields; omitted updates all.
+                  schema:
+                    type: string
+                    format: field-mask
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/Echo'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes/{id}/likes:
+        get:
+            tags:
+                - EchoService
+            description: |-
+                ListEchoLikes returns the member actors who liked one Echo, newest first,
+                 plus the number of anonymous Visitor likes. Visitors are never listed.
+            operationId: EchoService_ListEchoLikes
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+                - name: pageSize
+                  in: query
+                  description: page_size is 1-100; zero selects the server default.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  description: page_token is the opaque cursor from next_page_token.
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListEchoLikesResponse'
+    /api/v1/echoes/{id}:addReaction:
+        post:
+            tags:
+                - EchoService
+            description: |-
+                AddReaction is idempotent: reacting twice with the same reaction is a no-op.
+                 The response is the Echo with its refreshed reaction aggregates.
+            operationId: EchoService_AddReaction
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AddReactionRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes/{id}:attachFile:
+        post:
+            tags:
+                - EchoService
+            description: |-
+                AttachEchoFile adds a file or moves it to a new position. It is idempotent
+                 and bumps the Echo version.
+            operationId: EchoService_AttachEchoFile
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AttachEchoFileRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes/{id}:detachFile:
+        post:
+            tags:
+                - EchoService
+            description: DetachEchoFile detaches a file. An absent link is a no-op.
+            operationId: EchoService_DetachEchoFile
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/DetachEchoFileRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes/{id}:like:
+        post:
+            tags:
+                - EchoService
+            description: |-
+                LikeEcho records the caller's binary endorsement. It is idempotent and is
+                 open to an anonymous browser Visitor; visitors and members never merge.
+                 The response is the Echo with its refreshed like aggregate.
+            operationId: EchoService_LikeEcho
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/LikeEchoRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes/{id}:publish:
+        post:
+            tags:
+                - EchoService
+            description: |-
+                PublishEcho makes an Article readable to its audience. Publishing an
+                 already published Article is a no-op.
+            operationId: EchoService_PublishEcho
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PublishEchoRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes/{id}:removeReaction:
+        post:
+            tags:
+                - EchoService
+            description: |-
+                RemoveReaction is idempotent: removing an absent reaction is a no-op.
+                 The response is the Echo with its refreshed reaction aggregates.
+            operationId: EchoService_RemoveReaction
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RemoveReactionRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes/{id}:setCover:
+        post:
+            tags:
+                - EchoService
+            description: |-
+                SetEchoCover chooses an attached image as the Article cover. An empty file
+                 id clears the cover. A short Echo has no cover.
+            operationId: EchoService_SetEchoCover
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/SetEchoCoverRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes/{id}:unlike:
+        post:
+            tags:
+                - EchoService
+            description: UnlikeEcho removes the caller's like. An absent like is a no-op.
+            operationId: EchoService_UnlikeEcho
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UnlikeEchoRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes/{id}:unpublish:
+        post:
+            tags:
+                - EchoService
+            description: |-
+                UnpublishEcho returns a published Article to draft. Unpublishing a draft
+                 is a no-op.
+            operationId: EchoService_UnpublishEcho
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned echo id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/UnpublishEchoRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Echo'
+    /api/v1/echoes:sampleEcho:
+        get:
+            tags:
+                - EchoService
+            description: Sample returns one random Echo; an empty timeline yields NOT_FOUND.
+            operationId: EchoService_SampleEcho
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/SampleEchoResponse'
+    /api/v1/files:
+        get:
+            tags:
+                - FileService
+            description: ListFiles returns one page of every file.
+            operationId: FileService_ListFiles
+            parameters:
+                - name: pageSize
+                  in: query
+                  description: page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  description: page_token is opaque; empty starts at the first page.
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListFilesResponse'
+        post:
+            tags:
+                - FileService
+            description: |-
+                CreateFile registers a linked file. Bytes never travel through this
+                 contract: the upload and content gateway are hand-written HTTP.
+            operationId: FileService_CreateFile
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/File'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/File'
+    /api/v1/files/{id}:
+        get:
+            tags:
+                - FileService
+            description: GetFile returns one file by id.
+            operationId: FileService_GetFile
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned file id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/File'
+        delete:
+            tags:
+                - FileService
+            description: |-
+                DeleteFile removes an unreferenced file. Linked rows are deleted
+                 immediately; managed rows are tombstoned and their bytes swept.
+            operationId: FileService_DeleteFile
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned file id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+        patch:
+            tags:
+                - FileService
+            description: |-
+                UpdateFile renames a file, stores its description, or records measured
+                 metadata; content is immutable. A non-empty update_mask limits the write.
+            operationId: FileService_UpdateFile
+            parameters:
+                - name: id
+                  in: path
+                  description: id selects the File to write; the body carries the desired state.
+                  required: true
+                  schema:
+                    type: string
+                - name: updateMask
+                  in: query
+                  description: update_mask lists the paths to write; empty writes label, alt, and meta.
+                  schema:
+                    type: string
+                    format: field-mask
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/File'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/File'
+    /api/v1/files:query:
+        post:
+            tags:
+                - FileService
+            description: |-
+                QueryFiles returns one filtered page of the file browser. Filtering is a
+                 custom method because AIP-132 reserves List fields for paging.
+            operationId: FileService_QueryFiles
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/QueryFilesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/QueryFilesResponse'
+    /api/v1/instance:
+        get:
+            tags:
+                - InstanceService
+            description: |-
+                GetInstance reports the running binary's build identity and whether the
+                 instance has been initialized.
+            operationId: InstanceService_GetInstance
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Instance'
+    /api/v1/instance:initialize:
+        post:
+            tags:
+                - InstanceService
+            description: |-
+                InitializeInstance claims a fresh instance: it creates the owner account
+                 and applies the initial settings. The call is refused once initialized.
+            operationId: InstanceService_InitializeInstance
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/InitializeInstanceRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/InitializeInstanceResponse'
+    /api/v1/notificationPreferences:configureNotificationPreference:
+        post:
+            tags:
+                - NotificationService
+            description: |-
+                ConfigureNotificationPreference writes or clears one override. Omitting
+                 `enabled` clears it, so the caller follows the site policy again.
+            operationId: NotificationService_ConfigureNotificationPreference
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ConfigureNotificationPreferenceRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ConfigureNotificationPreferenceResponse'
+    /api/v1/notificationPreferences:query:
+        post:
+            tags:
+                - NotificationService
+            description: |-
+                QueryNotificationPreferences returns every implemented outbound channel for
+                 every category, with the caller's overrides applied. The set is bounded, so
+                 this is a custom query rather than a paginated AIP-158 list.
+            operationId: NotificationService_QueryNotificationPreferences
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/QueryNotificationPreferencesRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/QueryNotificationPreferencesResponse'
+    /api/v1/notifications/{notification}:acknowledge:
+        post:
+            tags:
+                - NotificationService
+            description: |-
+                AcknowledgeNotification marks one notification read. Acknowledging an
+                 already-read notification is a no-op, not an error.
+            operationId: NotificationService_AcknowledgeNotification
+            parameters:
+                - name: notification
+                  in: path
+                  description: The notification id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AcknowledgeNotificationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AcknowledgeNotificationResponse'
+    /api/v1/notifications:acknowledge:
+        post:
+            tags:
+                - NotificationService
+            description: AcknowledgeAllNotifications clears the caller's unread state in one action.
+            operationId: NotificationService_AcknowledgeAllNotifications
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/AcknowledgeAllNotificationsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AcknowledgeAllNotificationsResponse'
+    /api/v1/notifications:count:
+        get:
+            tags:
+                - NotificationService
+            description: |-
+                CountUnreadNotifications returns the caller's unread total without loading
+                 a page, so a badge can poll cheaply.
+            operationId: NotificationService_CountUnreadNotifications
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CountUnreadNotificationsResponse'
+    /api/v1/notifications:query:
+        post:
+            tags:
+                - NotificationService
+            description: |-
+                QueryNotifications returns the caller's inbox, newest first. It is a custom
+                 query method because unread filtering is not an AIP-132 standard field.
+            operationId: NotificationService_QueryNotifications
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/QueryNotificationsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/QueryNotificationsResponse'
+    /api/v1/notifications:testNotification:
+        post:
+            tags:
+                - NotificationService
+            description: |-
+                TestNotification sends one message to the caller's own mailbox. It is a
+                 custom method because a probe has no resource to create; mail settings use
+                 it to report the exact transport error.
+            operationId: NotificationService_TestNotification
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/TestNotificationRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TestNotificationResponse'
+    /api/v1/proxy-policy:
+        get:
+            tags:
+                - ProxyService
+            description: GetProxyPolicy returns the effective outbound proxy policy.
+            operationId: ProxyService_GetProxyPolicy
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ProxyPolicy'
+    /api/v1/public-settings:
+        get:
+            tags:
+                - SettingsService
+            description: |-
+                GetPublicSettings returns the anonymous site configuration. It never
+                 contains a secret or an admin-only field.
+            operationId: SettingsService_GetPublicSettings
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PublicSettings'
+    /api/v1/reactions:
+        get:
+            tags:
+                - ReactionService
+            description: GetReactionCatalog returns the singleton catalog, in display order.
+            operationId: ReactionService_GetReactionCatalog
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ReactionCatalog'
+    /api/v1/settings:
+        get:
+            tags:
+                - SettingsService
+            description: |-
+                ListSettings returns every group, newest revision first. It is the admin
+                 index; the public view is GetPublicSettings.
+            operationId: SettingsService_ListSettings
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListSettingsResponse'
+    /api/v1/settings/{id}:
+        get:
+            tags:
+                - SettingsService
+            description: |-
+                GetSetting returns one group with its revision and apply status. The name
+                 is always "settings/<key>", where <key> is the stable key such as
+                 "setting.storage".
+            operationId: SettingsService_GetSetting
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the group key, such as "core" or "media".
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Setting'
+    /api/v1/settings/{id}:merge:
+        post:
+            tags:
+                - SettingsService
+            description: |-
+                MergeSettings merges payload into one group. Omitted fields keep their
+                 value; an omitted secret keeps its stored value. clear_secrets erases the
+                 named secret fields.
+            operationId: SettingsService_MergeSettings
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the group key, such as "core" or "media".
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/MergeSettingsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Setting'
+    /api/v1/settings/{id}:reconcile:
+        post:
+            tags:
+                - SettingsService
+            description: |-
+                ReconcileSettings retries the current desired revision without changing
+                 it. It is idempotent and returns the resulting view.
+            operationId: SettingsService_ReconcileSettings
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the group key, such as "core" or "media".
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ReconcileSettingsRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Setting'
+    /api/v1/tags:
+        get:
+            tags:
+                - TagService
+            description: ListTags returns every tag; usage_count is computed on read.
+            operationId: TagService_ListTags
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListTagsResponse'
+        post:
+            tags:
+                - TagService
+            description: CreateTag creates a tag, or returns the existing tag with the same label.
+            operationId: TagService_CreateTag
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/Tag'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Tag'
+    /api/v1/tags/{id}:
+        get:
+            tags:
+                - TagService
+            description: GetTag returns one tag by id.
+            operationId: TagService_GetTag
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned tag id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Tag'
+        delete:
+            tags:
+                - TagService
+            description: DeleteTag removes a tag and detaches it from every Echo.
+            operationId: TagService_DeleteTag
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned tag id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/users:
+        get:
+            tags:
+                - UserService
+            description: ListUsers returns one page of accounts. Administrators only.
+            operationId: UserService_ListUsers
+            parameters:
+                - name: pageSize
+                  in: query
+                  description: page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+                  schema:
+                    type: integer
+                    format: int32
+                - name: pageToken
+                  in: query
+                  description: page_token is opaque; empty starts at the first page.
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListUsersResponse'
+    /api/v1/users/{id}:
+        get:
+            tags:
+                - UserService
+            description: |-
+                GetUser returns one account. Administrators may read any account; every
+                 other caller may read only their own.
+            operationId: UserService_GetUser
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the account id, or "me" for the calling principal.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/User'
+        patch:
+            tags:
+                - UserService
+            description: |-
+                UpdateUser edits profile fields, role, or status. Use "users/me" to target
+                 the calling principal; "role" and "status" require an administrator.
+            operationId: UserService_UpdateUser
+            parameters:
+                - name: id
+                  in: path
+                  description: id selects the User to write; the body carries the desired state.
+                  required: true
+                  schema:
+                    type: string
+                - name: updateMask
+                  in: query
+                  description: |-
+                    update_mask lists the fields to write, such as "username" or "status".
+                     An empty mask writes every field present on user.
+                  schema:
+                    type: string
+                    format: field-mask
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/User'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/User'
+    /api/v1/users/{id}:purge:
+        post:
+            tags:
+                - UserService
+            description: |-
+                PurgeUser permanently deletes a non-owner account, its Echoes, its
+                 attachments, and its comments. The owner cannot purge themselves; transfer
+                 ownership first. Requires a fresh session and the exact username.
+            operationId: UserService_PurgeUser
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the account to delete.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/PurgeUserRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+    /api/v1/users/{id}:transferOwnership:
+        post:
+            tags:
+                - UserService
+            description: |-
+                TransferOwnership makes another account the space owner. The current owner
+                 becomes an admin in the same transaction.
+            operationId: UserService_TransferOwnership
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the account that becomes the owner.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/TransferOwnershipRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/User'
+    /api/v1/webhooks:
+        get:
+            tags:
+                - WebhookService
+            description: |-
+                ListWebhooks returns every endpoint, newest first. The collection is
+                 bounded and is not paginated.
+            operationId: WebhookService_ListWebhooks
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ListWebhooksResponse'
+    /api/v1/webhooks/{id}:
+        get:
+            tags:
+                - WebhookService
+            description: GetWebhook returns one endpoint, with its secret redacted.
+            operationId: WebhookService_GetWebhook
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned webhook id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Webhook'
+        delete:
+            tags:
+                - WebhookService
+            description: |-
+                DeleteWebhook removes the endpoint. Queued deliveries stop at their next
+                 registry check.
+            operationId: WebhookService_DeleteWebhook
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned webhook id.
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+        patch:
+            tags:
+                - WebhookService
+            description: |-
+                UpdateWebhook replaces label, url, events, and enabled. It never changes
+                 the secret. An omitted enabled field keeps the stored value.
+            operationId: WebhookService_UpdateWebhook
+            parameters:
+                - name: id
+                  in: path
+                  description: id selects the Webhook to write; the body carries the desired state.
+                  required: true
+                  schema:
+                    type: string
+                - name: updateMask
+                  in: query
+                  description: |-
+                    update_mask lists the fields to write. An empty mask writes every field
+                     present on webhook.
+                  schema:
+                    type: string
+                    format: field-mask
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/Webhook'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Webhook'
+    /api/v1/webhooks/{id}:rotateSecret:
+        post:
+            tags:
+                - WebhookService
+            description: RotateWebhookSecret replaces the secret and returns it exactly once.
+            operationId: WebhookService_RotateWebhookSecret
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned webhook id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RotateWebhookSecretRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RotateWebhookSecretResponse'
+    /api/v1/webhooks/{id}:test:
+        post:
+            tags:
+                - WebhookService
+            description: |-
+                TestWebhook performs exactly one probe without retry. It ignores enabled
+                 and the event filter, does not retry, and does not update status.
+            operationId: WebhookService_TestWebhook
+            parameters:
+                - name: id
+                  in: path
+                  description: id is the server-assigned webhook id.
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/TestWebhookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TestWebhookResponse'
+    /api/v1/webhooks:registerWebhook:
+        post:
+            tags:
+                - WebhookService
+            description: |-
+                RegisterWebhook stores an endpoint and returns its secret exactly once. It
+                 is a custom method because the one-time secret is not part of the resource.
+            operationId: WebhookService_RegisterWebhook
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/RegisterWebhookRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/RegisterWebhookResponse'
+components:
+    schemas:
+        AcknowledgeAllNotificationsRequest:
+            type: object
+            properties: {}
+            description: 'AcknowledgeAllNotificationsRequest is empty: the caller is the target.'
+        AcknowledgeAllNotificationsResponse:
+            type: object
+            properties:
+                updated:
+                    type: integer
+                    description: updated is the number of notifications that were unread.
+                    format: int32
+            description: AcknowledgeAllNotificationsResponse reports how many rows changed.
+        AcknowledgeNotificationRequest:
+            required:
+                - name
+            type: object
+            properties:
+                name:
+                    type: string
+                    description: name is the full resource name, "notifications/{notification}".
+            description: AcknowledgeNotificationRequest names the notification to mark read.
+        AcknowledgeNotificationResponse:
+            type: object
+            properties:
+                notification:
+                    allOf:
+                        - $ref: '#/components/schemas/Notification'
+                    description: notification is the notification after marking read.
+            description: AcknowledgeNotificationResponse returns the updated inbox view.
+        AddConnectPeerRequest:
+            required:
+                - url
+            type: object
+            properties:
+                url:
+                    type: string
+                    description: url is the peer base; the server appends /api/v1/connect/profile.
+            description: AddConnectPeerRequest names the peer to add.
+        AddReactionRequest:
+            required:
+                - id
+                - reaction
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned echo id.
+                reaction:
+                    type: string
+                    description: reaction is the catalog key, such as "haha" or "wow".
+                expectedVersion:
+                    type: string
+                    description: expected_version rejects the write with 409 when it does not match.
+            description: AddReactionRequest adds one reaction.
+        AttachEchoFileRequest:
+            required:
+                - id
+                - fileId
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned echo id.
+                fileId:
+                    type: string
+                    description: file_id is the File to attach.
+                position:
+                    type: integer
+                    description: position is the render order; values past the end append.
+                    format: int32
+                expectedVersion:
+                    type: string
+                    description: expected_version rejects the write with 409 when it does not match.
+            description: AttachEchoFileRequest adds or moves one attachment.
+        Attachment:
+            type: object
+            properties:
+                position:
+                    type: integer
+                    description: position is the zero-based render order inside the Echo.
+                    format: int32
+                file:
+                    allOf:
+                        - $ref: '#/components/schemas/File'
+                    description: file is the resolved File the attachment points at.
+                isCover:
+                    type: boolean
+                    description: is_cover marks the Article cover. At most one attachment per Echo has it.
+            description: |-
+                Attachment is one ordered file reference inside an Echo. The file is a
+                 resource reference; position is the render order and is unique per Echo.
+        AudioMeta:
+            type: object
+            properties:
+                duration:
+                    pattern: ^-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,9})?s$
+                    type: string
+                    description: duration is the playback duration.
+                codec:
+                    type: string
+                    description: codec is the detected audio codec, such as "aac".
+                sampleRate:
+                    type: integer
+                    description: sample_rate is the sample rate in hertz.
+                    format: int32
+                channels:
+                    type: integer
+                    description: channels is the channel count; 1 is mono and 2 is stereo.
+                    format: int32
+            description: AudioMeta is the measured metadata of an audio stream.
+        Comment:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: id is the server-assigned comment id.
+                echoId:
+                    type: string
+                    description: echo_id is the Echo this comment belongs to.
+                parentId:
+                    type: string
+                    description: parent_id is the comment being replied to, and is empty at the top level.
+                authorName:
+                    type: string
+                    description: author_name is the display name the author supplied.
+                authorWebsite:
+                    type: string
+                    description: author_website is the author's optional homepage.
+                content:
+                    type: string
+                    description: content is the comment body, stored as submitted.
+                source:
+                    readOnly: true
+                    type: string
+                    description: source is the surface the comment came from, such as "web" or "api".
+                pinned:
+                    type: boolean
+                    description: pinned reports whether the comment is pinned to the top.
+                deleted:
+                    readOnly: true
+                    type: boolean
+                    description: |-
+                        deleted reports whether the comment was soft-deleted; the row survives as
+                         a tombstone for its replies.
+                createTime:
+                    readOnly: true
+                    type: string
+                    description: create_time is when the comment was submitted.
+                    format: date-time
+                updateTime:
+                    readOnly: true
+                    type: string
+                    description: update_time is when the comment was last modified.
+                    format: date-time
+                version:
+                    readOnly: true
+                    type: string
+                    description: version is the optimistic-concurrency counter; every write bumps it.
+                moderation:
+                    readOnly: true
+                    allOf:
+                        - $ref: '#/components/schemas/Moderation'
+                    description: |-
+                        moderation is the moderation projection. It is absent for public reads and
+                         filled only when the caller holds comment:moderate.
+            description: Comment is one message in a thread.
+        CommentCreatedNotification:
+            type: object
+            properties:
+                commentId:
+                    readOnly: true
+                    type: string
+                    description: comment_id is the comment that was created.
+                echoId:
+                    readOnly: true
+                    type: string
+                    description: echo_id is the Echo the comment belongs to.
+                author:
+                    readOnly: true
+                    type: string
+                    description: author is the display name the commenter supplied.
+                content:
+                    readOnly: true
+                    type: string
+                    description: content is a bounded excerpt of the comment body.
+            description: CommentCreatedNotification is the safe projection of a new comment.
+        CommentForm:
+            type: object
+            properties:
+                echoId:
+                    readOnly: true
+                    type: string
+                    description: echo_id is the Echo the form submits to.
+                enabled:
+                    readOnly: true
+                    type: boolean
+                    description: enabled reports whether comments are open on this Echo.
+                requireApproval:
+                    readOnly: true
+                    type: boolean
+                    description: require_approval reports whether a new comment waits for moderation.
+                captchaEnabled:
+                    readOnly: true
+                    type: boolean
+                    description: captcha_enabled reports whether a captcha token is required.
+                formToken:
+                    readOnly: true
+                    type: string
+                    description: form_token is the signed token to send back with the submission.
+                minSubmitDelay:
+                    readOnly: true
+                    pattern: ^-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,9})?s$
+                    type: string
+                    description: |-
+                        min_submit_delay is the minimum time between fetching the form and
+                         submitting. It is a duration, not a timestamp.
+                maxAge:
+                    readOnly: true
+                    pattern: ^-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,9})?s$
+                    type: string
+                    description: max_age is how long the form token stays valid.
+            description: CommentForm is the submission policy and its signed token.
+        CommentModeratedNotification:
+            type: object
+            properties:
+                commentId:
+                    readOnly: true
+                    type: string
+                    description: comment_id is the comment whose state changed.
+                echoId:
+                    readOnly: true
+                    type: string
+                    description: echo_id is the Echo the comment belongs to.
+                status:
+                    readOnly: true
+                    type: string
+                    description: 'status is the new moderation state: "approved" or "rejected".'
+            description: CommentModeratedNotification tells an author their comment changed state.
+        ConfigureNotificationPreferenceRequest:
+            required:
+                - category
+                - channel
+            type: object
+            properties:
+                category:
+                    type: string
+                    description: category is the notification category, such as "comment".
+                channel:
+                    type: string
+                    description: channel is the outbound channel, currently "email".
+                enabled:
+                    type: boolean
+                    description: enabled is the override. Omit it to clear the override and follow policy.
+            description: ConfigureNotificationPreferenceRequest writes or clears one override.
+        ConfigureNotificationPreferenceResponse:
+            type: object
+            properties:
+                preference:
+                    allOf:
+                        - $ref: '#/components/schemas/NotificationPreference'
+                    description: preference is the setting after the write.
+            description: ConfigureNotificationPreferenceResponse returns the effective setting.
+        ConnectFeedItem:
+            type: object
+            properties:
+                origin:
+                    readOnly: true
+                    allOf:
+                        - $ref: '#/components/schemas/ConnectPeerRef'
+                    description: origin identifies the peer the Echo was read from.
+                echo:
+                    readOnly: true
+                    allOf:
+                        - $ref: '#/components/schemas/Echo'
+                    description: |-
+                        echo is the remote Echo. Its author_id is cleared. File attachment ids stay
+                         peer-local and resolve against origin.url; no peer origin is baked into the
+                         payload.
+                remoteUrl:
+                    readOnly: true
+                    type: string
+                    description: remote_url is the Echo's page on the peer.
+            description: ConnectFeedItem is one remote Echo and its origin.
+        ConnectPeer:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: id is the local peer id.
+                instanceId:
+                    readOnly: true
+                    type: string
+                    description: instance_id is the remote stable identity.
+                url:
+                    readOnly: true
+                    type: string
+                    description: url is the canonical base.
+                name:
+                    readOnly: true
+                    type: string
+                    description: name is the remote instance label at the last profile read.
+                description:
+                    readOnly: true
+                    type: string
+                    description: description is the remote description at the last profile read.
+                logoUrl:
+                    readOnly: true
+                    type: string
+                    description: logo_url is the remote absolute logo URL.
+                version:
+                    readOnly: true
+                    type: string
+                    description: version is the remote release, diagnostic only.
+                locale:
+                    readOnly: true
+                    type: string
+                    description: locale is the remote default UI locale.
+                enabled:
+                    readOnly: true
+                    type: boolean
+                    description: enabled gates the peer in the aggregated feed.
+                status:
+                    readOnly: true
+                    type: string
+                    description: status is ok, stale, error, identity_changed, or unknown.
+                lastError:
+                    readOnly: true
+                    type: string
+                    description: last_error is the short reason the last probe failed, empty on success.
+                lastProbeAt:
+                    readOnly: true
+                    type: string
+                    description: last_probe_at is when the profile was last read.
+                    format: date-time
+                createTime:
+                    readOnly: true
+                    type: string
+                    description: create_time is when the peer was added.
+                    format: date-time
+            description: |-
+                ConnectPeer is one stored peer. The profile snapshot is display data; a
+                 probe refreshes it.
+        ConnectPeerError:
+            type: object
+            properties:
+                peerId:
+                    readOnly: true
+                    type: string
+                    description: peer_id is the local peer id.
+                url:
+                    readOnly: true
+                    type: string
+                    description: url is the canonical base.
+                message:
+                    readOnly: true
+                    type: string
+                    description: message is a short failure reason.
+            description: |-
+                ConnectPeerError reports one peer that failed on a feed page. The message is
+                 short and carries no response body.
+        ConnectPeerRef:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: id is the local peer id.
+                instanceId:
+                    readOnly: true
+                    type: string
+                    description: instance_id is the remote stable identity.
+                name:
+                    readOnly: true
+                    type: string
+                    description: name is the remote instance label.
+                url:
+                    readOnly: true
+                    type: string
+                    description: url is the canonical base.
+                logoUrl:
+                    readOnly: true
+                    type: string
+                    description: logo_url is the remote absolute logo URL.
+            description: |-
+                ConnectPeerRef identifies a peer inside a feed item without repeating its
+                 full stored record.
+        ConnectProfile:
+            type: object
+            properties:
+                protocol:
+                    readOnly: true
+                    type: string
+                    description: protocol is the compatibility gate, such as "ech0-connect/1".
+                instanceId:
+                    readOnly: true
+                    type: string
+                    description: instance_id is the stable installation identity, "ins_<uuidv7>".
+                url:
+                    readOnly: true
+                    type: string
+                    description: url is the canonical base, taken from server_url only.
+                name:
+                    readOnly: true
+                    type: string
+                    description: name is the instance label.
+                title:
+                    readOnly: true
+                    type: string
+                    description: title is the site title.
+                description:
+                    readOnly: true
+                    type: string
+                    description: description is optional and empty in v1.
+                logoUrl:
+                    readOnly: true
+                    type: string
+                    description: logo_url is the absolute logo URL; empty when no logo is set.
+                version:
+                    readOnly: true
+                    type: string
+                    description: version is the Ech0 release, diagnostic only.
+                locale:
+                    readOnly: true
+                    type: string
+                    description: locale is the instance default UI locale.
+            description: |-
+                ConnectProfile is the public identity a peer publishes. It carries no
+                 secrets and no user data.
+        CountUnreadNotificationsResponse:
+            type: object
+            properties:
+                count:
+                    type: integer
+                    description: count is the number of unread notifications.
+                    format: int32
+            description: CountUnreadNotificationsResponse carries the caller's unread total.
+        DetachEchoFileRequest:
+            required:
+                - id
+                - fileId
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned echo id.
+                fileId:
+                    type: string
+                    description: file_id is the File to detach.
+                expectedVersion:
+                    type: string
+                    description: expected_version rejects the write with 409 when it does not match.
+            description: DetachEchoFileRequest detaches one attachment.
+        DocumentMeta:
+            type: object
+            properties:
+                format:
+                    type: string
+                    description: format is the detected format, such as "pdf" or "epub".
+                pageCount:
+                    type: integer
+                    description: page_count is the number of pages; 0 when the format is unpaginated.
+                    format: int32
+                title:
+                    type: string
+                    description: title is the document's own title, when it declares one.
+                author:
+                    type: string
+                    description: author is the document's own author, when it declares one.
+                wordCount:
+                    type: string
+                    description: word_count is the extracted word count; 0 when extraction is skipped.
+                isEncrypted:
+                    type: boolean
+                    description: is_encrypted reports whether the document needs a password to open.
+            description: DocumentMeta is the measured metadata of a document.
+        Echo:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: id is the server-assigned echo id.
+                authorId:
+                    readOnly: true
+                    type: string
+                    description: author_id is the immutable author's user id.
+                authorUsername:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        author_username is the author's login handle, resolved at read time so a
+                         reader can render the byline without a second call. It is never stored on
+                         the row.
+                content:
+                    type: string
+                    description: |-
+                        content is the Markdown body. An Article may be empty only while it is a
+                         draft; a short Echo may be empty when it carries only attachments.
+                layout:
+                    type: string
+                    description: layout is one of waterfall, grid, horizontal, carousel, stack, none.
+                visibility:
+                    type: string
+                    description: visibility is public, protected or private.
+                attachments:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Attachment'
+                    description: attachments are the files attached to this Echo, in render order.
+                tags:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/TagRef'
+                    description: |-
+                        tags are the labels attached to this Echo, ordered by label. They are
+                         references, not embedded Tag resources, so an Echo read never drags the
+                         whole Tag table with it.
+                extension:
+                    allOf:
+                        - $ref: '#/components/schemas/EchoExtension'
+                    description: extension is the optional rich card payload.
+                reactions:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ReactionCount'
+                    description: reactions are per-reaction aggregates computed on read, never stored on the Echo.
+                createTime:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        create_time is when the row was created. It is not the publish time: an
+                         Article may be written as a draft and published later.
+                    format: date-time
+                updateTime:
+                    readOnly: true
+                    type: string
+                    description: update_time is when the Echo was last modified.
+                    format: date-time
+                version:
+                    readOnly: true
+                    type: string
+                    description: version is the optimistic-concurrency counter; every write bumps it.
+                authorNickname:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        author_nickname is the author's display name, resolved at read time. Empty
+                         means the reader should fall back to author_username.
+                likeCount:
+                    readOnly: true
+                    type: integer
+                    description: like_count is the total number of likes, including anonymous Visitors.
+                    format: int32
+                liked:
+                    readOnly: true
+                    type: boolean
+                    description: liked reports whether the calling principal liked this Echo.
+                authorAvatarFileId:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        author_avatar_file_id is the author's avatar File, resolved at read time.
+                         Empty means the author has no avatar; the client then renders the instance
+                         mark instead of a letter.
+                kind:
+                    type: string
+                    description: |-
+                        kind is "echo" for a short post or "article" for a long-form post. It is
+                         chosen on create and never changes. A client that omits it is rejected.
+                title:
+                    type: string
+                    description: |-
+                        title is the Article title. It is empty for a short Echo and non-empty for
+                         every published Article.
+                status:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        status is "draft" or "published". A short Echo is always published; an
+                         Article starts as a draft and is published explicitly.
+                commentCount:
+                    readOnly: true
+                    type: integer
+                    description: |-
+                        comment_count is the number of comments on this Echo, computed on read.
+                         The client uses it to label the reply control; it never stores the value.
+                    format: int32
+                publishedTime:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        published_time is when the Echo became readable. It is also the timeline
+                         and article sort key. Unset for a draft.
+                    format: date-time
+            description: |-
+                Echo is the stored post returned by every Echo RPC. The author is a
+                 reference; author_username is resolved at read time and is never stored on the
+                 row.
+        EchoExtension:
+            type: object
+            properties:
+                type:
+                    type: string
+                    description: type selects the renderer, such as "link" or "music".
+                schemaVersion:
+                    type: integer
+                    description: schema_version is the payload layout version for this type.
+                    format: int32
+                payload:
+                    type: object
+                    description: payload is the opaque card data interpreted by the renderer.
+            description: |-
+                EchoExtension is a typed rich card attached to an Echo. The server treats
+                 payload as opaque JSON; the web client decides how to render each type.
+                 It has no independent identity or version; the Echo row owns both.
+        EchoLikedNotification:
+            type: object
+            properties:
+                echoId:
+                    readOnly: true
+                    type: string
+                    description: echo_id is the Echo that was liked.
+                actor:
+                    readOnly: true
+                    type: string
+                    description: actor is the display name of the member who liked the Echo.
+                excerpt:
+                    readOnly: true
+                    type: string
+                    description: excerpt is a bounded excerpt of the liked Echo.
+            description: EchoLikedNotification is the safe projection of a new like.
+        ExifMeta:
+            type: object
+            properties:
+                orientation:
+                    type: integer
+                    description: orientation is the EXIF orientation tag, 1 through 8.
+                    format: int32
+                capturedLocal:
+                    type: string
+                    description: |-
+                        captured_local is the local wall time as written by the camera, with no
+                         zone invented.
+                capturedOffset:
+                    type: string
+                    description: |-
+                        captured_offset is the recorded UTC offset, such as "+08:00", when the
+                         camera wrote one.
+                cameraMake:
+                    type: string
+                    description: camera_make is the camera manufacturer string.
+                cameraModel:
+                    type: string
+                    description: camera_model is the camera model string.
+                lensModel:
+                    type: string
+                    description: lens_model is the lens description string.
+                fNumber:
+                    type: number
+                    description: f_number is the aperture as an f-stop value.
+                    format: double
+                exposureTimeS:
+                    type: number
+                    description: exposure_time_s is the shutter time in seconds.
+                    format: double
+                iso:
+                    type: integer
+                    description: iso is the sensor sensitivity.
+                    format: int32
+                focalLengthMm:
+                    type: number
+                    description: focal_length_mm is the focal length in millimetres.
+                    format: double
+            description: |-
+                ExifMeta is camera metadata. GPS is intentionally absent: it is
+                 physical-safety data, and the stored bytes still carry the original header.
+        File:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: id is the server-assigned file id.
+                status:
+                    readOnly: true
+                    type: string
+                    description: 'status is derived, never stored: "active" or "deleting".'
+                label:
+                    type: string
+                    description: label is the display name shown in the file browser.
+                mimeType:
+                    type: string
+                    description: mime_type is the IANA media type recorded at upload time.
+                sizeBytes:
+                    readOnly: true
+                    type: string
+                    description: size_bytes is the byte length of the content.
+                checksum:
+                    readOnly: true
+                    type: string
+                    description: checksum is the content digest, as "sha256:<hex>".
+                externalUrl:
+                    type: string
+                    description: |-
+                        external_url is the upstream address of a linked file, and empty for a
+                         managed one whose bytes the server holds. Presence is the only statement
+                         of how the file is stored.
+                uploaderId:
+                    readOnly: true
+                    type: string
+                    description: uploader_id is the principal that created the row.
+                meta:
+                    allOf:
+                        - $ref: '#/components/schemas/FileMeta'
+                    description: |-
+                        meta is display metadata measured by the uploading client. Absent when
+                         nothing is known; never used for authorization, quota, or byte handling.
+                createTime:
+                    readOnly: true
+                    type: string
+                    description: create_time is when the row was created.
+                    format: date-time
+                updateTime:
+                    readOnly: true
+                    type: string
+                    description: update_time is when the row was last modified.
+                    format: date-time
+                deletingTime:
+                    readOnly: true
+                    type: string
+                    description: deleting_time is when deletion started, and empty while the file is active.
+                    format: date-time
+                version:
+                    readOnly: true
+                    type: string
+                    description: version is the optimistic-concurrency counter; every write bumps it.
+                alt:
+                    type: string
+                    description: |-
+                        alt is the author's description of the content, for assistive technology
+                         and feed readers. Empty means the file has none; readers fall back to
+                         label. It is never a display name and never authorization input.
+            description: |-
+                File is the single stored-object resource a business row references. Bytes
+                 are never part of the contract; the file id is the only handle a client
+                 needs. How the server locates the bytes is not API surface.
+        FileMeta:
+            type: object
+            properties:
+                image:
+                    allOf:
+                        - $ref: '#/components/schemas/ImageMeta'
+                    description: image describes a still or motion image.
+                video:
+                    allOf:
+                        - $ref: '#/components/schemas/VideoMeta'
+                    description: video describes a video stream.
+                audio:
+                    allOf:
+                        - $ref: '#/components/schemas/AudioMeta'
+                    description: audio describes an audio stream.
+                document:
+                    allOf:
+                        - $ref: '#/components/schemas/DocumentMeta'
+                    description: document describes a paginated or textual document.
+            description: |-
+                FileMeta describes a File before its bytes arrive. Exactly one branch is
+                 set and the branch IS the media kind; there is no separate kind field to
+                 disagree with it. It is display-only: never used for authorization, quota,
+                 or bytes.
+        FrameRate:
+            type: object
+            properties:
+                numerator:
+                    type: string
+                    description: numerator is the frames-per-second numerator.
+                denominator:
+                    type: string
+                    description: denominator is the frames-per-second denominator.
+            description: FrameRate is an exact rational frame rate.
+        ImageMeta:
+            type: object
+            properties:
+                width:
+                    type: integer
+                    description: width is the pixel width in the stored orientation.
+                    format: int32
+                height:
+                    type: integer
+                    description: height is the pixel height in the stored orientation.
+                    format: int32
+                format:
+                    type: string
+                    description: format is the detected format, such as "jpeg" or "png".
+                hasAlpha:
+                    type: boolean
+                    description: has_alpha reports whether the image carries an alpha channel.
+                colorSpace:
+                    type: string
+                    description: color_space is the detected color space, such as "srgb".
+                exif:
+                    allOf:
+                        - $ref: '#/components/schemas/ExifMeta'
+                    description: exif is the capture metadata, when the image carries it.
+                motion:
+                    allOf:
+                        - $ref: '#/components/schemas/MotionMeta'
+                    description: motion links a Live Photo's still to its motion component.
+            description: ImageMeta is the measured metadata of an image.
+        InitializeInstanceRequest:
+            required:
+                - username
+                - password
+            type: object
+            properties:
+                username:
+                    type: string
+                    description: username is the owner's login name.
+                password:
+                    type: string
+                    description: password is the owner's initial password.
+                email:
+                    type: string
+                    description: email is the owner's address; empty means unset.
+                siteTitle:
+                    type: string
+                    description: site_title is the instance title shown in the UI.
+                serverUrl:
+                    type: string
+                    description: server_url is the absolute public address of this instance.
+                locale:
+                    type: string
+                    description: locale is the default UI language.
+                allowRegister:
+                    type: boolean
+                    description: allow_register controls whether self-service registration is open.
+            description: |-
+                InitializeInstanceRequest carries the owner account and the initial
+                 settings. Every field is write-only; the response returns the resulting
+                 instance and owner.
+        InitializeInstanceResponse:
+            type: object
+            properties:
+                owner:
+                    allOf:
+                        - $ref: '#/components/schemas/User'
+                    description: owner is the created owner account.
+                settingsApplied:
+                    type: boolean
+                    description: settings_applied reports whether the initial settings were persisted.
+            description: InitializeInstanceResponse is the account the claim produced.
+        Instance:
+            type: object
+            properties:
+                releaseVersion:
+                    readOnly: true
+                    type: string
+                    description: release_version is the release version, or "dev" for a local build.
+                commit:
+                    readOnly: true
+                    type: string
+                    description: commit is the source revision the binary was built from.
+                buildTime:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        build_time is when the binary was built; unset when the build did not
+                         record a timestamp.
+                    format: date-time
+                goVersion:
+                    readOnly: true
+                    type: string
+                    description: go_version is the toolchain the binary was built with.
+                os:
+                    readOnly: true
+                    type: string
+                    description: os is the target operating system, such as "linux".
+                arch:
+                    readOnly: true
+                    type: string
+                    description: arch is the target CPU architecture, such as "arm64".
+                initialized:
+                    readOnly: true
+                    type: boolean
+                    description: initialized is false until an owner has been created.
+            description: Instance is the singleton describing this deployment.
+        IssueCommentFormRequest:
+            required:
+                - echoId
+            type: object
+            properties:
+                echoId:
+                    type: string
+                    description: echo_id is the Echo the form will submit to.
+            description: IssueCommentFormRequest selects the Echo to comment on.
+        IssueCommentFormResponse:
+            type: object
+            properties:
+                form:
+                    allOf:
+                        - $ref: '#/components/schemas/CommentForm'
+                    description: form is the policy and token for this Echo.
+            description: IssueCommentFormResponse is the submission policy and its signed token.
+        LikeActor:
+            type: object
+            properties:
+                user:
+                    readOnly: true
+                    allOf:
+                        - $ref: '#/components/schemas/User'
+                    description: user is the member who liked the Echo.
+                likedTime:
+                    readOnly: true
+                    type: string
+                    description: liked_time is when the like was recorded.
+                    format: date-time
+            description: |-
+                LikeActor is one member in an Echo's like list. Visitor likes are reported
+                 only as a count and never resolved to an account.
+        LikeEchoRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned echo id.
+            description: LikeEchoRequest likes one Echo as the calling principal.
+        ListCommentsResponse:
+            type: object
+            properties:
+                comments:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Comment'
+                    description: comments is the requested page, newest first.
+                nextPageToken:
+                    type: string
+                    description: next_page_token is empty when the collection has ended.
+            description: ListCommentsResponse is one page of a thread.
+        ListConnectFeedResponse:
+            type: object
+            properties:
+                items:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ConnectFeedItem'
+                    description: items are the merged Echoes, ordered by (create_time DESC, id DESC).
+                nextPageToken:
+                    readOnly: true
+                    type: string
+                    description: next_page_token is empty when every peer is exhausted.
+                partial:
+                    readOnly: true
+                    type: boolean
+                    description: partial is true when at least one peer failed on this page.
+                errors:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ConnectPeerError'
+                    description: errors carries one short message per failed peer.
+            description: ListConnectFeedResponse is one page of the merged stream.
+        ListConnectPeersResponse:
+            type: object
+            properties:
+                peers:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ConnectPeer'
+                    description: peers is every stored peer, newest first.
+            description: ListConnectPeersResponse is the whole peer collection.
+        ListEchoLikesResponse:
+            type: object
+            properties:
+                actors:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/LikeActor'
+                    description: actors are the members who liked the Echo, newest first.
+                visitorCount:
+                    readOnly: true
+                    type: integer
+                    description: visitor_count is the number of anonymous Visitor likes on the Echo.
+                    format: int32
+                nextPageToken:
+                    readOnly: true
+                    type: string
+                    description: next_page_token is the cursor for the next page; empty ends the list.
+            description: ListEchoLikesResponse is one page of member likes plus the Visitor count.
+        ListEchoesResponse:
+            type: object
+            properties:
+                echoes:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Echo'
+                    description: echoes are the Echoes on this page, already ordered.
+                nextPageToken:
+                    type: string
+                    description: next_page_token is empty when the collection ended.
+            description: ListEchoesResponse is one page of the filtered timeline.
+        ListFilesResponse:
+            type: object
+            properties:
+                files:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/File'
+                    description: files is the requested page, newest first.
+                nextPageToken:
+                    readOnly: true
+                    type: string
+                    description: next_page_token is empty when the collection has ended.
+            description: ListFilesResponse is one page of the file browser.
+        ListSettingsResponse:
+            type: object
+            properties:
+                settings:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Setting'
+                    description: settings are every group, newest revision first.
+            description: ListSettingsResponse is the whole group index.
+        ListTagsResponse:
+            type: object
+            properties:
+                tags:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Tag'
+                    description: tags are every tag, ordered by label.
+            description: ListTagsResponse is the whole tag set.
+        ListUsersResponse:
+            type: object
+            properties:
+                users:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/User'
+                    description: users is the requested page, newest first.
+                nextPageToken:
+                    readOnly: true
+                    type: string
+                    description: next_page_token is empty when the collection has ended.
+            description: ListUsersResponse is one page of accounts.
+        ListWebhooksResponse:
+            type: object
+            properties:
+                webhooks:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Webhook'
+                    description: webhooks is every endpoint, newest first.
+            description: ListWebhooksResponse is the whole endpoint collection.
+        MergeSettingsRequest:
+            required:
+                - id
+                - payload
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the group key, such as "core" or "media".
+                payload:
+                    type: object
+                    description: |-
+                        payload is the partial group schema. Omitted fields keep their value; an
+                         omitted secret keeps its stored value.
+                clearSecrets:
+                    type: array
+                    items:
+                        type: string
+                    description: |-
+                        clear_secrets names stored secret fields to remove; omitted secrets keep
+                         their stored value.
+            description: MergeSettingsRequest merges values into one group.
+        ModerateCommentsRequest:
+            required:
+                - ids
+                - action
+            type: object
+            properties:
+                ids:
+                    type: array
+                    items:
+                        type: string
+                    description: ids are the comments to act on.
+                action:
+                    type: string
+                    description: action is one of "approve", "reject", or "delete".
+            description: ModerateCommentsRequest applies one action to a set of comments.
+        ModerateCommentsResponse:
+            type: object
+            properties:
+                comments:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Comment'
+                    description: |-
+                        comments are the affected rows, in request order, with moderation filled;
+                         a deleted row is returned as its tombstone.
+            description: ModerateCommentsResponse reports every comment after the action.
+        Moderation:
+            type: object
+            properties:
+                status:
+                    readOnly: true
+                    type: string
+                    description: 'status is the moderation state: "pending", "approved", or "rejected".'
+                authorId:
+                    readOnly: true
+                    type: string
+                    description: author_id is the member account id, empty for a guest.
+                authorEmail:
+                    readOnly: true
+                    type: string
+                    description: author_email is the guest's address, used only for moderation.
+                ipHash:
+                    readOnly: true
+                    type: string
+                    description: ip_hash is the salted hash of the submitter's address.
+                userAgent:
+                    readOnly: true
+                    type: string
+                    description: user_agent is the submitter's User-Agent header.
+            description: |-
+                Moderation is the moderator-only projection of a Comment. It groups every
+                 field a public reader must never see, so visibility is one named boundary
+                 rather than a scattering of sometimes-present fields.
+        MotionMeta:
+            type: object
+            properties:
+                family:
+                    type: string
+                    description: family is "pair" for a still plus motion component, or "single".
+                role:
+                    type: string
+                    description: role is "motion", "still", or "video".
+                groupId:
+                    type: string
+                    description: group_id ties the components of one Live Photo together.
+                stillDelay:
+                    pattern: ^-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,9})?s$
+                    type: string
+                    description: still_delay is how far into the motion component the still appears.
+                videoOffsetBytes:
+                    type: string
+                    description: video_offset_bytes is the motion segment's start in the container.
+                videoLengthBytes:
+                    type: string
+                    description: video_length_bytes is the motion segment's length in the container.
+                videoFormat:
+                    type: string
+                    description: video_format is the container of the motion component, such as "mov".
+            description: |-
+                MotionMeta describes a Live Photo without moving its bytes. It is written by
+                 the analyze endpoint, never by a client.
+        Notification:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: id is the server-assigned notification id.
+                kind:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        kind is the catalog entry that produced this notification, such as
+                         "comment.created".
+                category:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        category groups kinds for preference and UI filtering: "comment", "like",
+                         "account", "security", or "system".
+                actorId:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        actor_id is the member who caused the notification, empty for system
+                         notifications or a guest author.
+                subjectType:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        subject_type names the kind of resource the notification is about, such as
+                         "comment".
+                subjectId:
+                    readOnly: true
+                    type: string
+                    description: subject_id is the resource id inside subject_type.
+                createTime:
+                    readOnly: true
+                    type: string
+                    description: create_time is when the notification was recorded.
+                    format: date-time
+                readTime:
+                    readOnly: true
+                    type: string
+                    description: read_time is when the caller read it; absent while unread.
+                    format: date-time
+                commentCreated:
+                    allOf:
+                        - $ref: '#/components/schemas/CommentCreatedNotification'
+                    description: comment_created is set when kind is "comment.created".
+                commentModerated:
+                    allOf:
+                        - $ref: '#/components/schemas/CommentModeratedNotification'
+                    description: comment_moderated is set when kind is "comment.moderated".
+                echoLiked:
+                    allOf:
+                        - $ref: '#/components/schemas/EchoLikedNotification'
+                    description: echo_liked is set when kind is "echo.liked".
+            description: |-
+                Notification is one fact addressed to the caller. The payload is a safe
+                 projection; it never carries another user's email, address, or agent.
+        NotificationPreference:
+            type: object
+            properties:
+                category:
+                    readOnly: true
+                    type: string
+                    description: category is the notification category, such as "comment".
+                channel:
+                    readOnly: true
+                    type: string
+                    description: channel is the outbound channel, currently "email".
+                enabled:
+                    readOnly: true
+                    type: boolean
+                    description: enabled is the effective state after applying the override.
+                overridden:
+                    readOnly: true
+                    type: boolean
+                    description: overridden reports whether a user row exists; false means site policy.
+                siteEnabled:
+                    readOnly: true
+                    type: boolean
+                    description: |-
+                        site_enabled is the instance policy floor. A preference can only narrow
+                         it; when false, the channel is off for everyone and the override is inert.
+            description: |-
+                NotificationPreference is one effective user setting: the override when
+                 present, else the site policy. Only outbound channels are configurable.
+        ProbeConnectPeerRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the local peer id.
+            description: ProbeConnectPeerRequest names the peer to probe.
+        ProxyPolicy:
+            type: object
+            properties:
+                source:
+                    readOnly: true
+                    type: string
+                    description: 'source is where the policy came from: "setting", "env" or "system".'
+                mode:
+                    readOnly: true
+                    type: string
+                    description: mode is "proxy" when traffic goes through a proxy, otherwise "direct".
+                proxy:
+                    readOnly: true
+                    type: string
+                    description: proxy is the redacted proxy summary; credentials never appear.
+                noProxy:
+                    readOnly: true
+                    type: string
+                    description: no_proxy is the comma-separated host list that bypasses the proxy.
+                bypassPrivate:
+                    readOnly: true
+                    type: boolean
+                    description: bypass_private reports whether private address ranges skip the proxy.
+            description: ProxyPolicy is the singleton effective policy.
+        PublicSettings:
+            type: object
+            properties:
+                siteTitle:
+                    readOnly: true
+                    type: string
+                    description: site_title is the browser title and the header wordmark.
+                instanceLabel:
+                    readOnly: true
+                    type: string
+                    description: instance_label is the human-readable instance name.
+                serverUrl:
+                    readOnly: true
+                    type: string
+                    description: server_url is the canonical external address of the instance.
+                logoFileId:
+                    readOnly: true
+                    type: string
+                    description: logo_file_id is the logo File; empty when no logo is set.
+                allowRegister:
+                    readOnly: true
+                    type: boolean
+                    description: allow_register reports whether self-registration is open.
+                locale:
+                    readOnly: true
+                    type: string
+                    description: locale is the instance default UI locale.
+                icp:
+                    readOnly: true
+                    type: string
+                    description: icp is the Chinese ICP filing number shown in the footer.
+                footer:
+                    readOnly: true
+                    type: string
+                    description: footer is the operator-supplied footer HTML.
+                customCss:
+                    readOnly: true
+                    type: string
+                    description: custom_css is operator CSS injected into every page.
+                customJs:
+                    readOnly: true
+                    type: string
+                    description: custom_js is operator JavaScript injected into every page.
+                privacyPolicy:
+                    readOnly: true
+                    type: string
+                    description: privacy_policy is the privacy statement Markdown.
+                showPrivacyFooter:
+                    readOnly: true
+                    type: boolean
+                    description: show_privacy_footer controls the privacy link in the footer.
+            description: PublicSettings is the stable anonymous subset of the system group.
+        PublishEchoRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned echo id.
+            description: PublishEchoRequest names the Article to publish.
+        PurgeUserRequest:
+            required:
+                - id
+                - confirmUsername
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the account to delete.
+                confirmUsername:
+                    type: string
+                    description: confirm_username must equal the target's username.
+            description: |-
+                PurgeUserRequest selects one account and requires its username as a typed
+                 confirmation. The server compares the exact stored username.
+        QueryCommentsRequest:
+            type: object
+            properties:
+                echoId:
+                    type: string
+                    description: echo_id keeps only comments under one Echo.
+                status:
+                    type: string
+                    description: |-
+                        status keeps one moderation state; empty keeps the public view. Reading a
+                         non-approved state requires comment:moderate.
+                search:
+                    type: string
+                    description: search is a substring match on body and author.
+                pinned:
+                    type: boolean
+                    description: pinned keeps only pinned or only unpinned comments; omitted keeps both.
+                pageSize:
+                    type: integer
+                    description: page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+                    format: int32
+                pageToken:
+                    type: string
+                    description: page_token is opaque; empty starts at the first page.
+                moderation:
+                    type: boolean
+                    description: |-
+                        moderation selects the moderation projection, which includes non-approved
+                         comments and carries the moderation fields. Reading it requires
+                         comment:moderate; omitted keeps the public view.
+            description: QueryCommentsRequest runs a filtered read.
+        QueryCommentsResponse:
+            type: object
+            properties:
+                comments:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Comment'
+                    description: |-
+                        comments is the requested page. Moderation reads carry the nested
+                         moderation projection; public reads leave it absent.
+                nextPageToken:
+                    type: string
+                    description: next_page_token is empty when the collection has ended.
+            description: QueryCommentsResponse is one page of the filtered read.
+        QueryFilesRequest:
+            type: object
+            properties:
+                search:
+                    type: string
+                    description: search is a substring match on the display label.
+                status:
+                    type: string
+                    description: status is active or deleting; empty keeps both.
+                uploaderId:
+                    type: string
+                    description: uploader_id keeps only files uploaded by that principal.
+                pageSize:
+                    type: integer
+                    description: page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+                    format: int32
+                pageToken:
+                    type: string
+                    description: page_token is opaque; empty starts at the first page.
+            description: QueryFilesRequest filters and paginates the file browser.
+        QueryFilesResponse:
+            type: object
+            properties:
+                files:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/File'
+                    description: files is the requested page, newest first.
+                nextPageToken:
+                    readOnly: true
+                    type: string
+                    description: next_page_token is empty when the collection has ended.
+            description: QueryFilesResponse is one filtered page of the file browser.
+        QueryNotificationPreferencesRequest:
+            type: object
+            properties: {}
+            description: 'QueryNotificationPreferencesRequest is empty: the caller is the target.'
+        QueryNotificationPreferencesResponse:
+            type: object
+            properties:
+                preferences:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/NotificationPreference'
+                    description: preferences is one entry per category and implemented channel.
+            description: QueryNotificationPreferencesResponse is the bounded preference matrix.
+        QueryNotificationsRequest:
+            type: object
+            properties:
+                pageSize:
+                    type: integer
+                    description: page_size defaults to 20; 0 selects the default, above 100 coerces to 100.
+                    format: int32
+                pageToken:
+                    type: string
+                    description: page_token is opaque; empty starts at the first page.
+                unreadOnly:
+                    type: boolean
+                    description: unread_only keeps only unread notifications.
+            description: QueryNotificationsRequest pages the caller's inbox.
+        QueryNotificationsResponse:
+            type: object
+            properties:
+                notifications:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/Notification'
+                    description: notifications is the requested page, newest first.
+                nextPageToken:
+                    type: string
+                    description: next_page_token is empty when the collection has ended.
+            description: QueryNotificationsResponse is one inbox page.
+        ReactionCatalog:
+            type: object
+            properties:
+                reactions:
+                    readOnly: true
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/ReactionEmoji'
+                    description: reactions are the selectable reactions, in display order.
+            description: ReactionCatalog is the singleton list of selectable reactions.
+        ReactionCount:
+            type: object
+            properties:
+                reaction:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        reaction is the catalog key, such as "haha" or "wow". Like is not a
+                         reaction key; it has its own aggregate on Echo.
+                emoji:
+                    readOnly: true
+                    type: string
+                    description: emoji is the catalog glyph for reaction.
+                count:
+                    readOnly: true
+                    type: integer
+                    description: count is the number of principals that reacted with reaction.
+                    format: int32
+                reacted:
+                    readOnly: true
+                    type: boolean
+                    description: reacted reports whether the calling principal reacted with reaction.
+            description: ReactionCount is the aggregate for one reaction on one Echo.
+        ReactionEmoji:
+            type: object
+            properties:
+                reaction:
+                    readOnly: true
+                    type: string
+                    description: reaction is the catalog key, such as "like" or "heart".
+                emoji:
+                    readOnly: true
+                    type: string
+                    description: emoji is the glyph to render for reaction.
+            description: ReactionEmoji is one selectable reaction. Clients store and send reaction.
+        ReconcileSettingsRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the group key, such as "core" or "media".
+            description: ReconcileSettingsRequest selects the group to retry.
+        RegisterWebhookRequest:
+            required:
+                - webhook
+            type: object
+            properties:
+                webhook:
+                    allOf:
+                        - $ref: '#/components/schemas/Webhook'
+                    description: |-
+                        webhook carries label, url, events, and enabled. Read-only fields are
+                         ignored.
+            description: |-
+                RegisterWebhookRequest registers a new endpoint. It is not idempotent: a
+                 retry creates a second endpoint, so a caller that must not duplicate stores
+                 the returned name.
+        RegisterWebhookResponse:
+            type: object
+            properties:
+                webhook:
+                    readOnly: true
+                    allOf:
+                        - $ref: '#/components/schemas/Webhook'
+                    description: webhook is the stored endpoint, with the secret redacted.
+                secret:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        secret is the plaintext signing secret. It is returned once and never
+                         stored in plaintext.
+            description: RegisterWebhookResponse returns the stored endpoint and its new secret.
+        RemoveReactionRequest:
+            required:
+                - id
+                - reaction
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned echo id.
+                reaction:
+                    type: string
+                    description: reaction is the catalog key, such as "haha" or "wow".
+                expectedVersion:
+                    type: string
+                    description: expected_version rejects the write with 409 when it does not match.
+            description: RemoveReactionRequest removes one reaction.
+        RotateWebhookSecretRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned webhook id.
+            description: RotateWebhookSecretRequest names the endpoint whose secret is replaced.
+        RotateWebhookSecretResponse:
+            type: object
+            properties:
+                secret:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        secret is the new plaintext signing secret. It is returned once and never
+                         stored in plaintext.
+            description: RotateWebhookSecretResponse returns the new secret.
+        SampleEchoResponse:
+            type: object
+            properties:
+                echo:
+                    allOf:
+                        - $ref: '#/components/schemas/Echo'
+                    description: echo is the sampled Echo.
+            description: SampleEchoResponse reports the random pick.
+        SetEchoCoverRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned echo id.
+                fileId:
+                    type: string
+                    description: file_id is an attached image; empty clears the cover.
+            description: |-
+                SetEchoCoverRequest names the Article and the attached image to use as its
+                 cover.
+        Setting:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: id is the group key, such as "core" or "media".
+                payload:
+                    readOnly: true
+                    type: object
+                    description: |-
+                        payload is the group's typed schema, decoded into Struct. Secret fields
+                         are redacted.
+                revision:
+                    readOnly: true
+                    type: string
+                    description: revision is the desired revision of the group; every write bumps it.
+                appliedRevision:
+                    readOnly: true
+                    type: string
+                    description: applied_revision is the revision the runtime has actually applied.
+                status:
+                    readOnly: true
+                    type: string
+                    description: 'status is the last apply result: "applied", "pending", or "failed".'
+                applyError:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        apply_error carries the reason when status is "failed", and is empty
+                         otherwise.
+                hasSecret:
+                    readOnly: true
+                    type: boolean
+                    description: has_secret reports whether the group has any stored secret.
+                secretSet:
+                    readOnly: true
+                    type: object
+                    additionalProperties:
+                        type: boolean
+                    description: secret_set marks, per secret field, whether a value is stored.
+                appliedTime:
+                    readOnly: true
+                    type: string
+                    description: applied_time is when the runtime last applied a revision.
+                    format: date-time
+                updateTime:
+                    readOnly: true
+                    type: string
+                    description: update_time is when the group was last written.
+                    format: date-time
+                updaterId:
+                    readOnly: true
+                    type: string
+                    description: updater_id is the principal that last wrote the group.
+            description: |-
+                Setting is one configuration group. Secret fields are always redacted;
+                 secret_set reports which fields currently have a stored value.
+        SubmitCommentRequest:
+            required:
+                - comment
+                - formToken
+            type: object
+            properties:
+                comment:
+                    allOf:
+                        - $ref: '#/components/schemas/Comment'
+                    description: |-
+                        comment is the comment to submit; echo, parent, author_name, and content
+                         are read from it.
+                formToken:
+                    type: string
+                    description: form_token is the signed token from CommentForm.
+                honeypot:
+                    type: string
+                    description: honeypot must stay empty; a non-empty value marks a bot.
+                captchaToken:
+                    type: string
+                    description: captcha_token is the captcha solution, when the form requires one.
+                authorEmail:
+                    type: string
+                    description: |-
+                        author_email is the guest's address, used only for moderation and never
+                         echoed back on a public read.
+            description: SubmitCommentRequest submits one comment.
+        SubmitCommentResponse:
+            type: object
+            properties:
+                comment:
+                    allOf:
+                        - $ref: '#/components/schemas/Comment'
+                    description: comment is the stored comment; a pending comment is included as such.
+            description: SubmitCommentResponse reports the stored comment.
+        Tag:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: id is the server-assigned tag id.
+                label:
+                    type: string
+                    description: |-
+                        label is the display text; it is unique case-insensitively and an existing
+                         tag with the same label is reused.
+                slug:
+                    readOnly: true
+                    type: string
+                    description: slug is the unique normalized identifier.
+                usageCount:
+                    readOnly: true
+                    type: integer
+                    description: usage_count is computed on read.
+                    format: int32
+                createTime:
+                    readOnly: true
+                    type: string
+                    description: create_time is when the tag was first created.
+                    format: date-time
+                updateTime:
+                    readOnly: true
+                    type: string
+                    description: update_time is when the tag was last modified.
+                    format: date-time
+                version:
+                    readOnly: true
+                    type: string
+                    description: version is the optimistic-concurrency counter; every write bumps it.
+            description: |-
+                Tag is a shared label. usage_count is computed from echo_tags and is never
+                 stored; the row itself carries name, slug and version.
+        TagRef:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: id is the server-assigned tag id.
+                label:
+                    readOnly: true
+                    type: string
+                    description: label is the display text shown to readers.
+            description: |-
+                TagRef is how an Echo carries the tags attached to it: the tag id plus the
+                 display label, without embedding the Tag resource itself.
+        TestNotificationRequest:
+            type: object
+            properties: {}
+            description: 'TestNotificationRequest is empty: the caller''s mailbox is the target.'
+        TestNotificationResponse:
+            type: object
+            properties: {}
+            description: TestNotificationResponse is empty on success.
+        TestWebhookRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned webhook id.
+            description: TestWebhookRequest names the endpoint to probe.
+        TestWebhookResponse:
+            type: object
+            properties:
+                ok:
+                    readOnly: true
+                    type: boolean
+                    description: ok is true when the probe returned a 2xx status.
+                statusCode:
+                    readOnly: true
+                    type: integer
+                    description: |-
+                        status_code is the HTTP status the endpoint returned, or 0 when no
+                         response arrived.
+                    format: int32
+                latency:
+                    readOnly: true
+                    pattern: ^-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,9})?s$
+                    type: string
+                    description: latency is the probe round trip.
+                errorMessage:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        error_message is the transport failure, and is empty when a response
+                         arrived.
+            description: TestWebhookResponse reports the single probe's outcome.
+        TransferOwnershipRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the account that becomes the owner.
+                expectedVersion:
+                    type: string
+                    description: |-
+                        expected_version rejects the write with 409 when it does not match; 0
+                         means the caller is not asserting a version.
+            description: TransferOwnershipRequest promotes one account to owner.
+        UnlikeEchoRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned echo id.
+            description: UnlikeEchoRequest removes the calling principal's like.
+        UnpublishEchoRequest:
+            required:
+                - id
+            type: object
+            properties:
+                id:
+                    type: string
+                    description: id is the server-assigned echo id.
+            description: UnpublishEchoRequest names the Article to return to draft.
+        User:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        id is the server-assigned account id. The special id "me" resolves to the
+                         calling principal on write.
+                username:
+                    type: string
+                    description: username is the login name and is unique.
+                email:
+                    type: string
+                    description: email is the account address and is unique when non-empty.
+                role:
+                    type: string
+                    description: role is "owner", "admin" or "member".
+                status:
+                    type: string
+                    description: status is "active" or "disabled".
+                avatarFileId:
+                    type: string
+                    description: |-
+                        avatar_file_id is the File used as the avatar; the avatar
+                         URL is derived from it.
+                locale:
+                    type: string
+                    description: locale is the user's preferred UI locale, such as "zh-CN".
+                timeZone:
+                    type: string
+                    description: time_zone is an IANA name; empty means the instance default.
+                createTime:
+                    readOnly: true
+                    type: string
+                    description: create_time is when the account was created.
+                    format: date-time
+                updateTime:
+                    readOnly: true
+                    type: string
+                    description: update_time is when the account was last modified.
+                    format: date-time
+                version:
+                    readOnly: true
+                    type: string
+                    description: version is the optimistic-concurrency counter; every write bumps it.
+                nickname:
+                    type: string
+                    description: |-
+                        nickname is the display name shown in the UI. Empty means "use username".
+                         It is not a login handle and need not be unique.
+            description: |-
+                User is an account as any client may see it. It is profile data only:
+                 passwords live in user_passwords, identities in auth_identities, and
+                 sessions/tokens in credentials. The avatar URL is derived from the file id.
+        VideoMeta:
+            type: object
+            properties:
+                width:
+                    type: integer
+                    description: width is the pixel width.
+                    format: int32
+                height:
+                    type: integer
+                    description: height is the pixel height.
+                    format: int32
+                duration:
+                    pattern: ^-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,9})?s$
+                    type: string
+                    description: duration is the playback duration.
+                codec:
+                    type: string
+                    description: codec is the detected video codec, such as "h264".
+                frameRate:
+                    allOf:
+                        - $ref: '#/components/schemas/FrameRate'
+                    description: frame_rate is the exact rational frame rate.
+                motion:
+                    allOf:
+                        - $ref: '#/components/schemas/MotionMeta'
+                    description: motion links a Live Photo's motion component to its still.
+            description: VideoMeta is the measured metadata of a video.
+        Webhook:
+            type: object
+            properties:
+                id:
+                    readOnly: true
+                    type: string
+                    description: id is the server-assigned webhook id.
+                label:
+                    type: string
+                    description: label is the operator-supplied label.
+                url:
+                    type: string
+                    description: url is the absolute destination; only http and https are accepted.
+                events:
+                    type: array
+                    items:
+                        type: string
+                    description: events filters delivery by event type; empty matches every type.
+                enabled:
+                    type: boolean
+                    description: |-
+                        enabled gates delivery without deleting the endpoint. Omission on create
+                         means true; omission on update keeps the stored value.
+                lastStatusCode:
+                    readOnly: true
+                    type: integer
+                    description: |-
+                        last_status_code is the HTTP status of the most recent delivery attempt,
+                         or 0 when none has completed.
+                    format: int32
+                lastErrorMessage:
+                    readOnly: true
+                    type: string
+                    description: |-
+                        last_error_message is the reason the most recent attempt failed, and is
+                         empty on success.
+                lastAttemptTime:
+                    readOnly: true
+                    type: string
+                    description: last_attempt_time is when the most recent delivery was attempted.
+                    format: date-time
+                createTime:
+                    readOnly: true
+                    type: string
+                    description: create_time is when the endpoint was created.
+                    format: date-time
+                updateTime:
+                    readOnly: true
+                    type: string
+                    description: update_time is when the endpoint was last modified.
+                    format: date-time
+                version:
+                    readOnly: true
+                    type: string
+                    description: version is the optimistic-concurrency counter; every write bumps it.
+            description: Webhook is one stored endpoint. The secret is never part of a read.
+tags:
+    - name: CommentService
+      description: |-
+        CommentService is the conversation contract.
+
+         Public reads expose only approved, non-deleted comments and leave moderation
+         absent; moderation reads require comment:moderate and fill the nested
+         Moderation projection. Submission is a custom method because it carries
+         anti-spam material that is not part of the resource.
+    - name: ConnectService
+      description: |-
+        ConnectService is instance subscription and aggregated reading. It is not
+         federation: peers are read over their public HTTP surface, with no actor,
+         inbox, outbox, delivery, or signature.
+
+         GetConnectProfile and ListEchoes are the only peer-facing routes. Everything
+         else is local. The feed fans out server-side; a browser never calls a peer
+         directly.
+    - name: EchoService
+      description: |-
+        EchoService is the timeline's public contract. JSON clients reach it through
+         the generated HTTP gateway; gRPC clients call the methods directly.
+
+         Every method is addressed by a prefixed id ("echo_..."), never by a path,
+         and every write returns the Echo it changed, so a client never
+         needs a second read to see the result.
+
+         Free-form value fields stay strings on purpose: layout, extension type,
+         visibility, sort_by and sort_order are stored and rendered verbatim
+         ("waterfall", "public", "create_time"), so the wire format must not depend on
+         enum renaming.
+    - name: FileService
+      description: |-
+        FileService manages file metadata. Raw bytes stay outside this contract:
+         upload (multipart) and the content gateway (GET/HEAD /files/{id}/content)
+         are served by the HTTP layer, because neither fits a JSON RPC. Every RPC
+         here is JSON-only.
+
+         A File is either managed (the server locates its bytes) or linked (url is
+         the address, and no mount is involved). Storage handles never cross this
+         boundary; a client reaches bytes through the file id.
+    - name: InstanceService
+      description: InstanceService exposes the installation's identity and lifecycle.
+    - name: NotificationService
+      description: |-
+        NotificationService is the caller's inbox and channel preferences. Every read
+         and write is scoped to the authenticated subject; a name the caller was not
+         addressed by reads as not found. In-app needs no channel: the recipient row
+         is the inbox.
+    - name: ProxyService
+      description: ProxyService exposes the proxy policy the process is currently using.
+    - name: ReactionService
+      description: ReactionService exposes the catalog of selectable reactions.
+    - name: SettingsService
+      description: |-
+        SettingsService is the instance settings contract. Each group has a typed
+         schema in the service layer; the group resource carries that schema as
+         Struct so adding a field does not require a transport change.
+    - name: TagService
+      description: TagService owns the shared label set.
+    - name: UserService
+      description: |-
+        UserService is the account contract. Authentication (login, logout, tokens,
+         OAuth) is a separate domain and stays out of it.
+    - name: WebhookService
+      description: |-
+        WebhookService manages outbound HTTP endpoints. Delivery is asynchronous and
+         best-effort; this contract only stores configuration and probes an endpoint.

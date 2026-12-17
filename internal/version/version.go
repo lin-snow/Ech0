@@ -1,56 +1,102 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// Copyright (C) 2025-2026 lin-snow
-
+// Package version reports the running binary's build identity. Version,
+// commit and build date are link-time values injected by release builds;
+// everything else is read from the runtime so it always describes the binary
+// that is actually running.
 package version
 
 import (
-	"fmt"
-	"time"
+	"regexp"
+	"runtime"
+	"runtime/debug"
+	"strings"
+	"sync"
 )
 
-const (
-	Version = "6.0.0"
-
-	// License is the SPDX identifier of the project license.
-	License = "AGPL-3.0-or-later"
-
-	Author = "L1nSn0w"
-
-	RepoURL = "https://github.com/lin-snow/Ech0"
-
-	StartYear = 2025
+// Set by release builds with -ldflags -X. Local builds keep the defaults and
+// fall back to the VCS stamp.
+var (
+	Version   = "dev"
+	Commit    = "unknown"
+	BuildDate = "unknown"
 )
 
-var Commit = "unknown"
-
-var BuildTime = ""
-
+// Info is the build identity. The fields are stable; see
+// resources/docs/dev/version.md.
 type Info struct {
-	Version   string `json:"version"`
-	Commit    string `json:"commit"`
-	BuildTime string `json:"build_time"`
-	License   string `json:"license"`
-	Author    string `json:"author"`
-	RepoURL   string `json:"repo_url"`
+	Version   string
+	Commit    string
+	BuildDate string
+	GoVersion string
+	OS        string
+	Arch      string
 }
 
-func Get() Info {
+// semverTag matches a v-prefixed release tag. Build metadata is rejected:
+// the commit is reported separately.
+var semverTag = regexp.MustCompile(`^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$`)
+
+var get = sync.OnceValue(func() Info {
+	build, _ := debug.ReadBuildInfo()
+	return resolve(build, Version, Commit, BuildDate)
+})
+
+// Get returns the build identity. It is resolved once per process and never
+// changes afterwards.
+func Get() Info { return get() }
+
+func resolve(build *debug.BuildInfo, version, commit, buildDate string) Info {
+	if version == "dev" {
+		if module := moduleVersion(build); module != "" {
+			version = module
+		}
+	}
+	if commit == "unknown" {
+		commit = shortRevision(setting(build, "vcs.revision"))
+	}
+	if buildDate == "unknown" {
+		buildDate = setting(build, "vcs.time")
+	}
 	return Info{
-		Version:   Version,
-		Commit:    Commit,
-		BuildTime: BuildTime,
-		License:   License,
-		Author:    Author,
-		RepoURL:   RepoURL,
+		Version:   version,
+		Commit:    orUnknown(commit),
+		BuildDate: orUnknown(buildDate),
+		GoVersion: runtime.Version(),
+		OS:        runtime.GOOS,
+		Arch:      runtime.GOARCH,
 	}
 }
 
-// Copyright returns the human-readable copyright line, e.g.
-// "Copyright (C) 2025-2026 lin-snow".
-func Copyright() string {
-	end := time.Now().UTC().Year()
-	if end <= StartYear {
-		return fmt.Sprintf("Copyright (C) %d %s", StartYear, Author)
+// moduleVersion covers `go install module@version`, where the tag lands in
+// Main.Version. Plain builds report "(devel)" or an empty string.
+func moduleVersion(build *debug.BuildInfo) string {
+	if build == nil || !semverTag.MatchString(build.Main.Version) {
+		return ""
 	}
-	return fmt.Sprintf("Copyright (C) %d-%d %s", StartYear, end, Author)
+	return strings.TrimPrefix(build.Main.Version, "v")
+}
+
+func setting(build *debug.BuildInfo, key string) string {
+	if build == nil {
+		return ""
+	}
+	for _, s := range build.Settings {
+		if s.Key == key {
+			return s.Value
+		}
+	}
+	return ""
+}
+
+func shortRevision(revision string) string {
+	if len(revision) > 7 {
+		return revision[:7]
+	}
+	return revision
+}
+
+func orUnknown(value string) string {
+	if value == "" {
+		return "unknown"
+	}
+	return value
 }

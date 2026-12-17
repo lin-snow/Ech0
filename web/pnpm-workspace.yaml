@@ -1,8 +1,16 @@
-onlyBuiltDependencies:
-  - '@parcel/watcher'
-  - esbuild
-allowBuilds:
-  '@parcel/watcher': true
-  esbuild: true
+packages:
+  - apps/*
+  - packages/*
+
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+  vite-plus: 1.10.0
+minimumReleaseAgeExclude:
+  - "@hookform/resolvers@7.0.13"
 overrides:
-  'minimatch@>=7.0.0 <11.0.1': '11.0.8'
+  vite@*: "catalog:"
+permissions:
+  "@tanstack/react-router":
+    skills: true
+  "@tanstack/router-plugin":
+    skills: true

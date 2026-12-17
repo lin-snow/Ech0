@@ -1,67 +1,47 @@
 version: 2
+
+# Minor and patch bumps share one PR per ecosystem; a major bump gets its own so
+# it is reviewed before merging.
 updates:
-  - package-ecosystem: "gomod"
-    directory: "/"
+  - package-ecosystem: gomod
+    directory: /
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "03:00"
-      timezone: "UTC"
+      interval: weekly
     open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "go"
+    commit-message:
+      prefix: "chore(deps)"
     groups:
-      go-patch-minor:
-        update-types:
-          - "patch"
-          - "minor"
+      go-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
-  - package-ecosystem: "npm"
-    directory: "/web"
+  - package-ecosystem: npm
+    directory: /web
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "03:15"
-      timezone: "UTC"
+      interval: weekly
     open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "frontend"
+    commit-message:
+      prefix: "chore(web)"
     groups:
-      web-patch-minor:
-        update-types:
-          - "patch"
-          - "minor"
+      web-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
-  - package-ecosystem: "github-actions"
-    directory: "/"
+  - package-ecosystem: github-actions
+    directory: /
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "03:30"
-      timezone: "UTC"
+      interval: weekly
     open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "github-actions"
+    commit-message:
+      prefix: "chore(ci)"
     groups:
-      actions-updates:
-        patterns:
-          - "*"
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
 
-  - package-ecosystem: "docker"
-    directory: "/"
+  - package-ecosystem: docker
+    directory: /build
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "03:45"
-      timezone: "UTC"
-    open-pull-requests-limit: 5
-    labels:
-      - "dependencies"
-      - "docker"
-    groups:
-      docker-updates:
-        patterns:
-          - "*"
+      interval: weekly
+    commit-message:
+      prefix: "chore(docker)"
