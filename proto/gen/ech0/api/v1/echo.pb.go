@@ -1003,9 +1003,13 @@ type ListEchoesRequest struct {
 	Kind string `protobuf:"bytes,10,opt,name=kind,proto3" json:"kind,omitempty"`
 	// status keeps "published" (the default) or "draft". Drafts are visible only
 	// to the author, so a draft listing also requires mine=true.
-	Status        string `protobuf:"bytes,11,opt,name=status,proto3" json:"status,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Status string `protobuf:"bytes,11,opt,name=status,proto3" json:"status,omitempty"`
+	// author_username keeps Echoes authored by this login handle; matching is
+	// case-insensitive. An unknown handle yields an empty page. It cannot be
+	// combined with mine=true.
+	AuthorUsername string `protobuf:"bytes,12,opt,name=author_username,json=authorUsername,proto3" json:"author_username,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ListEchoesRequest) Reset() {
@@ -1111,6 +1115,13 @@ func (x *ListEchoesRequest) GetKind() string {
 func (x *ListEchoesRequest) GetStatus() string {
 	if x != nil {
 		return x.Status
+	}
+	return ""
+}
+
+func (x *ListEchoesRequest) GetAuthorUsername() string {
+	if x != nil {
+		return x.AuthorUsername
 	}
 	return ""
 }
@@ -1731,7 +1742,7 @@ const file_ech0_api_v1_echo_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\x12\x1d\n" +
 	"\afile_id\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x06fileId\")\n" +
 	"\x11DeleteEchoRequest\x12\x14\n" +
-	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\"\xaa\x03\n" +
+	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\"\xd9\x03\n" +
 	"\x11ListEchoesRequest\x12\x1c\n" +
 	"\x06search\x18\x01 \x01(\tB\x04\xe2A\x01\x01R\x06search\x12\x1d\n" +
 	"\atag_ids\x18\x02 \x03(\tB\x04\xe2A\x01\x01R\x06tagIds\x12$\n" +
@@ -1748,7 +1759,8 @@ const file_ech0_api_v1_echo_proto_rawDesc = "" +
 	"page_token\x18\t \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x18\n" +
 	"\x04kind\x18\n" +
 	" \x01(\tB\x04\xe2A\x01\x01R\x04kind\x12\x1c\n" +
-	"\x06status\x18\v \x01(\tB\x04\xe2A\x01\x01R\x06status\"g\n" +
+	"\x06status\x18\v \x01(\tB\x04\xe2A\x01\x01R\x06status\x12-\n" +
+	"\x0fauthor_username\x18\f \x01(\tB\x04\xe2A\x01\x01R\x0eauthorUsername\"g\n" +
 	"\x12ListEchoesResponse\x12)\n" +
 	"\x06echoes\x18\x01 \x03(\v2\x11.ech0.api.v1.EchoR\x06echoes\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\x13\n" +

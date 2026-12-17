@@ -80,8 +80,6 @@ type PublicSettings struct {
 	Icp string `protobuf:"bytes,7,opt,name=icp,proto3" json:"icp,omitempty"`
 	// footer is the operator-supplied footer HTML.
 	Footer string `protobuf:"bytes,8,opt,name=footer,proto3" json:"footer,omitempty"`
-	// meting_api is the music API endpoint used by the audio player.
-	MetingApi string `protobuf:"bytes,9,opt,name=meting_api,json=metingApi,proto3" json:"meting_api,omitempty"`
 	// custom_css is operator CSS injected into every page.
 	CustomCss string `protobuf:"bytes,10,opt,name=custom_css,json=customCss,proto3" json:"custom_css,omitempty"`
 	// custom_js is operator JavaScript injected into every page.
@@ -176,13 +174,6 @@ func (x *PublicSettings) GetIcp() string {
 func (x *PublicSettings) GetFooter() string {
 	if x != nil {
 		return x.Footer
-	}
-	return ""
-}
-
-func (x *PublicSettings) GetMetingApi() string {
-	if x != nil {
-		return x.MetingApi
 	}
 	return ""
 }
@@ -601,7 +592,7 @@ var File_ech0_api_v1_settings_proto protoreflect.FileDescriptor
 const file_ech0_api_v1_settings_proto_rawDesc = "" +
 	"\n" +
 	"\x1aech0/api/v1/settings.proto\x12\vech0.api.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x1a\n" +
-	"\x18GetPublicSettingsRequest\"\x80\x04\n" +
+	"\x18GetPublicSettingsRequest\"\xdb\x03\n" +
 	"\x0ePublicSettings\x12#\n" +
 	"\n" +
 	"site_title\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\tsiteTitle\x12+\n" +
@@ -614,8 +605,6 @@ const file_ech0_api_v1_settings_proto_rawDesc = "" +
 	"\x06locale\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\x06locale\x12\x16\n" +
 	"\x03icp\x18\a \x01(\tB\x04\xe2A\x01\x03R\x03icp\x12\x1c\n" +
 	"\x06footer\x18\b \x01(\tB\x04\xe2A\x01\x03R\x06footer\x12#\n" +
-	"\n" +
-	"meting_api\x18\t \x01(\tB\x04\xe2A\x01\x03R\tmetingApi\x12#\n" +
 	"\n" +
 	"custom_css\x18\n" +
 	" \x01(\tB\x04\xe2A\x01\x03R\tcustomCss\x12!\n" +

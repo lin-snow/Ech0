@@ -2538,8 +2538,6 @@ export interface components {
             readonly icp?: string;
             /** @description footer is the operator-supplied footer HTML. */
             readonly footer?: string;
-            /** @description meting_api is the music API endpoint used by the audio player. */
-            readonly metingApi?: string;
             /** @description custom_css is operator CSS injected into every page. */
             readonly customCss?: string;
             /** @description custom_js is operator JavaScript injected into every page. */
@@ -3663,6 +3661,12 @@ export interface operations {
                  *      to the author, so a draft listing also requires mine=true.
                  */
                 status?: string;
+                /**
+                 * @description author_username keeps Echoes authored by this login handle; matching is
+                 *      case-insensitive. An unknown handle yields an empty page. It cannot be
+                 *      combined with mine=true.
+                 */
+                authorUsername?: string;
             };
             header?: never;
             path?: never;

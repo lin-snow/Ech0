@@ -40,7 +40,7 @@ export function ArticlePreviewDialog({
               aria-haspopup="dialog"
               aria-label={t("echoCard.openImage")}
               onClick={() => openImage([{ src: cover.url, alt: state.title.trim() }], 0)}
-              className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="block w-full cursor-zoom-in outline-none"
             >
               <img
                 src={cover.url}

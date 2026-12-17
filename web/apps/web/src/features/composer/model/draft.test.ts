@@ -28,6 +28,11 @@ describe("composer attachment model", () => {
     expect(rejectionOf([], "image", [txt])).toBe("type");
   });
 
+  it("rejects more files than a single-asset slot allows", () => {
+    const video = new File([], "clip.mp4", { type: "video/mp4" });
+    expect(rejectionOf([], "video", [video, video])).toBe("single");
+  });
+
   it("blocks publishing while an image is being prepared", () => {
     expect(
       publishBlocker({

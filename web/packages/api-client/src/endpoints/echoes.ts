@@ -72,6 +72,7 @@ export async function listEchos(ctx: ApiContext, query: EchoQuery = {}): Promise
       visibility:
         query.visibility === "all" || query.visibility === undefined ? "" : query.visibility,
       mine: query.mine,
+      authorUsername: query.authorUsername,
       kind: query.kind,
       status: query.status,
     },

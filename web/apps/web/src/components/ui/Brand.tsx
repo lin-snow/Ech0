@@ -70,3 +70,52 @@ export function Brand() {
     </span>
   );
 }
+
+/**
+ * The small echo bird from resources/assets/ech0-bird-small.svg. Inlined so
+ * `currentColor` follows the theme. Used as the Circle row's source link.
+ */
+export function EchoBirdSmall({ size = 18 }: { size?: number }) {
+  const filter = `rough-small-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+
+  return (
+    <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" className="shrink-0">
+      <defs>
+        <filter id={filter} x="-30%" y="-30%" width="160%" height="160%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.14"
+            numOctaves="2"
+            seed="7"
+            result="n"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="n"
+            scale="0.55"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </defs>
+      <g
+        filter={`url(#${filter})`}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="6.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M14.8 27.8A18.5 18.5 0 1 0 21.1 16.8" />
+        <path
+          d="M21 16.6C15 17.2 9 19.4 5.2 21.6C9.6 24 13.4 26.2 14.9 27.9C17.8 24.8 20.2 21 21 16.6Z"
+          fill="#D94E09"
+          stroke="none"
+        />
+        <path d="M21.1 16.8L5.5 21.6" strokeWidth="3.4" />
+        <circle cx="24.5" cy="24" r="3.6" fill="currentColor" stroke="none" />
+        <path d="M45 41C51 44 55 49 59 57" strokeWidth="5" />
+      </g>
+    </svg>
+  );
+}

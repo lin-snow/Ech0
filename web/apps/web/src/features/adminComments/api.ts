@@ -61,6 +61,7 @@ export const commentEchoIndexQuery = queryOptions({
 });
 
 type ModerationStatus = "approved" | "rejected";
+export type ModerationAction = "approve" | "reject" | "delete";
 
 const STATUS_TOAST: Record<
   ModerationStatus,
@@ -68,6 +69,15 @@ const STATUS_TOAST: Record<
 > = {
   approved: "admin.comments.toast.approved",
   rejected: "admin.comments.toast.rejected",
+};
+
+const ACTION_TOAST: Record<
+  ModerationAction,
+  "admin.comments.toast.approved" | "admin.comments.toast.rejected" | "admin.comments.toast.deleted"
+> = {
+  approve: "admin.comments.toast.approved",
+  reject: "admin.comments.toast.rejected",
+  delete: "admin.comments.toast.deleted",
 };
 
 export interface SetCommentStatusInput {
@@ -112,6 +122,27 @@ export function useSetCommentPinned() {
       toast.success(
         t(input.pinned ? "admin.comments.toast.pinned" : "admin.comments.toast.unpinned"),
       );
+    },
+    onError: (error) => {
+      toast.error(t("error.title"), t(errorMessageKey(error)));
+    },
+  });
+}
+
+export interface ModerateCommentsInput {
+  action: ModerationAction;
+  ids: string[];
+}
+
+export function useModerateComments() {
+  const queryClient = useQueryClient();
+  const { t } = useTranslation();
+
+  return useMutation({
+    mutationFn: ({ action, ids }: ModerateCommentsInput) => api.comments.batchUpdate(action, ids),
+    onSuccess: (_response, input) => {
+      void queryClient.invalidateQueries({ queryKey: adminCommentKeys.all });
+      toast.success(t(ACTION_TOAST[input.action]));
     },
     onError: (error) => {
       toast.error(t("error.title"), t(errorMessageKey(error)));

@@ -174,18 +174,19 @@ func (h *Handler) ListEchoes(ctx context.Context, req *apipb.ListEchoesRequest) 
 	}
 	sortBy, sortOrder := parseEchoOrder(req.GetOrder())
 	page, err := h.svc.List(ctx, authz.ActorFrom(ctx), EchoListInput{
-		PageSize:   req.GetPageSize(),
-		PageToken:  req.GetPageToken(),
-		Search:     req.GetSearch(),
-		TagIDs:     tagIDs,
-		SortBy:     sortBy,
-		SortOrder:  sortOrder,
-		DateFrom:   timePtr(req.GetStartTime()),
-		DateTo:     timePtr(req.GetEndTime()),
-		Visibility: req.GetVisibility(),
-		Mine:       req.GetMine(),
-		Kind:       req.GetKind(),
-		Status:     req.GetStatus(),
+		PageSize:       req.GetPageSize(),
+		PageToken:      req.GetPageToken(),
+		Search:         req.GetSearch(),
+		TagIDs:         tagIDs,
+		SortBy:         sortBy,
+		SortOrder:      sortOrder,
+		DateFrom:       timePtr(req.GetStartTime()),
+		DateTo:         timePtr(req.GetEndTime()),
+		Visibility:     req.GetVisibility(),
+		Mine:           req.GetMine(),
+		AuthorUsername: req.GetAuthorUsername(),
+		Kind:           req.GetKind(),
+		Status:         req.GetStatus(),
 	})
 	if err != nil {
 		return nil, err

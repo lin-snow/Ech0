@@ -2,7 +2,7 @@ import type { EchoExtensionDraft, Visibility } from "@ech0/api-client";
 import { Button } from "@ech0/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@ech0/ui/dialog";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ech0/ui/menu";
-import { ChevronDown, ChevronsUpDown, Eye, Loader2, Paperclip, Puzzle } from "lucide-react";
+import { ChevronDown, ChevronsUpDown, Eye, Loader2, Paperclip } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
@@ -24,7 +24,6 @@ import {
 import { useAttachments } from "../useAttachments";
 import { AttachmentPanel } from "./AttachmentPanel";
 import { ComposerAction } from "./ComposerAction";
-import { ExtensionPanel } from "./ExtensionPanel";
 import { VisibilityMenu } from "./VisibilityMenu";
 
 const BLOCKER_KEYS = {
@@ -34,7 +33,7 @@ const BLOCKER_KEYS = {
   failed: "composer.blocked.failed",
 } as const satisfies Record<PublishBlocker, string>;
 
-type ComposerMode = "write" | "extension" | "attachment";
+type ComposerMode = "write" | "attachment";
 
 export type ComposerSurface = "timeline" | "dialog";
 
@@ -68,9 +67,9 @@ export interface EchoComposerProps {
 }
 
 /**
- * The home composer: write, attach, tag, and pick who reads it. The extension
- * and attachment editors take over the card instead of floating over it, so a
- * half-finished editor is one `返回` away from the text it belongs to.
+ * The home composer: write, attach, tag, and pick who reads it. The attachment
+ * editor takes over the card instead of floating over it, so a half-finished
+ * editor is one `返回` away from the text it belongs to.
  */
 export function EchoComposer({
   surface = "timeline",
@@ -171,13 +170,7 @@ export function EchoComposer({
       }
       aria-label={t("composer.title")}
     >
-      {mode === "extension" ? (
-        <ExtensionPanel
-          value={extension}
-          onChange={setExtension}
-          onBack={() => setMode("write")}
-        />
-      ) : mode === "attachment" ? (
+      {mode === "attachment" ? (
         <AttachmentPanel drafts={attachments} onBack={() => setMode("write")} />
       ) : (
         <>
@@ -216,10 +209,15 @@ export function EchoComposer({
                 <button
                   type="button"
                   aria-label={t("composer.tags.pick")}
-                  className="flex h-8 w-full min-w-0 items-center gap-sm border border-line px-sm text-sm text-ink transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ink data-[popup-open=true]:border-ink sm:w-44"
+                  title={
+                    tags.length > 0
+                      ? tags.map((tag) => `#${tag.label}`).join(" ")
+                      : t("composer.tags.pick")
+                  }
+                  className="flex h-8 min-w-0 flex-1 items-center gap-sm border border-line px-sm text-sm text-ink transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ink data-[popup-open=true]:border-ink sm:w-44 sm:flex-none"
                 >
                   {tags.length === 0 ? (
-                    <span className="text-muted">{t("composer.tags.pick")}</span>
+                    <span className="min-w-0 truncate text-muted">{t("composer.tags.pick")}</span>
                   ) : (
                     <span className="min-w-0 flex-1 truncate text-start">
                       {tags.map((tag) => `#${tag.label}`).join(" ")}
@@ -239,13 +237,6 @@ export function EchoComposer({
 
             <div className="flex items-center gap-2xs">
               <ComposerAction
-                label={t("composer.actions.extension")}
-                active={extension !== null}
-                onClick={() => setMode("extension")}
-              >
-                <Puzzle strokeWidth={1.75} aria-hidden="true" />
-              </ComposerAction>
-              <ComposerAction
                 label={t("composer.actions.attachment")}
                 badge={attachments.attachments.length || undefined}
                 onClick={() => setMode("attachment")}
@@ -264,7 +255,9 @@ export function EchoComposer({
               <Button
                 type="button"
                 disabled={saving}
-                className={editing && onCancel ? "border-s-0" : "border-e-0"}
+                className={`border-ink-2 bg-ink-2 hover:border-ink hover:bg-ink ${
+                  editing && onCancel ? "border-s-0" : "border-e-0"
+                }`}
                 onClick={publish}
               >
                 {saving ? (
@@ -282,7 +275,7 @@ export function EchoComposer({
                     <button
                       type="button"
                       aria-label={t("composer.more")}
-                      className="flex size-8 items-center justify-center border border-s-0 border-accent bg-accent text-on-accent transition-colors hover:bg-accent-strong focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ink"
+                      className="flex size-8 items-center justify-center border border-s-0 border-ink-2 bg-ink-2 text-on-accent transition-colors hover:border-ink hover:bg-ink focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ink"
                     />
                   }
                 >

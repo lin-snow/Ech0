@@ -90,9 +90,6 @@ message PublicSettings {
   // footer is the operator-supplied footer HTML.
   string footer = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // meting_api is the music API endpoint used by the audio player.
-  string meting_api = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
-
   // custom_css is operator CSS injected into every page.
   string custom_css = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 

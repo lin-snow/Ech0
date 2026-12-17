@@ -99,7 +99,7 @@ export function rejectionOf(
       : (file: File) => file.type.startsWith(prefix);
   if (!incoming.every(matchesKind)) return "type";
   if (kind === "image") return rows.length + incoming.length > MEDIA_LIMITS.image ? "image" : null;
-  return rows.length >= MEDIA_LIMITS[kind] ? "single" : null;
+  return rows.length + incoming.length > MEDIA_LIMITS[kind] ? "single" : null;
 }
 
 const UNITS = ["B", "KB", "MB", "GB"] as const;

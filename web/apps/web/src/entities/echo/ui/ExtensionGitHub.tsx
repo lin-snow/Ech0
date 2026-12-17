@@ -1,8 +1,9 @@
-import { GitFork, Star } from "lucide-react";
+import { ArrowUpRight, GitFork, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "@ech0/ui/cn";
 import { parseGitHubRepo, useGitHubRepo } from "@/lib/github";
-import { ExtensionShell } from "./extension/ExtensionShell";
+import { ExtensionTile, extensionFrameClass } from "./extension/ExtensionShell";
 import { httpUrl } from "./extension/urls";
 
 export function GitHubExtension({ repoUrl }: { repoUrl: string }) {
@@ -16,93 +17,96 @@ export function GitHubExtension({ repoUrl }: { repoUrl: string }) {
     : repoUrl.replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "");
   const repoName = data?.name ?? parsed?.repo ?? fallbackName;
 
-  return (
-    <ExtensionShell
-      icon={<GitFork />}
-      label={t("echoCard.extension.github")}
-      href={href}
-    >
-      {repo.isLoading ? (
-        <div className="flex flex-col" aria-busy="true">
-          <div className="flex items-start gap-md" aria-hidden="true">
-            <span className="size-avatar shrink-0 rounded-pill bg-soft" />
-            <span className="flex min-w-0 flex-1 flex-col gap-xs">
-              <span className="block h-3 w-2/3 bg-soft" />
-              <span className="block h-2.5 w-full bg-soft" />
-              <span className="block h-2.5 w-3/4 bg-soft" />
-            </span>
-          </div>
-          <div
-            className="mt-md flex items-center gap-md border-t border-line pt-sm"
-            aria-hidden="true"
+  const frameClass = cn(
+    extensionFrameClass,
+    "flex-col gap-sm p-md",
+    href &&
+      "group hover:border-line-strong hover:bg-soft/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+  );
+
+  const content = repo.isLoading ? (
+    <div className="flex items-center gap-md" aria-busy="true">
+      <span aria-hidden="true" className="size-10 shrink-0 bg-soft" />
+      <span aria-hidden="true" className="flex min-w-0 flex-1 flex-col gap-xs">
+        <span className="block h-3 w-1/2 bg-soft" />
+        <span className="block h-2.5 w-full bg-soft" />
+        <span className="block h-2.5 w-3/4 bg-soft" />
+      </span>
+      <span role="status" className="sr-only">
+        {t("echoCard.extension.loading")}
+      </span>
+    </div>
+  ) : (
+    <div className="flex items-start gap-md">
+      <ExtensionTile>
+        {data?.avatarUrl ? (
+          <img
+            src={data.avatarUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="size-full object-cover"
+          />
+        ) : (
+          <GitFork />
+        )}
+      </ExtensionTile>
+      <div className="flex min-w-0 flex-1 flex-col gap-2xs">
+        <div className="flex items-start gap-sm">
+          <p
+            className="min-w-0 flex-1 truncate text-compact leading-snug font-medium text-ink"
+            dir="auto"
           >
-            <span className="block h-2.5 w-14 bg-soft" />
-            <span className="block h-2.5 w-14 bg-soft" />
-          </div>
-          <span role="status" className="sr-only">
-            {t("echoCard.extension.loading")}
-          </span>
-        </div>
-      ) : (
-        <div className="flex flex-col">
-          <div className="flex items-start gap-md">
-            <span className="flex size-avatar shrink-0 items-center justify-center overflow-hidden rounded-pill border border-line bg-soft text-muted">
-              {data?.avatarUrl ? (
-                <img
-                  src={data.avatarUrl}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="size-full object-cover"
-                />
-              ) : (
-                <GitFork className="size-4" aria-hidden="true" />
-              )}
-            </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-2xs">
-              <p
-                className="truncate text-compact leading-snug font-medium text-ink"
-                dir="auto"
-              >
-                {parsed ? (
-                  <>
-                    <span className="font-normal text-muted">{parsed.owner}/</span>
-                    {repoName}
-                  </>
-                ) : (
-                  repoName
-                )}
-              </p>
-              {data?.description ? (
-                <p
-                  className="line-clamp-2 text-meta leading-relaxed break-words text-ink-2"
-                  dir="auto"
-                >
-                  {data.description}
-                </p>
-              ) : null}
-            </div>
-          </div>
-          {data ? (
-            <div className="mt-md flex items-center gap-md border-t border-line pt-sm text-meta text-muted">
-              <RepoStat
-                icon={<Star />}
-                value={data.stars}
-                label={t("echoCard.extension.stars", { count: data.stars })}
-                locale={i18n.language}
-              />
-              <RepoStat
-                icon={<GitFork />}
-                value={data.forks}
-                label={t("echoCard.extension.forks", { count: data.forks })}
-                locale={i18n.language}
-              />
-            </div>
+            {parsed ? (
+              <>
+                <span className="font-normal text-muted">{parsed.owner}/</span>
+                {repoName}
+              </>
+            ) : (
+              repoName
+            )}
+          </p>
+          {href ? (
+            <ArrowUpRight
+              aria-hidden="true"
+              className="-mt-0.5 ms-auto size-4 shrink-0 text-muted transition-colors group-hover:text-ink"
+            />
           ) : null}
         </div>
-      )}
-    </ExtensionShell>
+        {data?.description ? (
+          <p className="line-clamp-2 text-meta leading-relaxed break-words text-ink-2" dir="auto">
+            {data.description}
+          </p>
+        ) : null}
+        {data ? (
+          <div className="mt-1 flex items-center gap-md text-meta text-muted">
+            <RepoStat
+              icon={<Star />}
+              value={data.stars}
+              label={t("echoCard.extension.stars", { count: data.stars })}
+              locale={i18n.language}
+            />
+            <RepoStat
+              icon={<GitFork />}
+              value={data.forks}
+              label={t("echoCard.extension.forks", { count: data.forks })}
+              locale={i18n.language}
+            />
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+
+  if (!href) {
+    return <div className={frameClass}>{content}</div>;
+  }
+
+  return (
+    <a href={href} target="_blank" rel="noreferrer noopener" className={frameClass}>
+      {content}
+    </a>
   );
 }
 

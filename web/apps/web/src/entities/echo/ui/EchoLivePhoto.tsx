@@ -228,8 +228,8 @@ export function EchoLivePhoto({
         onClick={onOpen}
         className={
           variant === "strip"
-            ? "echo-live-photo-still block h-full cursor-zoom-in rounded-media focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            : "echo-live-photo-still block cursor-zoom-in rounded-media focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            ? "echo-live-photo-still block h-full cursor-zoom-in rounded-media"
+            : "echo-live-photo-still block cursor-zoom-in rounded-media"
         }
       >
         {stillImage}

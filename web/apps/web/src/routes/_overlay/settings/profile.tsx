@@ -284,11 +284,11 @@ function ProfileSettings() {
         {administrator ? (
           <Link
             to="/admin"
-            className="flex items-center gap-sm rounded-control bg-accent-soft px-sm py-sm text-sm font-medium text-ink transition-colors hover:bg-hover"
+            className="flex items-center gap-sm rounded-control bg-sky-500/10 px-sm py-sm text-sm font-medium text-sky-600 transition-colors hover:bg-sky-500/15"
           >
             <Shield size={15} aria-hidden="true" />
             {t("nav.admin")}
-            <ChevronRight size={15} className="ml-auto text-muted" aria-hidden="true" />
+            <ChevronRight size={15} className="ml-auto text-sky-600/70" aria-hidden="true" />
           </Link>
         ) : null}
 

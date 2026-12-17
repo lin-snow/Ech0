@@ -28,10 +28,13 @@ function hostOf(url: string): string {
 export function ExploreShell({
   children,
   titleAs: Title = "h1",
+  overlay = false,
 }: {
   children: ReactNode;
   /** Public pages with their own `PageHeader` pass `"span"` to keep one h1. */
   titleAs?: "h1" | "span";
+  /** A page overlay covers the viewport; the visitor's background stays put. */
+  overlay?: boolean;
 }) {
   const { t } = useTranslation();
 
@@ -43,7 +46,7 @@ export function ExploreShell({
   );
 
   return (
-    <div className="explore-page">
+    <div className="explore-page" data-overlay={overlay || undefined}>
       <div className="explore-layout">
         <aside className="explore-rail explore-rail--left">{accountLink}</aside>
         <ExploreCenter titleAs={Title}>{children}</ExploreCenter>

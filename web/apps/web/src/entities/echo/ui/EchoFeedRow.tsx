@@ -9,6 +9,7 @@ import { EchoActions } from "./EchoActions";
 import { EchoArticleCard } from "./EchoArticleCard";
 import { EchoCardBody } from "./EchoCardBody";
 import { EchoMenu } from "./EchoMenu";
+import { ownsClick } from "./rowClick";
 
 export interface EchoFeedRowProps {
   echo: EchoView;
@@ -43,19 +44,23 @@ export function EchoFeedRow({ echo, priority = false, className }: EchoFeedRowPr
   return (
     <article
       className={cn(
-        "cursor-pointer border-b border-line px-lg pt-3.5 pb-md transition-colors",
-        "hover:bg-soft/60",
+        "relative cursor-pointer px-lg pt-3.5 pb-md",
+        "before:pointer-events-none before:absolute before:inset-x-[0.5px] before:bottom-0 before:h-px",
+        "before:shadow-[inset_0_-0.5px_0_0_var(--border-divider)] before:content-['']",
         className,
       )}
       onClick={openThread}
     >
       <div className="flex items-start gap-md">
         <div className="flex w-avatar-column shrink-0 justify-center">
-          <Avatar
-            name={echo.author.displayName}
-            src={echo.author.avatarUrl || undefined}
-            className="size-avatar"
-          />
+          <Link
+            to="/u/$username"
+            params={{ username: echo.author.username }}
+            aria-label={echo.author.displayName}
+            className="block rounded-pill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            <Avatar src={echo.author.avatarUrl || undefined} className="size-avatar" />
+          </Link>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2xs pe-2.5">
           <header className="flex h-[27px] items-center gap-[5px]">
@@ -69,9 +74,13 @@ export function EchoFeedRow({ echo, priority = false, className }: EchoFeedRowPr
               </Link>
               {echo.kind === "article" ? (
                 <>
-                  <span className="min-w-0 truncate text-meta text-muted">
+                  <Link
+                    to="/u/$username"
+                    params={{ username: echo.author.username }}
+                    className="min-w-0 truncate text-meta text-muted hover:text-ink hover:underline"
+                  >
                     @{echo.author.username}
-                  </span>
+                  </Link>
                   {time ? (
                     <>
                       <span aria-hidden="true" className="shrink-0 text-meta text-muted">
@@ -108,13 +117,4 @@ export function EchoFeedRow({ echo, priority = false, className }: EchoFeedRowPr
       </div>
     </article>
   );
-}
-
-/**
- * True when the event landed on a control that carries its own behaviour.
- * Without this the row would steal clicks from links, menus, and text fields.
- */
-function ownsClick(event: MouseEvent<HTMLElement>): boolean {
-  const target = event.target as Element | null;
-  return target?.closest("a, button, [role='menuitem'], [role='dialog'], input, textarea, select") != null;
 }

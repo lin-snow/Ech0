@@ -32,12 +32,27 @@ export function HomeRail({
   identity,
   administrator,
   inert,
+  circle = false,
 }: {
   identity: InstanceIdentity;
   administrator: boolean;
   inert?: boolean;
+  /** The Circle page carries only the peer wall; stats belong to the timeline. */
+  circle?: boolean;
 }) {
   const { t } = useTranslation();
+
+  if (circle) {
+    return (
+      <aside className="app-rail" aria-label={identity.label} inert={inert}>
+        <header className="rail-side__head">
+          <Radio size={16} strokeWidth={1.8} aria-hidden="true" />
+          <h2>{t("home.rail.connect")}</h2>
+        </header>
+        {administrator ? <PeersCard showOpenLink={false} heading={false} /> : null}
+      </aside>
+    );
+  }
 
   return (
     <aside className="app-rail" aria-label={identity.label} inert={inert}>
@@ -291,10 +306,19 @@ const PEER_STATUS_KEYS = {
   unknown: "admin.connect.peer.status.unknown",
 } as const;
 
-function PeersCard() {
+/** The rail shows two rows of peer logos; the count readout carries the rest. */
+const RAIL_PEER_LIMIT = 8;
+
+function PeersCard({
+  showOpenLink = true,
+  heading = true,
+}: {
+  showOpenLink?: boolean;
+  heading?: boolean;
+}) {
   const { t } = useTranslation();
   const { data: peers = [], isPending, isError } = useQuery(connectPeersQuery);
-  const visible = peers.slice(0, 4);
+  const visible = peers.slice(0, RAIL_PEER_LIMIT);
   // The list is capped here, so a longer set reads as shown/total.
   const meta =
     peers.length > visible.length
@@ -305,7 +329,9 @@ function PeersCard() {
 
   return (
     <section className="rail-card">
-      <RailHeading icon={Radio} title={t("home.rail.peers")} meta={meta} />
+      {heading ? (
+        <RailHeading icon={Radio} title={t("home.rail.peers")} meta={meta} />
+      ) : null}
       {isPending || isError ? null : visible.length === 0 ? (
         <p className="rail-card__empty">{t("home.rail.peersEmpty")}</p>
       ) : (
@@ -313,10 +339,12 @@ function PeersCard() {
           {visible.map((peer) => {
             const host = domainOf(peer.url);
             const name = peer.name?.trim() || host;
+            const logo = peer.logoUrl?.trim();
             const status = t(
               PEER_STATUS_KEYS[peer.status as keyof typeof PEER_STATUS_KEYS] ??
                 "admin.connect.peer.status.unknown",
             );
+            const label = `${name} — ${status}`;
             return (
               <li key={peer.id}>
                 <a
@@ -325,24 +353,35 @@ function PeersCard() {
                   target="_blank"
                   rel="noopener noreferrer"
                   data-status={peer.status}
-                  title={status}
+                  title={label}
+                  aria-label={label}
                 >
-                  <span className="rail-peer__body">
-                    <span className="rail-peer__name">{name}</span>
-                    {host === name ? null : <span className="rail-peer__host">{host}</span>}
-                  </span>
+                  {logo ? (
+                    <img
+                      className="rail-peer__logo"
+                      src={logo}
+                      alt=""
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <span className="rail-peer__fallback" aria-hidden="true">
+                      {(name.slice(0, 1) || "?").toUpperCase()}
+                    </span>
+                  )}
                   <span className="rail-peer__dot" data-status={peer.status} aria-hidden="true" />
-                  <span className="sr-only">{status}</span>
                 </a>
               </li>
             );
           })}
         </ul>
       )}
-      <Link to="/" search={{ tab: "circle" }} className="rail-card__link">
-        {t("home.rail.peersOpen")}
-        <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" />
-      </Link>
+      {showOpenLink ? (
+        <Link to="/" search={{ tab: "circle" }} className="rail-card__link">
+          {t("home.rail.peersOpen")}
+          <ArrowUpRight size={12} strokeWidth={2} aria-hidden="true" />
+        </Link>
+      ) : null}
     </section>
   );
 }

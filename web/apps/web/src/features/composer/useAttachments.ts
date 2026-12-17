@@ -209,22 +209,27 @@ export function useAttachments({
         return;
       }
 
-      const [first] = files;
-      if (!first) return;
-      const row: ComposerAttachment = {
-        id: crypto.randomUUID(),
-        kind,
-        name: first.name,
-        size: files.reduce((sum, file) => sum + file.size, 0),
-        status: initialStatus(files),
-        progress: 0,
-        previewFileId: null,
-        parts: [],
-        sources: files,
-        family: kind === "live" ? family : undefined,
-      };
-      commit([...rows.current, row]);
-      void start(row);
+      // A row is one asset, so a multi-image pick becomes one row per file.
+      // A Live Photo is the exception: its pair stays together in one row.
+      const groups: File[][] = kind === "live" ? [files] : files.map((file) => [file]);
+      const added: ComposerAttachment[] = groups.map((sources) => {
+        const [first] = sources;
+        if (!first) throw new Error("attachment row needs a source");
+        return {
+          id: crypto.randomUUID(),
+          kind,
+          name: first.name,
+          size: sources.reduce((sum, file) => sum + file.size, 0),
+          status: initialStatus(sources),
+          progress: 0,
+          previewFileId: null,
+          parts: [],
+          sources,
+          family: kind === "live" ? family : undefined,
+        };
+      });
+      commit([...rows.current, ...added]);
+      for (const row of added) void start(row);
     },
     [commit, start, t],
   );

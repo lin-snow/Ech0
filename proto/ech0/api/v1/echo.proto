@@ -423,6 +423,11 @@ message ListEchoesRequest {
   // status keeps "published" (the default) or "draft". Drafts are visible only
   // to the author, so a draft listing also requires mine=true.
   string status = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // author_username keeps Echoes authored by this login handle; matching is
+  // case-insensitive. An unknown handle yields an empty page. It cannot be
+  // combined with mine=true.
+  string author_username = 12 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // ListEchoesResponse is one page of the filtered timeline.

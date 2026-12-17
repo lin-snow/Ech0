@@ -1,9 +1,9 @@
 import { Button } from "@ech0/ui/button";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { ArrowUp, CheckCheck, CircleAlert, Inbox } from "lucide-react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessageKey } from "@/api/errors";
-import { EmptyState } from "@/components/ui/Page";
 import { inboxQuery, notificationKeys, unreadCountQuery, useAcknowledgeAll } from "../api";
 import type { InboxFilter } from "../model";
 import { NotificationRow } from "./NotificationRow";
@@ -18,7 +18,11 @@ export function NotificationInbox() {
   const [filter, setFilter] = useState<InboxFilter>("all");
   const unreadOnly = filter === "unread";
 
-  const { data: unreadCount = 0, isSuccess: unreadCountReady } = useQuery(unreadCountQuery);
+  const {
+    data: unreadCount = 0,
+    isPending: unreadCountPending,
+    isSuccess: unreadCountReady,
+  } = useQuery(unreadCountQuery);
   const {
     data,
     isPending,
@@ -32,7 +36,9 @@ export function NotificationInbox() {
   const acknowledgeAll = useAcknowledgeAll();
 
   const items = data?.pages.flatMap((page) => page.items) ?? [];
+  const bodyRef = useRef<HTMLDivElement | null>(null);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // New rows arrive between polls; surface them instead of reloading under the
   // viewer's thumb. The baseline moves with every observation, so only a rise
@@ -48,6 +54,10 @@ export function NotificationInbox() {
     }
     seenUnread.current = unreadCount;
   }, [unreadCount, unreadCountReady]);
+
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [filter]);
 
   useEffect(() => {
     const node = sentinelRef.current;
@@ -69,6 +79,31 @@ export function NotificationInbox() {
   const incoming = Math.min(arrivals, unreadCount);
   const showArrivals = !unreadOnly && incoming > 0;
 
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let nextIndex: number;
+    switch (event.key) {
+      case "ArrowRight":
+        nextIndex = (index + 1) % FILTERS.length;
+        break;
+      case "ArrowLeft":
+        nextIndex = (index - 1 + FILTERS.length) % FILTERS.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = FILTERS.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const nextFilter = FILTERS[nextIndex];
+    if (!nextFilter) return;
+    setFilter(nextFilter);
+    tabRefs.current[nextIndex]?.focus();
+  };
+
   const reloadNewest = () => {
     setArrivals(0);
     void queryClient.resetQueries({ queryKey: notificationKeys.inbox(unreadOnly) });
@@ -77,55 +112,82 @@ export function NotificationInbox() {
 
   return (
     <>
-      <nav
-        className="sheet-tabs sheet-tabs--center x-scrollbar"
-        aria-label={t("notifications.title")}
-      >
-        {FILTERS.map((value) => {
-          const active = filter === value;
-          const count = value === "unread" ? unreadCount : 0;
-          return (
-            <button
-              key={value}
-              type="button"
-              className="sheet-tab"
-              data-active={active || undefined}
-              aria-pressed={active}
-              onClick={() => setFilter(value)}
-            >
-              {t(`notifications.filters.${value}`)}
-              {count > 0 ? (
-                <span className="notif-tab-count" aria-hidden="true">
-                  {count > MAX_BADGE ? `${MAX_BADGE}+` : count}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </nav>
+      <div className="sheet-tabs notif-tabs-bar">
+        <div className="notif-tabs" role="tablist" aria-label={t("notifications.title")}>
+          {FILTERS.map((value, index) => {
+            const active = filter === value;
+            const count = value === "unread" ? unreadCount : 0;
+            return (
+              <button
+                key={value}
+                ref={(node) => {
+                  tabRefs.current[index] = node;
+                }}
+                id={`notifications-tab-${value}`}
+                type="button"
+                role="tab"
+                className="notif-tab"
+                data-active={active || undefined}
+                aria-selected={active}
+                aria-controls="notifications-panel"
+                tabIndex={active ? 0 : -1}
+                onClick={() => setFilter(value)}
+                onKeyDown={(event) => onTabKeyDown(event, index)}
+              >
+                {t(`notifications.filters.${value}`)}
+                {count > 0 ? (
+                  <span className="notif-tab-count" aria-hidden="true">
+                    {count > MAX_BADGE ? `${MAX_BADGE}+` : count}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
-      <div className="sheet__body x-scrollbar">
+      <div
+        ref={bodyRef}
+        id="notifications-panel"
+        role="tabpanel"
+        aria-labelledby={`notifications-tab-${filter}`}
+        className="sheet__body notif-body x-scrollbar"
+      >
         <div className="notif-toolbar">
-          <span className="text-xs text-muted">
-            {unreadCount > 0
-              ? t("notifications.unreadCount", { total: unreadCount })
-              : t("notifications.allRead")}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={unreadCount === 0 || acknowledgeAll.isPending}
-            onClick={() => acknowledgeAll.mutate()}
-          >
-            {t("notifications.actions.markAllRead")}
-          </Button>
+          {unreadCountPending ? (
+            <span className="h-3.5 w-16 animate-pulse rounded-full bg-soft" aria-hidden="true" />
+          ) : (
+            <>
+              <span className="notif-summary">
+                {unreadCount > 0 ? (
+                  <span className="notif-summary__dot" aria-hidden="true" />
+                ) : null}
+                {unreadCount > 0
+                  ? t("notifications.unreadCount", { total: unreadCount })
+                  : t("notifications.allRead")}
+              </span>
+              {unreadCount > 0 ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={acknowledgeAll.isPending}
+                  onClick={() => acknowledgeAll.mutate()}
+                >
+                  {t("notifications.actions.markAllRead")}
+                </Button>
+              ) : null}
+            </>
+          )}
         </div>
 
         {showArrivals ? (
-          <button type="button" className="notif-pill" onClick={reloadNewest}>
-            {t("notifications.actions.newArrivals", { total: incoming })}
-          </button>
+          <div className="notif-arrivals">
+            <button type="button" className="notif-pill" onClick={reloadNewest}>
+              <ArrowUp size={13} strokeWidth={2} aria-hidden="true" />
+              {t("notifications.actions.newArrivals", { total: incoming })}
+            </button>
+          </div>
         ) : null}
 
         {isPending ? (
@@ -135,16 +197,17 @@ export function NotificationInbox() {
             ))}
           </ul>
         ) : isError ? (
-          <div className="flex flex-col items-start gap-sm py-6" role="alert">
-            <p className="text-sm text-muted">{t(errorMessageKey(error))}</p>
+          <div className="notif-state" role="alert">
+            <span className="notif-state__icon notif-state__icon--danger" aria-hidden="true">
+              <CircleAlert size={18} strokeWidth={1.75} />
+            </span>
+            <p className="notif-state__title">{t(errorMessageKey(error))}</p>
             <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
               {t("notifications.actions.retry")}
             </Button>
           </div>
         ) : items.length === 0 ? (
-          <EmptyState
-            label={t(unreadOnly ? "notifications.empty.unread" : "notifications.empty.all")}
-          />
+          <NotificationEmpty unreadOnly={unreadOnly} onShowAll={() => setFilter("all")} />
         ) : (
           <>
             <ul className="notif-list">
@@ -163,13 +226,41 @@ export function NotificationInbox() {
   );
 }
 
+function NotificationEmpty({
+  unreadOnly,
+  onShowAll,
+}: {
+  unreadOnly: boolean;
+  onShowAll: () => void;
+}) {
+  const { t } = useTranslation();
+  const Icon = unreadOnly ? CheckCheck : Inbox;
+
+  return (
+    <div className="notif-state">
+      <span className="notif-state__icon" aria-hidden="true">
+        <Icon size={18} strokeWidth={1.75} />
+      </span>
+      <p className="notif-state__title">
+        {t(unreadOnly ? "notifications.empty.unread" : "notifications.empty.all")}
+      </p>
+      <p className="notif-state__hint">{t("notifications.description")}</p>
+      {unreadOnly ? (
+        <Button type="button" variant="outline" size="sm" onClick={onShowAll}>
+          {t("notifications.actions.viewAll")}
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 function NotificationSkeleton() {
   return (
     <li className="notif-row" aria-hidden="true">
-      <span className="size-8 shrink-0 animate-pulse bg-soft" />
-      <span className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="h-3.5 w-2/3 animate-pulse bg-soft" />
-        <span className="h-3 w-11/12 animate-pulse bg-soft" />
+      <span className="size-9 shrink-0 animate-pulse rounded-full bg-soft" />
+      <span className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5">
+        <span className="h-3.5 w-2/3 animate-pulse rounded-full bg-soft" />
+        <span className="h-3 w-11/12 animate-pulse rounded-full bg-soft" />
       </span>
     </li>
   );

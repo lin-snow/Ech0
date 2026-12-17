@@ -1,15 +1,20 @@
 const MEDIA_FOCUS_EVENT = "ech0:media-focus";
 const LIVE_PHOTO_STOP_EVENT = "ech0:live-photo-stop";
 
+/** Pauses every playing audio and video, optionally sparing one element. */
+function pauseAllMedia(except?: HTMLMediaElement): void {
+  for (const media of document.querySelectorAll<HTMLMediaElement>("audio, video")) {
+    if (media !== except && !media.paused) media.pause();
+  }
+}
+
 /**
  * Gives one audible media element the floor: every other media element pauses
  * and sound-playing Live Photos return to their still.
  */
 export function claimMediaFocus(owner: HTMLMediaElement): void {
   document.dispatchEvent(new CustomEvent<HTMLMediaElement>(MEDIA_FOCUS_EVENT, { detail: owner }));
-  for (const media of document.querySelectorAll<HTMLMediaElement>("audio, video")) {
-    if (media !== owner && !media.paused) media.pause();
-  }
+  pauseAllMedia(owner);
 }
 
 /** Subscribes to audible media taking focus; returns the cleanup function. */

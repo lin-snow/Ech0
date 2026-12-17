@@ -181,6 +181,37 @@ func TestEchoAggregateLifecycle(t *testing.T) {
 	}
 }
 
+func TestListPageFiltersByAuthorAndVisibility(t *testing.T) {
+	f := newEchoFixture(t)
+	ctx := context.Background()
+	alice := createUser(t, f.users)
+	bob := createUser(t, f.users)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+
+	publicAlice := entity.NewEcho(entity.EchoID(uuid.NewV7()), alice.ID, now)
+	publicAlice.Visibility = entity.VisibilityPublic
+	publicAlice.Content = "alice public"
+	privateAlice := entity.NewEcho(entity.EchoID(uuid.NewV7()), alice.ID, now.Add(time.Second))
+	privateAlice.Visibility = entity.VisibilityPrivate
+	privateAlice.Content = "alice private"
+	bobEcho := entity.NewEcho(entity.EchoID(uuid.NewV7()), bob.ID, now.Add(2*time.Second))
+	bobEcho.Visibility = entity.VisibilityPublic
+	bobEcho.Content = "bob public"
+	for _, echo := range []entity.Echo{publicAlice, privateAlice, bobEcho} {
+		if err := f.echoes.Create(ctx, echo); err != nil {
+			t.Fatalf("create echo %q: %v", echo.Content, err)
+		}
+	}
+
+	page, err := f.echoes.ListPage(ctx, echofeat.EchoFilter{AuthorID: &alice.ID, Limit: 10})
+	if err != nil {
+		t.Fatalf("list by author: %v", err)
+	}
+	if len(page.Items) != 1 || page.Items[0].ID != publicAlice.ID {
+		t.Fatalf("by author = %+v, want only the public alice echo", page.Items)
+	}
+}
+
 func TestEchoVisibilityByViewer(t *testing.T) {
 	f := newEchoFixture(t)
 	ctx := context.Background()

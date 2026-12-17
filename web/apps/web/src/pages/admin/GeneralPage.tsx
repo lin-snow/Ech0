@@ -54,7 +54,6 @@ const FIELD_TAB: Record<keyof SystemSettings, GeneralTab> = {
   icp: "appearance",
   privacyPolicy: "appearance",
   showPrivacyFooter: "appearance",
-  metingApi: "custom",
   customCss: "custom",
   customJs: "custom",
 };
@@ -341,10 +340,10 @@ function SystemSettingsForm({ setting }: SystemSettingsFormProps) {
                   <img
                     src={api.files.contentURL(logoFileId)}
                     alt=""
-                    className="size-11 rounded-control border border-line object-cover"
+                    className="size-11 rounded-full border border-line object-cover"
                   />
                 ) : (
-                  <span className="flex size-11 items-center justify-center rounded-control border border-dashed border-line text-[0.6rem] leading-tight text-muted">
+                  <span className="flex size-11 items-center justify-center rounded-full border border-dashed border-line text-[0.6rem] leading-tight text-muted">
                     {t("admin.general.logo.empty")}
                   </span>
                 )}
@@ -478,23 +477,6 @@ function SystemSettingsForm({ setting }: SystemSettingsFormProps) {
       >
         <SettingsGroup>
           <SettingsList>
-            <SettingsRow
-              label={t("admin.general.fields.metingApi.label")}
-              description={t("admin.general.fields.metingApi.description")}
-              htmlFor="metingApi"
-            >
-              <Field invalid={Boolean(errors.metingApi)}>
-                <Input
-                  id="metingApi"
-                  type="url"
-                  inputMode="url"
-                  aria-invalid={Boolean(errors.metingApi) || undefined}
-                  {...form.register("metingApi")}
-                />
-                <FieldError>{errors.metingApi?.message}</FieldError>
-              </Field>
-            </SettingsRow>
-
             <SettingsRow
               label={t("admin.general.fields.customCss.label")}
               description={t("admin.general.fields.customCss.description")}

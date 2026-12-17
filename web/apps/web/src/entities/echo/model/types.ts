@@ -63,6 +63,17 @@ export interface EchoMediaFile {
   mimeType: string;
   /** Set for the movie half of a Live Photo pair. */
   motionGroupId?: string;
+  /** Measured playback length when the file metadata carries it. */
+  durationMs?: number;
+  /** Measured pixel dimensions for a standalone movie. */
+  width?: number;
+  height?: number;
+}
+
+/** Where a standalone clip was when its card handed over to the viewer. */
+export interface EchoVideoPlayback {
+  currentTime: number;
+  playing: boolean;
 }
 
 export interface EchoDocument {

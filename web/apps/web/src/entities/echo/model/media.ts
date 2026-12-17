@@ -30,8 +30,13 @@ export interface AttachmentFileLike {
   version?: string;
   meta?: {
     image?: { width?: number; height?: number; motion?: MotionLike | null };
-    video?: { motion?: MotionLike | null };
-    audio?: unknown;
+    video?: {
+      width?: number;
+      height?: number;
+      duration?: string;
+      motion?: MotionLike | null;
+    };
+    audio?: { duration?: string } | null;
     document?: unknown;
   };
 }
@@ -43,6 +48,17 @@ export interface AttachmentLike {
 
 function positive(value: number | undefined): number | undefined {
   return typeof value === "number" && value > 0 ? value : undefined;
+}
+
+/** Reads the protobuf JSON form of a duration such as `"12.5s"` into milliseconds. */
+function durationMsFromProto(duration: string | undefined): number | undefined {
+  if (!duration) return undefined;
+  const match = /^(\d+)(?:\.(\d{1,9}))?s$/.exec(duration.trim());
+  if (!match) return undefined;
+  const seconds = Number(match[1]);
+  const fraction = match[2] ? Number(`0.${match[2]}`) : 0;
+  const ms = Math.round((seconds + fraction) * 1000);
+  return Number.isFinite(ms) && ms > 0 ? ms : undefined;
 }
 
 function categoryOf(file: AttachmentFileLike): "image" | "video" | "audio" | "document" {
@@ -150,18 +166,23 @@ export function resolveMediaPlan(
         src,
         name: displayName(file),
         mimeType: file.mimeType ?? "",
+        durationMs: durationMsFromProto(file.meta?.audio?.duration),
       });
       continue;
     }
 
     if (category === "video") {
       if (suppressMedia) continue;
+      const videoMeta = file.meta?.video;
       video.push({
         id: file.id,
         src,
         name: displayName(file),
         mimeType: file.mimeType ?? "",
-        motionGroupId: motionGroupId(file.meta?.video?.motion),
+        motionGroupId: motionGroupId(videoMeta?.motion),
+        durationMs: durationMsFromProto(videoMeta?.duration),
+        width: positive(videoMeta?.width),
+        height: positive(videoMeta?.height),
       });
       continue;
     }

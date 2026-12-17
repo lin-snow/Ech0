@@ -2,7 +2,7 @@ import type { Echo, Visibility } from "@ech0/api-client";
 import { Button } from "@ech0/ui/button";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ech0/ui/menu";
 import { useQueryClient } from "@tanstack/react-query";
-import { Copy, Eye, ImagePlus, MoreHorizontal, Trash2 } from "lucide-react";
+import { ArrowLeft, Copy, Eye, ImagePlus, MoreHorizontal, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
@@ -41,6 +41,7 @@ import { ArticlePreviewDialog } from "./ArticlePreviewDialog";
 interface ArticleEditorProps {
   echo: Echo;
   onDeleted: () => void;
+  onClose?: () => void;
   onStatusChange?: (status: "draft" | "published", id: string) => void;
 }
 
@@ -52,7 +53,12 @@ function discardFiles(ids: readonly string[]) {
   for (const id of ids) void api.files.remove(id).catch(() => {});
 }
 
-export function ArticleEditor({ echo, onDeleted, onStatusChange }: ArticleEditorProps) {
+export function ArticleEditor({
+  echo,
+  onDeleted,
+  onClose,
+  onStatusChange,
+}: ArticleEditorProps) {
   const { t, i18n } = useTranslation();
   const echoId = echo.id ?? "";
   const queryClient = useQueryClient();
@@ -339,11 +345,24 @@ export function ArticleEditor({ echo, onDeleted, onStatusChange }: ArticleEditor
   return (
     <div className="article-studio__editor">
       <header className="flex shrink-0 items-center gap-sm border-b border-[var(--border-subtle)] px-lg py-3">
+        {onClose ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="shrink-0"
+            aria-label={t("nav.back")}
+            title={t("nav.back")}
+            onClick={onClose}
+          >
+            <ArrowLeft className="size-4" />
+          </Button>
+        ) : null}
         <span
           className={
             status === "published"
-              ? "shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
-              : "shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+              ? "hidden shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)] sm:inline"
+              : "hidden shrink-0 border border-[var(--border-subtle)] bg-[var(--bg-muted)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] sm:inline"
           }
         >
           {t(
@@ -445,15 +464,25 @@ export function ArticleEditor({ echo, onDeleted, onStatusChange }: ArticleEditor
           trigger={
             <button
               type="button"
-              title={t("articles.studio.tags")}
+              title={
+                state.tags.length > 0
+                  ? state.tags.map((tag) => `#${tag.label}`).join(" ")
+                  : t("articles.studio.tags")
+              }
               aria-label={t("articles.studio.tags")}
-              className="inline-flex size-8 shrink-0 items-center justify-center border-0 bg-transparent text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              className="inline-flex size-8 shrink-0 items-center justify-center gap-0.5 border-0 bg-transparent text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <span className="text-sm font-medium">#</span>
+              {state.tags.length > 0 ? (
+                <span className="text-micro font-semibold leading-none text-accent">
+                  {state.tags.length}
+                </span>
+              ) : null}
             </button>
           }
           selected={state.tags}
           onToggle={toggleTag}
+          side="bottom"
         />
 
         <VisibilityMenu

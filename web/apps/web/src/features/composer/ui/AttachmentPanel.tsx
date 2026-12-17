@@ -19,6 +19,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api/client";
 import { isImageMedia, isVideoMedia } from "@/lib/media/heic/detect";
 import { toast } from "@/lib/toast";
+import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import {
   MEDIA_ACCEPT,
   MEDIA_LIMITS,
@@ -69,6 +70,8 @@ interface LivePair {
 
 const EMPTY_PAIR: LivePair = { image: null, video: null };
 
+type PendingRemoval = { kind: "remove"; row: ComposerAttachment } | { kind: "clear" };
+
 /**
  * The attachment editor: pick one media kind, then fill it by drag, paste, or
  * the file picker. Uploads start on add; the grid shows what each row is doing.
@@ -79,6 +82,7 @@ export function AttachmentPanel({ drafts, onBack }: AttachmentPanelProps) {
   const [family, setFamily] = useState<LivePhotoFamily>("android");
   const [dragging, setDragging] = useState<"single" | PairSlot | null>(null);
   const [pair, setPair] = useState<LivePair>(EMPTY_PAIR);
+  const [pendingRemoval, setPendingRemoval] = useState<PendingRemoval | null>(null);
   const pairRef = useRef<LivePair>(EMPTY_PAIR);
   const inputRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -186,7 +190,13 @@ export function AttachmentPanel({ drafts, onBack }: AttachmentPanelProps) {
           <ArrowLeft size={14} strokeWidth={1.75} aria-hidden="true" />
           {t("composer.back")}
         </Button>
-        <Button type="button" size="sm" variant="ghost" disabled={!locked} onClick={drafts.clear}>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          disabled={!locked}
+          onClick={() => setPendingRemoval({ kind: "clear" })}
+        >
           {t("composer.clear")}
         </Button>
       </header>
@@ -335,7 +345,7 @@ export function AttachmentPanel({ drafts, onBack }: AttachmentPanelProps) {
                 row={row}
                 first={index === 0}
                 last={index === drafts.attachments.length - 1}
-                onRemove={() => drafts.remove(row.id)}
+                onRemove={() => setPendingRemoval({ kind: "remove", row })}
                 onRetry={() => drafts.retry(row.id)}
                 onMove={(direction) => drafts.move(row.id, direction)}
               />
@@ -343,6 +353,38 @@ export function AttachmentPanel({ drafts, onBack }: AttachmentPanelProps) {
           </ul>
         )}
       </div>
+
+      <ConfirmDialog
+        open={pendingRemoval !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingRemoval(null);
+        }}
+        title={t(
+          pendingRemoval?.kind === "clear"
+            ? "composer.attachment.clearTitle"
+            : "composer.attachment.removeTitle",
+        )}
+        description={
+          pendingRemoval?.kind === "clear"
+            ? t("composer.attachment.clearDescription")
+            : t("composer.attachment.removeDescription", {
+                name: pendingRemoval?.row.name ?? "",
+              })
+        }
+        cancelLabel={t("common.cancel")}
+        confirmLabel={t(
+          pendingRemoval?.kind === "clear"
+            ? "composer.attachment.clearConfirm"
+            : "composer.attachment.removeConfirm",
+        )}
+        tone="danger"
+        onConfirm={() => {
+          if (!pendingRemoval) return;
+          if (pendingRemoval.kind === "clear") drafts.clear();
+          else drafts.remove(pendingRemoval.row.id);
+          setPendingRemoval(null);
+        }}
+      />
     </div>
   );
 }
@@ -366,17 +408,7 @@ function AttachmentTile({
 
   return (
     <li className="relative aspect-square overflow-hidden border border-line" title={row.name}>
-      {row.previewFileId ? (
-        <img
-          src={api.files.contentURL(row.previewFileId)}
-          alt={row.name}
-          className="size-full object-cover"
-        />
-      ) : (
-        <span className="flex size-full items-center justify-center text-muted [&_svg]:size-6">
-          {KIND_ICONS[row.kind]}
-        </span>
-      )}
+      <AttachmentPreview row={row} />
 
       {row.status === "preparing" ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-xs bg-page/95 p-xs text-center">
@@ -434,6 +466,46 @@ function AttachmentTile({
       </div>
     </li>
   );
+}
+
+function AttachmentPreview({ row }: { row: ComposerAttachment }) {
+  if (!row.previewFileId) {
+    return (
+      <span className="flex size-full items-center justify-center text-muted [&_svg]:size-6">
+        {KIND_ICONS[row.kind]}
+      </span>
+    );
+  }
+  const src = api.files.contentURL(row.previewFileId);
+  if (row.kind === "video") {
+    return (
+      <video
+        src={src}
+        aria-label={row.name}
+        muted
+        autoPlay
+        loop
+        playsInline
+        preload="metadata"
+        className="size-full bg-soft object-cover"
+      />
+    );
+  }
+  if (row.kind === "audio") {
+    return (
+      <span className="flex size-full flex-col items-center justify-center gap-xs p-xs pb-7 text-muted">
+        <Music2 size={24} strokeWidth={1.5} aria-hidden="true" />
+        <audio
+          src={src}
+          aria-label={row.name}
+          controls
+          preload="metadata"
+          className="w-full"
+        />
+      </span>
+    );
+  }
+  return <img src={src} alt={row.name} className="size-full object-cover" />;
 }
 
 function LivePairSlot({

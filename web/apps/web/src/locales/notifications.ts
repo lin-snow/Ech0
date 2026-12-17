@@ -11,9 +11,10 @@ const en = {
   },
   actions: {
     markRead: "Mark as read",
-    markAllRead: "Mark all read",
+    markAllRead: "Mark all as read",
     retry: "Try again",
     newArrivals: "{{total}} new",
+    viewAll: "View all notifications",
   },
   empty: {
     all: "Nothing to read yet.",
@@ -60,16 +61,17 @@ const zh: DeepStringify<typeof en> = {
   title: "通知",
   description: "评论回复、点赞和系统消息会出现在这里。",
   unreadCount: "{{total}} 条未读",
-  allRead: "全部已读",
+  allRead: "已全部读完",
   filters: {
     all: "全部",
     unread: "未读",
   },
   actions: {
     markRead: "标为已读",
-    markAllRead: "全部已读",
+    markAllRead: "全部标为已读",
     retry: "重试",
     newArrivals: "{{total}} 条新通知",
+    viewAll: "查看全部通知",
   },
   empty: {
     all: "暂时没有通知。",

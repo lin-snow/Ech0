@@ -1,7 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useMatchRoute, useNavigate } from "@tanstack/react-router";
 import { Dialog, DialogContent, DialogTitle } from "@ech0/ui/dialog";
-import { Plus, ScanFace, type LucideIcon } from "lucide-react";
+import { Plus, RefreshCw, ScanFace, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type AnimationEvent, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { Session } from "@ech0/api-client";
@@ -9,6 +9,7 @@ import { api } from "@/api/client";
 import { useInstanceIdentity } from "@/api/queries";
 import { sessionQuery } from "@/api/session";
 import { BrandMark } from "@/components/ui/Brand";
+import { connectFeedKey } from "@/entities/echo";
 import { EchoComposer } from "@/features/composer";
 import { unreadCountQuery } from "@/features/notifications/api";
 import { isAdministrator } from "@/lib/auth";
@@ -76,7 +77,7 @@ function NavGlyph({
  *   the left column has already given up its labels at 1024px.
  *
  * Below 640px the left column becomes a bottom tab bar: the same primary
- * destinations, icons only, one row above the phone's safe area.
+ * destinations, icon over label, above the phone's safe area.
  *
  * Signed-out public pages use `ExploreShell`, so the public reading surface
  * keeps one layout from the landing page into its detail and index routes.
@@ -91,14 +92,18 @@ export function HomeShell({
 }) {
   const { data: session = null } = useQuery(sessionQuery);
   const explore = useLocation({ select: (location) => location.pathname === "/explore" });
+  const circle = useLocation({
+    select: (location) =>
+      location.pathname === "/" && new URLSearchParams(location.searchStr).get("tab") === "circle",
+  });
 
   return session ? (
-    <MemberShell session={session} overlay={overlay} explore={explore}>
+    <MemberShell session={session} overlay={overlay} explore={explore} circle={circle}>
       {children}
     </MemberShell>
   ) : (
-    <ExploreShell titleAs="span">
-      {explore ? children : <div className="explore-body">{children}</div>}
+    <ExploreShell titleAs="span" overlay={overlay}>
+      {explore || overlay ? children : <div className="explore-body">{children}</div>}
     </ExploreShell>
   );
 }
@@ -107,11 +112,13 @@ function MemberShell({
   session,
   overlay,
   explore,
+  circle,
   children,
 }: {
   session: Session;
   overlay: boolean;
   explore: boolean;
+  circle: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -156,6 +163,8 @@ function MemberShell({
             <header className="app-center__head">
               {lead ? (
                 <CenterBarLeadContent lead={lead} />
+              ) : circle ? (
+                <CircleBar />
               ) : (
                 <Link to="/" className="app-center__brand" aria-label={label}>
                   <span className="app-center__logo">
@@ -180,6 +189,7 @@ function MemberShell({
             identity={identity}
             administrator={isAdministrator(session)}
             inert={overlay || undefined}
+            circle={circle}
           />
         </div>
       )}
@@ -208,7 +218,36 @@ function MemberShell({
   );
 }
 
-/** A member's phone navigation: the same destinations as the sidebar, icons only. */
+/** The Circle's centre bar: its name, description, and refresh in the bar. */
+function CircleBar() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const fetching = useIsFetching({ queryKey: connectFeedKey }) > 0;
+
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <h1 className="app-center__title">{t("home.circle")}</h1>
+        <p className="app-center__subtitle">{t("hub.description")}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => void queryClient.invalidateQueries({ queryKey: connectFeedKey })}
+        disabled={fetching}
+        aria-label={t("hub.refresh")}
+        title={t("hub.refresh")}
+        className="grid size-8 shrink-0 place-items-center rounded-pill border border-transparent text-ink-2 transition-colors hover:border-line hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-50"
+      >
+        <RefreshCw
+          className={fetching ? "size-4 animate-spin motion-reduce:animate-none" : "size-4"}
+          aria-hidden="true"
+        />
+      </button>
+    </div>
+  );
+}
+
+/** A member's phone navigation: the same destinations as the sidebar, icon over label. */
 function TabBar({ session, unreadCount }: { session: Session; unreadCount: number }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -247,9 +286,10 @@ function TabBar({ session, unreadCount }: { session: Session; unreadCount: numbe
             }}
           >
             <span className="app-tabbar__glyph">
-              <NavGlyph icon={Icon} size={20} />
+              <NavGlyph icon={Icon} size={22} />
               {unread ? <span className="app-tabbar__dot" aria-hidden="true" /> : null}
             </span>
+            <span className="app-tabbar__label">{t(labelKey)}</span>
           </Link>
         );
       })}
@@ -266,8 +306,9 @@ function TabBar({ session, unreadCount }: { session: Session; unreadCount: numbe
         }}
       >
         <span className="app-tabbar__glyph">
-          <Avatar src={avatarUrl ?? ""} fallback={initial} aria-hidden="true" className="size-7" />
+          <Avatar src={avatarUrl ?? ""} fallback={initial} aria-hidden="true" className="size-6" />
         </span>
+        <span className="app-tabbar__label">{t("nav.settings")}</span>
       </button>
     </nav>
   );

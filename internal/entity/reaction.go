@@ -27,11 +27,20 @@ func (r Reaction) HasOneActor() bool {
 type ReactionType string
 
 const (
-	ReactionHaha  ReactionType = "haha"
-	ReactionWow   ReactionType = "wow"
-	ReactionSad   ReactionType = "sad"
-	ReactionCry   ReactionType = "cry"
-	ReactionParty ReactionType = "party"
+	ReactionHaha      ReactionType = "haha"
+	ReactionWow       ReactionType = "wow"
+	ReactionSad       ReactionType = "sad"
+	ReactionCry       ReactionType = "cry"
+	ReactionParty     ReactionType = "party"
+	ReactionFullMoon  ReactionType = "full_moon"
+	ReactionNewMoon   ReactionType = "new_moon"
+	ReactionFire      ReactionType = "fire"
+	ReactionMindBlown ReactionType = "mind_blown"
+	ReactionMelon     ReactionType = "melon"
+	ReactionDead      ReactionType = "dead"
+	ReactionThink     ReactionType = "think"
+	ReactionEyes      ReactionType = "eyes"
+	ReactionClown     ReactionType = "clown"
 )
 
 // ReactionEmoji is one selectable reaction, in display order.
@@ -46,6 +55,15 @@ var reactionCatalog = []ReactionEmoji{
 	{ReactionSad, "😢"},
 	{ReactionCry, "😭"},
 	{ReactionParty, "🎉"},
+	{ReactionFullMoon, "🌝"},
+	{ReactionNewMoon, "🌚"},
+	{ReactionFire, "🔥"},
+	{ReactionMindBlown, "🤯"},
+	{ReactionMelon, "🍉"},
+	{ReactionDead, "💀"},
+	{ReactionThink, "🤔"},
+	{ReactionEyes, "👀"},
+	{ReactionClown, "🤡"},
 }
 
 // ReactionCatalog returns the fixed catalog in display order. The copy keeps

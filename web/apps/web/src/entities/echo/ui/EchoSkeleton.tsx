@@ -10,7 +10,9 @@ export function EchoSkeleton({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        "flex items-start gap-md border-b border-line px-lg pt-3.5 pb-md",
+        "relative flex items-start gap-md px-lg pt-3.5 pb-md",
+        "before:pointer-events-none before:absolute before:inset-x-[0.5px] before:bottom-0 before:h-px",
+        "before:shadow-[inset_0_-0.5px_0_0_var(--border-divider)] before:content-['']",
         className,
       )}
     >

@@ -2,7 +2,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { EchoLikePage, EchoQuery } from "@ech0/api-client";
 import { api } from "@/api/client";
 import type { EchoView } from "../model/types";
-import { echoKeys, type EchoListFilters } from "./keys";
+import { echoKeys, normalizeAuthorUsername, type EchoListFilters } from "./keys";
 import { presentEcho } from "./present";
 
 const PAGE_SIZE = 20;
@@ -18,6 +18,7 @@ function toWireQuery(filters: EchoListFilters): EchoQuery {
     tagIds: filters.tagIds,
     visibility: filters.visibility,
     mine: filters.mine,
+    authorUsername: normalizeAuthorUsername(filters.authorUsername) || undefined,
     kind: filters.kind,
     status: filters.status,
   };
@@ -163,12 +164,15 @@ export interface ConnectFeedPageView {
 
 const CONNECT_PAGE_SIZE = 24;
 
+/** Shared by the Circle feed and the centre bar's refresh control. */
+export const connectFeedKey = ["connect", "feed"] as const;
+
 /**
  * The merged peer stream. Each Echo is presented against its own origin, so
  * attachment ids resolve on the instance that owns them.
  */
 export const connectFeedQuery = infiniteQueryOptions({
-  queryKey: ["connect", "feed"] as const,
+  queryKey: connectFeedKey,
   queryFn: async ({ pageParam }): Promise<ConnectFeedPageView> => {
     const page = await api.connect.feed({
       pageSize: CONNECT_PAGE_SIZE,

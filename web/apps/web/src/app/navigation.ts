@@ -7,7 +7,6 @@ import {
   Globe,
   HardDrive,
   Home,
-  Info,
   KeyRound,
   MessageSquare,
   Palette,
@@ -40,8 +39,8 @@ export interface NavItem {
 export const NAV_ITEMS: readonly NavItem[] = [
   { to: "/", labelKey: "nav.timeline", icon: Home, exact: true },
   { to: "/explore", labelKey: "nav.explore", icon: Compass },
-  { to: "/notifications", labelKey: "nav.notifications", icon: Bell },
   { to: "/articles", labelKey: "nav.articles", icon: FileText },
+  { to: "/notifications", labelKey: "nav.notifications", icon: Bell },
 ];
 
 export interface SectionNavItem {
@@ -65,12 +64,7 @@ export const SETTINGS_NAV: readonly SectionNavGroup[] = [
       { to: "/settings/profile", labelKey: "settings.sections.profile", icon: User },
       { to: "/settings/security", labelKey: "settings.sections.security", icon: Fingerprint },
       { to: "/settings/appearance", labelKey: "settings.sections.appearance", icon: Palette },
-      {
-        to: "/settings/notifications",
-        labelKey: "settings.sections.notifications",
-        icon: Bell,
-      },
-      { to: "/settings/about", labelKey: "settings.sections.about", icon: Info },
+      { to: "/settings/notifications", labelKey: "settings.sections.notifications", icon: Bell },
     ],
   },
 ];

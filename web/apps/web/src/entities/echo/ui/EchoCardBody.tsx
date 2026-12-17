@@ -15,6 +15,13 @@ export interface EchoCardBodyProps {
   priority?: boolean;
   /** `feed` uses the timeline's tight line rhythm; `reading` opens it up. */
   density?: "feed" | "reading";
+  /** Surfaces with their own visibility badge turn the private note off. */
+  showPrivateNote?: boolean;
+  /**
+   * Link an article title to its reading page. Turn off for remote Echoes:
+   * the row's source link is the only way off the instance.
+   */
+  linkTitle?: boolean;
   className?: string;
 }
 
@@ -29,11 +36,14 @@ export function EchoCardBody({
   clamp = false,
   priority = false,
   density = "reading",
+  showPrivateNote = true,
+  linkTitle = true,
   className,
 }: EchoCardBodyProps) {
   const { t } = useTranslation();
   const openImage = useImageLightbox();
   const profile = echo.kind === "article" ? "article" : "echo";
+  const hasProse = echo.blocks.some((block) => block.kind === "markdown");
 
   return (
     <div className={cn("flex flex-col", density === "feed" ? "gap-xs" : "gap-md", className)}>
@@ -43,7 +53,7 @@ export function EchoCardBody({
           aria-haspopup="dialog"
           aria-label={t("echoCard.openImage")}
           onClick={() => openImage([{ src: echo.coverUrl, alt: echo.title }], 0)}
-          className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="block w-full cursor-zoom-in outline-none"
         >
           <img
             src={echo.coverUrl}
@@ -55,12 +65,16 @@ export function EchoCardBody({
       ) : null}
 
       {echo.kind === "article" && echo.title ? (
-        <EchoDetailLink
-          echo={echo}
-          className="text-title font-semibold tracking-title text-ink hover:underline"
-        >
-          {echo.title}
-        </EchoDetailLink>
+        linkTitle ? (
+          <EchoDetailLink
+            echo={echo}
+            className="text-title font-semibold tracking-title text-ink hover:underline"
+          >
+            {echo.title}
+          </EchoDetailLink>
+        ) : (
+          <span className="text-title font-semibold tracking-title text-ink">{echo.title}</span>
+        )
       ) : null}
 
       {echo.blocks.map((block, index) =>
@@ -76,15 +90,24 @@ export function EchoCardBody({
         ) : null,
       )}
 
-      {echo.extension ? <EchoExtension extension={echo.extension} /> : null}
+      {echo.extension ? (
+        <div className={cn(hasProse && "mt-sm")}>
+          <EchoExtension extension={echo.extension} />
+        </div>
+      ) : null}
 
       {echo.blocks.map((block, index) =>
         block.kind === "attachments" ? (
-          <EchoMedia key={`media-${index}`} plan={block.plan} priority={priority} />
+          <EchoMedia
+            key={`media-${index}`}
+            plan={block.plan}
+            priority={priority}
+            className={cn(hasProse && "mt-sm")}
+          />
         ) : null,
       )}
 
-      {echo.isPrivate ? (
+      {showPrivateNote && echo.isPrivate ? (
         <p className="text-micro text-muted">{t("echoCard.private")}</p>
       ) : null}
     </div>

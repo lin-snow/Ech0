@@ -9,20 +9,22 @@ import {
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { EchoLivePhoto } from "@/entities/echo";
-import type { EchoAttachmentPlan } from "@/entities/echo";
+import { EchoLivePhoto, EchoVideoPlayer } from "@/entities/echo";
+import type {
+  EchoAttachmentPlan,
+  EchoMediaFile,
+  EchoVideoPlayback,
+} from "@/entities/echo";
 import { stopAllLivePhotos } from "@/lib/mediaFocus";
 
 const ARROW_SIZE = 40;
 const EDGE_INSET = 4;
 
-export interface ViewerSession {
-  key: number;
-  plan: EchoAttachmentPlan;
-  index: number;
-}
+export type ViewerSession =
+  | { key: number; kind: "gallery"; plan: EchoAttachmentPlan; index: number }
+  | { key: number; kind: "video"; file: EchoMediaFile; playback?: EchoVideoPlayback };
 
-export interface ImageViewerProps {
+export interface MediaViewerProps {
   open: boolean;
   session: ViewerSession | null;
   onOpenChange: (open: boolean) => void;
@@ -30,25 +32,33 @@ export interface ImageViewerProps {
 }
 
 /**
- * The full-screen image viewer: a snap carousel with the active image centred,
- * neighbours peeking in, and controls floating beside the active slide.
+ * The full-screen media viewer. Images use a snap carousel with the active
+ * image centred and neighbours peeking in; standalone clips play in the same
+ * dialog with the player controls mounted once at full size.
  */
-export function ImageViewer({
+export function MediaViewer({
   open,
   session,
   onOpenChange,
   onOpenChangeComplete,
-}: ImageViewerProps) {
+}: MediaViewerProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} onOpenChangeComplete={onOpenChangeComplete}>
       <DialogPortal>
         <DialogBackdrop className="bg-page" />
         <DialogPopup className="echo-viewer top-0 left-0 h-dvh max-h-none w-screen max-w-none translate-x-0 translate-y-0 gap-0 overflow-hidden rounded-none border-0 bg-page p-0 text-ink shadow-none">
-          {session ? (
-            <ImageViewerGallery
+          {session?.kind === "gallery" ? (
+            <GalleryViewer
               key={session.key}
               plan={session.plan}
               initialIndex={session.index}
+              onDismiss={() => onOpenChange(false)}
+            />
+          ) : session?.kind === "video" ? (
+            <VideoViewer
+              key={session.key}
+              file={session.file}
+              playback={session.playback}
               onDismiss={() => onOpenChange(false)}
             />
           ) : null}
@@ -58,13 +68,65 @@ export function ImageViewer({
   );
 }
 
-interface ImageViewerGalleryProps {
+function ViewerCloseButton({ label }: { label: string }) {
+  return (
+    <DialogClose
+      type="button"
+      aria-label={label}
+      className="echo-viewer__close flex size-10 cursor-pointer items-center justify-center rounded-pill bg-viewer-control text-overlay-ink transition duration-150 ease-standard hover:bg-viewer-control-hover active:scale-95 motion-reduce:transition-none after:absolute after:-inset-1 after:content-['']"
+    >
+      <X size={18} strokeWidth={1.8} aria-hidden="true" />
+    </DialogClose>
+  );
+}
+
+function VideoViewer({
+  file,
+  playback,
+  onDismiss,
+}: {
+  file: EchoMediaFile;
+  playback?: EchoVideoPlayback;
+  onDismiss: () => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <DialogTitle className="sr-only">{t("echoCard.videoViewerLabel")}</DialogTitle>
+      <div className="echo-viewer__top">
+        <p
+          className="echo-viewer__position max-w-[60vw] truncate text-meta text-muted"
+          title={file.name}
+        >
+          {file.name}
+        </p>
+        <ViewerCloseButton label={t("echoCard.closeVideo")} />
+      </div>
+      <div
+        className="echo-viewer__video-stage"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) onDismiss();
+        }}
+      >
+        <EchoVideoPlayer
+          file={file}
+          variant="viewer"
+          initialTime={playback?.currentTime ?? 0}
+          autoPlay={playback?.playing ?? false}
+        />
+      </div>
+    </>
+  );
+}
+
+interface GalleryViewerProps {
   plan: EchoAttachmentPlan;
   initialIndex: number;
   onDismiss: () => void;
 }
 
-function ImageViewerGallery({ plan, initialIndex, onDismiss }: ImageViewerGalleryProps) {
+function GalleryViewer({ plan, initialIndex, onDismiss }: GalleryViewerProps) {
   const { t } = useTranslation();
   const images = plan.images;
   const count = images.length;
@@ -242,13 +304,7 @@ function ImageViewerGallery({ plan, initialIndex, onDismiss }: ImageViewerGaller
             {t("echoCard.imagePosition", { index: activeIndex + 1, count })}
           </p>
         ) : null}
-        <DialogClose
-          type="button"
-          aria-label={t("echoCard.closeImage")}
-          className="echo-viewer__close flex size-10 cursor-pointer items-center justify-center rounded-pill bg-viewer-control text-overlay-ink transition duration-150 ease-standard hover:bg-viewer-control-hover active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none after:absolute after:-inset-1 after:content-['']"
-        >
-          <X size={18} strokeWidth={1.8} aria-hidden="true" />
-        </DialogClose>
+        <ViewerCloseButton label={t("echoCard.closeImage")} />
       </div>
 
       <div
@@ -306,7 +362,7 @@ function ImageViewerGallery({ plan, initialIndex, onDismiss }: ImageViewerGaller
             disabled={activeIndex === 0}
             onClick={() => goTo(activeIndex - 1)}
             style={{ left: `max(${arrowInset}px, env(safe-area-inset-left, 0px))` }}
-            className="echo-viewer__arrow flex size-10 cursor-pointer items-center justify-center rounded-pill bg-viewer-control text-overlay-ink transition duration-150 ease-standard hover:bg-viewer-control-hover active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-default disabled:opacity-35 motion-reduce:transition-none after:absolute after:-inset-1 after:content-['']"
+            className="echo-viewer__arrow flex size-10 cursor-pointer items-center justify-center rounded-pill bg-viewer-control text-overlay-ink transition duration-150 ease-standard hover:bg-viewer-control-hover active:scale-95 disabled:cursor-default disabled:opacity-35 motion-reduce:transition-none after:absolute after:-inset-1 after:content-['']"
           >
             <ChevronLeft size={20} strokeWidth={1.8} aria-hidden="true" />
           </button>
@@ -316,7 +372,7 @@ function ImageViewerGallery({ plan, initialIndex, onDismiss }: ImageViewerGaller
             disabled={activeIndex === count - 1}
             onClick={() => goTo(activeIndex + 1)}
             style={{ right: `max(${arrowInset}px, env(safe-area-inset-right, 0px))` }}
-            className="echo-viewer__arrow flex size-10 cursor-pointer items-center justify-center rounded-pill bg-viewer-control text-overlay-ink transition duration-150 ease-standard hover:bg-viewer-control-hover active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-default disabled:opacity-35 motion-reduce:transition-none after:absolute after:-inset-1 after:content-['']"
+            className="echo-viewer__arrow flex size-10 cursor-pointer items-center justify-center rounded-pill bg-viewer-control text-overlay-ink transition duration-150 ease-standard hover:bg-viewer-control-hover active:scale-95 disabled:cursor-default disabled:opacity-35 motion-reduce:transition-none after:absolute after:-inset-1 after:content-['']"
           >
             <ChevronRight size={20} strokeWidth={1.8} aria-hidden="true" />
           </button>

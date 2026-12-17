@@ -1,16 +1,19 @@
+import { cn } from "@ech0/ui/cn";
 import { FileText } from "lucide-react";
 import type { MouseEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { formatBytes } from "@/lib/date";
-import { claimMediaFocus } from "@/lib/mediaFocus";
 import type { EchoAttachmentPlan, EchoImage } from "../model/types";
+import { EchoAudioPlayer } from "./EchoAudioPlayer";
 import { EchoLivePhoto } from "./EchoLivePhoto";
+import { EchoVideoPlayer } from "./EchoVideoPlayer";
 import { useEchoViewer } from "./viewerContext";
 
 export interface EchoMediaProps {
   plan: EchoAttachmentPlan;
   /** Above-the-fold rows load their media eagerly; the rest stay lazy. */
   priority?: boolean;
+  className?: string;
 }
 
 /**
@@ -20,9 +23,11 @@ export interface EchoMediaProps {
  * strip height, and several become a horizontal strip that overflows without a
  * scrollbar. Images open in the full-screen viewer. A Live Photo stays one
  * still: hover plays its clip muted, press-and-hold or the badge plays it with
- * sound, and the movie half of a pair never appears as its own video.
+ * sound, and the movie half of a pair never appears as its own video. Audio
+ * and standalone videos use custom players; a video expands into the viewer
+ * with its playback position intact.
  */
-export function EchoMedia({ plan, priority = false }: EchoMediaProps) {
+export function EchoMedia({ plan, priority = false, className }: EchoMediaProps) {
   const { t } = useTranslation();
   const viewer = useEchoViewer();
   const pairedSources = new Set(
@@ -40,7 +45,7 @@ export function EchoMedia({ plan, priority = false }: EchoMediaProps) {
   };
 
   return (
-    <div className="flex flex-col gap-sm">
+    <div className={cn("flex flex-col gap-sm", className)}>
       {still ? (
         <figure className="relative inline-block max-w-full self-start">
           {still.videoSrc ? (
@@ -84,7 +89,7 @@ export function EchoMedia({ plan, priority = false }: EchoMediaProps) {
                     image.alt ? `${t("echoCard.openImage")}: ${image.alt}` : t("echoCard.openImage")
                   }
                   onClick={(event) => openImage(event, index)}
-                  className="relative block h-full cursor-zoom-in rounded-media focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="relative block h-full cursor-zoom-in rounded-media outline-none"
                 >
                   <img
                     src={image.src}
@@ -108,29 +113,17 @@ export function EchoMedia({ plan, priority = false }: EchoMediaProps) {
       ) : null}
 
        {videos.map((file) => (
-        <video
+        <EchoVideoPlayer
           key={file.id}
-          src={file.src}
-          controls
-          playsInline
-          preload="metadata"
-          aria-label={file.name}
-          onPlay={(event) => claimMediaFocus(event.currentTarget)}
-          className="max-h-[var(--echo-media-height)] w-full rounded-media bg-soft"
+          file={file}
+          onOpenViewer={
+            viewer ? (playback) => viewer.openVideo(file, playback) : undefined
+          }
         />
       ))}
 
       {plan.audio.map((file) => (
-        <figure key={file.id} className="flex flex-col gap-2xs">
-          <audio
-            src={file.src}
-            controls
-            preload="none"
-            onPlay={(event) => claimMediaFocus(event.currentTarget)}
-            className="w-full"
-          />
-          <figcaption className="truncate text-meta text-muted">{file.name}</figcaption>
-        </figure>
+        <EchoAudioPlayer key={file.id} file={file} />
       ))}
 
       {plan.documents.length > 0 ? (
@@ -178,7 +171,7 @@ function SingleImage({
         image.alt ? `${t("echoCard.openImage")}: ${image.alt}` : t("echoCard.openImage")
       }
       onClick={onOpen}
-      className="relative block cursor-zoom-in rounded-media focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      className="relative block cursor-zoom-in rounded-media outline-none"
     >
       <img
         src={image.src}

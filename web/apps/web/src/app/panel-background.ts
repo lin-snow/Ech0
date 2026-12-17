@@ -16,10 +16,18 @@ export function homeBackgroundSearch(): HomeSearch {
   return lastHomeSearch;
 }
 
+/** Public member profiles open as a panel over whichever surface linked here. */
+export function isProfilePath(pathname: string): boolean {
+  return pathname.startsWith("/u/");
+}
+
 /** Panel destinations share one behaviour: they open over the timeline. */
 export function isPanelPath(pathname: string): boolean {
   return (
-    pathname === "/notifications" || pathname === "/settings" || pathname.startsWith("/settings/")
+    pathname === "/notifications" ||
+    pathname === "/settings" ||
+    pathname.startsWith("/settings/") ||
+    isProfilePath(pathname)
   );
 }
 

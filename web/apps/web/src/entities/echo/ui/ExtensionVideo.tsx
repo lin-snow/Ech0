@@ -1,8 +1,16 @@
 import { Play, Video } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "@ech0/ui/cn";
 import { EmbedFrame } from "./extension/EmbedFrame";
-import { ExtensionHeaderLink, ExtensionShell } from "./extension/ExtensionShell";
+import {
+  ExtensionLinkCard,
+  ExtensionOpenLink,
+  ExtensionRow,
+  ExtensionShell,
+  extensionRowClass,
+  extensionRowInteractiveClass,
+} from "./extension/ExtensionShell";
 
 const BILIBILI_ID = /^BV[0-9A-Za-z]{10}$/;
 
@@ -15,9 +23,13 @@ export function VideoExtension({ videoId }: { videoId: string }) {
 
   if (!id) {
     return (
-      <ExtensionShell icon={<Video />} label={t("echoCard.extension.video")}>
-        <p className="text-meta text-muted">{t("echoCard.extension.unavailable")}</p>
-      </ExtensionShell>
+      <ExtensionLinkCard href={null}>
+        <ExtensionRow
+          icon={<Video />}
+          title={t("echoCard.extension.video")}
+          meta={t("echoCard.extension.unavailable")}
+        />
+      </ExtensionLinkCard>
     );
   }
 
@@ -32,20 +44,20 @@ export function VideoExtension({ videoId }: { videoId: string }) {
     : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
   const showThumb = !isBilibili && failedThumbId !== id;
   const playing = playingId === id;
+  const openLabel = t("echoCard.extension.watchOn", { provider });
 
-  return (
-    <ExtensionShell
-      icon={<Video />}
-      label={provider}
-      action={
-        <ExtensionHeaderLink
-          href={watchUrl}
-          label={t("echoCard.extension.watchOn", { provider })}
-        />
-      }
-      bodyClassName="p-0"
-    >
-      {playing ? (
+  const footer = (
+    <div className="flex items-center gap-sm border-t border-line ps-md pe-1 py-2xs text-micro text-muted">
+      <span className="shrink-0 font-medium text-ink-2">{provider}</span>
+      <span aria-hidden="true">·</span>
+      <span className="min-w-0 truncate font-mono">{id}</span>
+      <ExtensionOpenLink href={watchUrl} label={openLabel} className="ms-auto" />
+    </div>
+  );
+
+  if (playing) {
+    return (
+      <ExtensionShell>
         <EmbedFrame
           key={id}
           src={embedUrl}
@@ -54,49 +66,66 @@ export function VideoExtension({ videoId }: { videoId: string }) {
           allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
           allowFullScreen
         />
-      ) : (
+        {footer}
+      </ExtensionShell>
+    );
+  }
+
+  if (showThumb) {
+    return (
+      <ExtensionShell>
         <button
           type="button"
           onClick={() => setPlayingId(id)}
           aria-label={t("echoCard.extension.playVideo", { provider })}
           className="group/facade relative block aspect-video w-full overflow-hidden bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
         >
-          {showThumb ? (
-            <img
-              src={`https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={() => setFailedThumbId(id)}
-              className="size-full object-cover"
-            />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="flex size-full items-center justify-center bg-soft text-muted"
-            >
-              <Video className="size-10 opacity-40" />
-            </span>
-          )}
+          <img
+            src={`https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setFailedThumbId(id)}
+            className="size-full object-cover"
+          />
           <span aria-hidden="true" className="absolute inset-0 grid place-items-center">
-            <span className="flex size-12 items-center justify-center rounded-control border border-line bg-surface/90 text-ink backdrop-blur-sm transition-colors group-hover/facade:border-line-strong group-hover/facade:bg-surface">
-              <Play className="ms-0.5 size-5 fill-current" />
-            </span>
-          </span>
-          <span
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-sm p-sm"
-          >
-            <span className="inline-flex items-center gap-1 border border-line bg-surface/90 px-sm py-2xs text-micro font-medium text-ink">
-              {provider}
-            </span>
-            <span className="max-w-[55%] truncate border border-line bg-surface/90 px-sm py-2xs font-mono text-micro text-ink-2">
-              {id}
+            <span className="flex size-11 items-center justify-center border border-line bg-surface/90 text-ink backdrop-blur-sm transition-colors group-hover/facade:border-ink">
+              <Play className="ms-0.5 size-4 fill-current" />
             </span>
           </span>
         </button>
-      )}
+        {footer}
+      </ExtensionShell>
+    );
+  }
+
+  return (
+    <ExtensionShell>
+      <div className="flex items-center">
+        <button
+          type="button"
+          onClick={() => setPlayingId(id)}
+          aria-label={t("echoCard.extension.playVideo", { provider })}
+          className={cn("group flex-1", extensionRowClass, extensionRowInteractiveClass)}
+        >
+          <ExtensionRow
+            icon={<Video />}
+            title={provider}
+            meta={id}
+            mono
+            trailing={
+              <span
+                aria-hidden="true"
+                className="flex size-8 items-center justify-center border border-line bg-surface text-ink transition-colors group-hover:border-line-strong"
+              >
+                <Play className="ms-0.5 size-3.5 fill-current" />
+              </span>
+            }
+          />
+        </button>
+        <ExtensionOpenLink href={watchUrl} label={openLabel} className="me-1" />
+      </div>
     </ExtensionShell>
   );
 }

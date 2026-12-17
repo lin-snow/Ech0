@@ -2,10 +2,6 @@ import type { DeepStringify } from "../type";
 
 const en = {
   title: "Webhooks",
-  tabs: {
-    manage: "Webhooks",
-    deliveries: "Delivery records",
-  },
   empty: "No webhooks yet.",
   visibility:
     "Deliveries carry protected and private echoes in full. The receiver must read the visibility field and apply its own policy.",
@@ -110,26 +106,12 @@ const en = {
     deleted: "Webhook deleted.",
     rotated: "Secret changed. Copy the new one.",
   },
-  deliveries: {
-    description: "See how each endpoint last responded, to debug receivers.",
-    columns: {
-      name: "Webhook",
-      time: "Last attempt",
-      result: "Result",
-    },
-    empty: "No delivery has been attempted yet.",
-    gap: "This build keeps only the latest attempt per webhook: no per-attempt status code, latency, retry count, or request and response body is stored, so records cannot be listed one by one and cannot be redelivered.",
-  },
 };
 
 export type AdminWebhooksMessages = DeepStringify<typeof en>;
 
 const zh: AdminWebhooksMessages = {
   title: "Webhook",
-  tabs: {
-    manage: "Webhook 管理",
-    deliveries: "投递记录",
-  },
   empty: "还没有添加 Webhook。",
   visibility: "投递会带上受保护与私密 Echo 的完整内容，接收方需要按 visibility 字段自行处理。",
   events: {
@@ -230,16 +212,6 @@ const zh: AdminWebhooksMessages = {
     updated: "Webhook 已更新。",
     deleted: "Webhook 已删除。",
     rotated: "密钥已更换，请复制新密钥。",
-  },
-  deliveries: {
-    description: "查看每个地址最近一次的接收结果，便于排查外部服务。",
-    columns: {
-      name: "Webhook",
-      time: "最近投递",
-      result: "结果",
-    },
-    empty: "还没有发生过投递。",
-    gap: "当前版本只保留每个 Webhook 的最近一次投递结果：不保存逐次投递的状态码、耗时、重试次数与请求响应详情，因此无法逐条列出记录，也无法重新投递。",
   },
 };
 

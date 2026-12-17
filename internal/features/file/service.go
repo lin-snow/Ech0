@@ -201,14 +201,14 @@ func (s *FileService) Open(ctx context.Context, f entity.File, rng *storage.Rang
 func (s *FileService) ClaimSystem(ctx context.Context, rawID string) error {
 	id, ok := entity.ParseFileID(strings.TrimSpace(rawID))
 	if !ok {
-		return apierror.InvalidField("logoFile", "must be a file id such as \"file_<uuid>\"")
+		return apierror.InvalidField("logoFileId", "must be a file id such as \"file_<uuid>\"")
 	}
 	f, err := s.active(ctx, id)
 	if err != nil {
 		return err
 	}
 	if f.UploaderID == (entity.UserID{}) {
-		return apierror.InvalidField("logo_file", "file has no uploader")
+		return apierror.InvalidField("logoFileId", "file has no uploader")
 	}
 	if f.Owner.Kind == entity.FileOwnerSystem && f.Owner.OwnerID == "logo" {
 		return nil

@@ -418,6 +418,15 @@ function reactionLabel(t: TFunction, key: string): string | undefined {
     sad: t("echoCard.reaction.sad"),
     cry: t("echoCard.reaction.cry"),
     party: t("echoCard.reaction.party"),
+    full_moon: t("echoCard.reaction.full_moon"),
+    new_moon: t("echoCard.reaction.new_moon"),
+    fire: t("echoCard.reaction.fire"),
+    mind_blown: t("echoCard.reaction.mind_blown"),
+    melon: t("echoCard.reaction.melon"),
+    dead: t("echoCard.reaction.dead"),
+    think: t("echoCard.reaction.think"),
+    eyes: t("echoCard.reaction.eyes"),
+    clown: t("echoCard.reaction.clown"),
   };
 
   return labels[key];

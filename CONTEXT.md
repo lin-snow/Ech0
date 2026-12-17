@@ -117,7 +117,7 @@ _Not_: binary approval (that is a Like), a generic response type for Comments.
 _Avoid_: like (as the generic term), vote, favorite
 
 **Reaction type**:  
-One key in the fixed reaction catalog: `haha`, `wow`, `sad`, `cry`, or `party`,
+One key in the fixed reaction catalog: `haha`, `wow`, `sad`, `cry`, `party`, `full_moon`, `new_moon`, `fire`, `mind_blown`, `melon`, `dead`, `think`, `eyes`, or `clown`,
 each with its display emoji. `like` is deliberately not a reaction key.  
 _Avoid_: emoji, reaction ID
 

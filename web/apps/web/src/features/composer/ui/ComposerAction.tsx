@@ -28,7 +28,7 @@ export function ComposerAction({
       title={label}
       data-active={active ? "true" : undefined}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center justify-center gap-2xs px-sm text-muted transition-colors",
+        "inline-flex h-8 shrink-0 items-center justify-center gap-2xs px-sm text-ink-2 transition-colors",
         "hover:bg-soft hover:text-ink",
         "focus-visible:outline-2 focus-visible:-outline-offset-1 focus-visible:outline-ink",
         "data-[active=true]:text-ink",

@@ -18,7 +18,6 @@ import { Check, Copy } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessageKey } from "@/api/errors";
-import { SegmentedTabs } from "@/app/layouts/SegmentedTabs";
 import { SettingsRow } from "@/components/admin/Settings";
 import { EmptyState, Section } from "@/components/ui/Page";
 import {
@@ -78,8 +77,6 @@ interface SecretNotice {
   secret: string;
 }
 
-type WebhookTab = "manage" | "deliveries";
-
 /** Column template shared by the list header and every row. */
 const ROW_GRID =
   "lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.3fr)_minmax(0,1.1fr)_6.5rem_9rem_auto] lg:items-start lg:gap-md";
@@ -88,7 +85,6 @@ const ROW_GRID =
 export function WebhooksPage() {
   const { t } = useTranslation();
   const query = useQuery(webhooksQuery());
-  const [tab, setTab] = useState<WebhookTab>("manage");
 
   const [editing, setEditing] = useState<Webhook | null>(null);
   const [secret, setSecret] = useState<SecretNotice | null>(null);
@@ -102,103 +98,67 @@ export function WebhooksPage() {
 
   return (
     <div className="flex flex-col gap-lg">
-      <SegmentedTabs
-        idPrefix="webhooks"
-        label={t("admin.webhooks.title")}
-        options={[
-          { value: "manage", label: t("admin.webhooks.tabs.manage") },
-          { value: "deliveries", label: t("admin.webhooks.tabs.deliveries") },
-        ]}
-        value={tab}
-        onValueChange={setTab}
-      />
-
-      <div
-        id="webhooks-panel-manage"
-        role="tabpanel"
-        aria-labelledby="webhooks-tab-manage"
-        hidden={tab !== "manage"}
-        className="flex flex-col gap-lg"
+      <Section
+        title={t("admin.webhooks.form.createTitle")}
+        description={t("admin.webhooks.form.createDescription")}
       >
-        <Section
-          title={t("admin.webhooks.form.createTitle")}
-          description={t("admin.webhooks.form.createDescription")}
-        >
-          <WebhookForm
-            key="create"
-            onSaved={(outcome) => {
-              if (outcome) setSecret({ label: outcome.webhook.label, secret: outcome.secret });
-            }}
-          />
-        </Section>
-
-        <Section
-          title={t("admin.webhooks.list.title")}
-          description={t("admin.webhooks.list.description")}
-        >
-          {query.isPending ? (
-            <p role="status" className="px-lg py-10 text-center text-[0.8125rem] text-muted">
-              {t("common.loading")}
-            </p>
-          ) : query.isError ? (
-            <div className="flex flex-col items-center gap-sm px-lg py-10">
-              <p role="alert" className="text-sm text-danger">
-                {t(errorMessageKey(query.error))}
-              </p>
-              <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-                {t("error.retry")}
-              </Button>
-            </div>
-          ) : items.length === 0 ? (
-            <EmptyState label={t("admin.webhooks.empty")} />
-          ) : (
-            <>
-              <div
-                aria-hidden="true"
-                className={cn(
-                  "hidden border-b border-line px-lg py-sm text-xs text-muted",
-                  ROW_GRID,
-                )}
-              >
-                <span>{t("admin.webhooks.list.columns.name")}</span>
-                <span>{t("admin.webhooks.list.columns.url")}</span>
-                <span>{t("admin.webhooks.list.columns.events")}</span>
-                <span>{t("admin.webhooks.list.columns.enabled")}</span>
-                <span>{t("admin.webhooks.list.columns.lastDelivery")}</span>
-                <span className="text-end">{t("admin.webhooks.list.columns.actions")}</span>
-              </div>
-              <ul className="divide-y divide-line">
-                {items.map((webhook) => (
-                  <WebhookRow
-                    key={webhook.id}
-                    webhook={webhook}
-                    onEdit={() => setEditing(webhook)}
-                    onRotate={() => setRotating(webhook)}
-                    onDelete={() => setDeleting(webhook)}
-                  />
-                ))}
-              </ul>
-            </>
-          )}
-          <p className="border-t border-line px-lg py-sm text-xs leading-relaxed text-muted">
-            {t("admin.webhooks.visibility")}
-          </p>
-        </Section>
-      </div>
-
-      <div
-        id="webhooks-panel-deliveries"
-        role="tabpanel"
-        aria-labelledby="webhooks-tab-deliveries"
-        hidden={tab !== "deliveries"}
-      >
-        <DeliveriesPanel
-          webhooks={items}
-          pending={query.isPending}
-          error={query.isError ? t(errorMessageKey(query.error)) : null}
-          onRetry={() => void query.refetch()}
+        <WebhookForm
+          key="create"
+          onSaved={(outcome) => {
+            if (outcome) setSecret({ label: outcome.webhook.label, secret: outcome.secret });
+          }}
         />
-      </div>
+      </Section>
+
+      <Section
+        title={t("admin.webhooks.list.title")}
+        description={t("admin.webhooks.list.description")}
+      >
+        {query.isPending ? (
+          <p role="status" className="px-lg py-10 text-center text-[0.8125rem] text-muted">
+            {t("common.loading")}
+          </p>
+        ) : query.isError ? (
+          <div className="flex flex-col items-center gap-sm px-lg py-10">
+            <p role="alert" className="text-sm text-danger">
+              {t(errorMessageKey(query.error))}
+            </p>
+            <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+              {t("error.retry")}
+            </Button>
+          </div>
+        ) : items.length === 0 ? (
+          <EmptyState label={t("admin.webhooks.empty")} />
+        ) : (
+          <>
+            <div
+              aria-hidden="true"
+              className={cn("hidden border-b border-line px-lg py-sm text-xs text-muted", ROW_GRID)}
+            >
+              <span>{t("admin.webhooks.list.columns.name")}</span>
+              <span>{t("admin.webhooks.list.columns.url")}</span>
+              <span>{t("admin.webhooks.list.columns.events")}</span>
+              <span>{t("admin.webhooks.list.columns.enabled")}</span>
+              <span>{t("admin.webhooks.list.columns.lastDelivery")}</span>
+              <span className="text-end">{t("admin.webhooks.list.columns.actions")}</span>
+            </div>
+            <ul className="divide-y divide-line">
+              {items.map((webhook) => (
+                <WebhookRow
+                  key={webhook.id}
+                  webhook={webhook}
+                  onEdit={() => setEditing(webhook)}
+                  onRotate={() => setRotating(webhook)}
+                  onDelete={() => setDeleting(webhook)}
+                />
+              ))}
+            </ul>
+          </>
+        )}
+        <p className="border-t border-line px-lg py-sm text-xs leading-relaxed text-muted">
+          {t("admin.webhooks.visibility")}
+        </p>
+      </Section>
 
       <ConfirmDialog
         open={rotating !== null}
@@ -264,87 +224,6 @@ export function WebhooksPage() {
         onClose={() => setSecret(null)}
       />
     </div>
-  );
-}
-
-interface DeliveriesPanelProps {
-  webhooks: Webhook[];
-  pending: boolean;
-  error: string | null;
-  onRetry: () => void;
-}
-
-/**
- * The delivery surface this build can actually answer for: one last attempt
- * per endpoint. Per-attempt history is not recorded by the API yet, and the
- * panel says so instead of implying records that do not exist.
- */
-function DeliveriesPanel({ webhooks, pending, error, onRetry }: DeliveriesPanelProps) {
-  const { t, i18n } = useTranslation();
-  const attempted = webhooks.filter((webhook) => webhook.lastAttemptTime);
-
-  return (
-    <Section description={t("admin.webhooks.deliveries.description")}>
-      {pending ? (
-        <p role="status" className="px-lg py-10 text-center text-[0.8125rem] text-muted">
-          {t("common.loading")}
-        </p>
-      ) : error ? (
-        <div className="flex flex-col items-center gap-sm px-lg py-10">
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            {t("error.retry")}
-          </Button>
-        </div>
-      ) : attempted.length === 0 ? (
-        <EmptyState label={t("admin.webhooks.deliveries.empty")} />
-      ) : (
-        <>
-          <div className="hidden border-b border-line px-lg py-sm text-xs text-muted sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem] sm:gap-md">
-            <span>{t("admin.webhooks.deliveries.columns.name")}</span>
-            <span>{t("admin.webhooks.deliveries.columns.time")}</span>
-            <span>{t("admin.webhooks.deliveries.columns.result")}</span>
-          </div>
-          <ul className="divide-y divide-line">
-            {attempted.map((webhook) => {
-              const status = webhook.lastStatusCode;
-              const ok = status >= 200 && status < 300;
-              return (
-                <li
-                  key={webhook.id}
-                  className="flex flex-col gap-xs px-lg py-md sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem] sm:items-baseline sm:gap-md"
-                >
-                  <span className="min-w-0 break-words text-sm font-medium text-ink">
-                    {webhook.label}
-                  </span>
-                  <time
-                    className="text-xs text-muted"
-                    dateTime={webhook.lastAttemptTime}
-                    title={formatDateTime(webhook.lastAttemptTime, i18n.language)}
-                  >
-                    {formatRelativeTime(webhook.lastAttemptTime, i18n.language)}
-                  </time>
-                  <span
-                    className={cn("text-xs leading-relaxed", ok ? "text-success" : "text-danger")}
-                  >
-                    {ok
-                      ? t("admin.webhooks.list.statusOk", { status })
-                      : status > 0
-                        ? t("admin.webhooks.list.statusFailed", { status })
-                        : t("admin.webhooks.list.statusNoResponse")}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </>
-      )}
-      <p className="border-t border-line px-lg py-sm text-xs leading-relaxed text-muted">
-        {t("admin.webhooks.deliveries.gap")}
-      </p>
-    </Section>
   );
 }
 

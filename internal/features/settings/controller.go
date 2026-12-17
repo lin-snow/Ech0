@@ -32,7 +32,6 @@ func (h *Handler) GetPublicSettings(context.Context, *apipb.GetPublicSettingsReq
 		Locale:            system.Locale,
 		Icp:               system.ICP,
 		Footer:            system.Footer,
-		MetingApi:         system.MetingAPI,
 		CustomCss:         system.CustomCSS,
 		CustomJs:          system.CustomJS,
 		PrivacyPolicy:     system.PrivacyPolicy,
@@ -91,15 +90,15 @@ func (h *Handler) MergeSettings(ctx context.Context, req *apipb.MergeSettingsReq
 		return nil, apierror.InvalidField("payload", "must contain at least one field")
 	}
 	if key == setting.KeySystem {
-		if raw, ok := patch["logoFile"]; ok {
+		if raw, ok := patch["logoFileId"]; ok {
 			var rawID string
 			if err := json.Unmarshal(raw, &rawID); err != nil {
-				return nil, apierror.InvalidField("logoFile", "must be a file id such as \"file_<uuid>\"")
+				return nil, apierror.InvalidField("logoFileId", "must be a file id such as \"file_<uuid>\"")
 			}
 			if rawID != "" {
 				fileID, ok := entity.ParseFileID(rawID)
 				if !ok {
-					return nil, apierror.InvalidField("logoFile", "must be a file id such as \"file_<uuid>\"")
+					return nil, apierror.InvalidField("logoFileId", "must be a file id such as \"file_<uuid>\"")
 				}
 				files := h.files
 				if files == nil {

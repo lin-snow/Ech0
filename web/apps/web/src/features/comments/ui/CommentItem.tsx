@@ -61,11 +61,7 @@ export function CommentItem({
             <span className="truncate text-compact font-medium text-ink">{authorName}</span>
           )}
           {timestamp ? (
-            <time
-              dateTime={timestamp}
-              title={createdAt}
-              className="shrink-0 text-meta text-muted"
-            >
+            <time dateTime={timestamp} title={createdAt} className="shrink-0 text-meta text-muted">
               {relativeTime}
             </time>
           ) : null}
@@ -77,7 +73,7 @@ export function CommentItem({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    className="ml-auto h-[30px] w-9 p-0 text-muted"
+                    className="ml-auto size-7 rounded-full p-0 text-muted"
                     aria-label={t("comments.actions.more")}
                   />
                 }
@@ -109,7 +105,7 @@ export function CommentItem({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 gap-xs px-xs text-muted hover:text-ink"
+            className="-ms-xs h-7 gap-xs rounded-full px-sm text-muted hover:text-ink"
             aria-label={t("comments.replyTo", { name: authorName })}
             onClick={() => onReply(comment)}
           >

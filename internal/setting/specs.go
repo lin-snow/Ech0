@@ -36,7 +36,6 @@ type System struct {
 	Locale            string `json:"locale"`
 	ICP               string `json:"icp"`
 	Footer            string `json:"footer"`
-	MetingAPI         string `json:"metingApi"`
 	CustomCSS         string `json:"customCss"`
 	CustomJS          string `json:"customJs"`
 	PrivacyPolicy     string `json:"privacyPolicy"`
@@ -180,7 +179,6 @@ func DefaultRegistry() (*Registry, error) {
 				s.LogoFile = trim(s.LogoFile)
 				s.Locale = trim(s.Locale)
 				s.ICP = trim(s.ICP)
-				s.MetingAPI = trimURL(s.MetingAPI)
 			},
 			Validate: func(s System) error {
 				if s.SiteTitle == "" {

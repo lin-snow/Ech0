@@ -4,6 +4,7 @@ import { Button } from "@ech0/ui/button";
 import { ArrowUp, ChevronDown, Loader2, MessageCircle } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { api } from "@/api/client";
 import { errorMessageKey } from "@/api/errors";
 import { useSession } from "@/api/session";
 import {
@@ -12,6 +13,7 @@ import {
   countVisibleComments,
 } from "@/entities/comment";
 import { isAdministrator } from "@/lib/auth";
+import { Avatar } from "@/shared/ui/Avatar";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { commentThreadQuery, useDeleteComment } from "../api";
 import { CommentComposerDialog, type ComposerTarget } from "./CommentComposerDialog";
@@ -23,6 +25,17 @@ export interface CommentSectionProps {
 }
 
 /**
+ * A hairline from under one comment avatar down to the next item in the thread.
+ * The root line bends into the first reply's avatar; replies share a column, so
+ * their line runs straight to the next reply's crown.
+ */
+function ThreadConnector({ className }: { className: string }) {
+  return (
+    <span aria-hidden="true" className={`pointer-events-none absolute ${className}`} />
+  );
+}
+
+/**
  * The public thread under an Echo: one composer, two-level replies, a
  * two-reply preview with an explicit expander, tombstones, and admin delete.
  * Comment data is not cached in the Echo entity; this section owns its key.
@@ -30,6 +43,7 @@ export interface CommentSectionProps {
 export function CommentSection({ echoId, initialCount }: CommentSectionProps) {
   const { t } = useTranslation();
   const sessionQuery = useSession();
+  const sessionUser = sessionQuery.data?.user;
   const isAdmin = isAdministrator(sessionQuery.data);
   const threadQuery = useQuery(commentThreadQuery(echoId));
   const remove = useDeleteComment(echoId);
@@ -39,10 +53,7 @@ export function CommentSection({ echoId, initialCount }: CommentSectionProps) {
   const [expandedRoots, setExpandedRoots] = useState<Set<string>>(() => new Set());
   const [deleting, setDeleting] = useState<Comment | null>(null);
 
-  const threads = useMemo(
-    () => buildCommentThread(threadQuery.data ?? []),
-    [threadQuery.data],
-  );
+  const threads = useMemo(() => buildCommentThread(threadQuery.data ?? []), [threadQuery.data]);
   const visibleCount = useMemo(() => countVisibleComments(threads), [threads]);
   const totalCount = threadQuery.data ? visibleCount : initialCount;
 
@@ -98,9 +109,7 @@ export function CommentSection({ echoId, initialCount }: CommentSectionProps) {
     body = (
       <div className="mt-lg border border-line bg-soft p-md">
         <p className="text-compact font-medium text-ink">{t("comments.loadError")}</p>
-        <p className="mt-2xs text-meta text-muted">
-          {t(errorMessageKey(threadQuery.error))}
-        </p>
+        <p className="mt-2xs text-meta text-muted">{t(errorMessageKey(threadQuery.error))}</p>
         <Button
           type="button"
           variant="outline"
@@ -122,14 +131,14 @@ export function CommentSection({ echoId, initialCount }: CommentSectionProps) {
     );
   } else if (threads.length === 0) {
     body = (
-      <div className="mt-lg flex flex-col items-center gap-xs border border-dashed border-line px-lg py-xl text-center">
+      <div className="mt-lg flex flex-col items-center gap-xs rounded-media border border-dashed border-line px-lg py-xl text-center">
         <MessageCircle size={18} className="text-muted" aria-hidden="true" />
         <p className="text-compact text-muted">{t("comments.empty")}</p>
       </div>
     );
   } else {
     body = (
-      <div className="mt-lg divide-y divide-line border-t border-line">
+      <div className="mt-lg">
         {threads.map((thread) => {
           const rootId = thread.root.id ?? "";
           const expanded = expandedRoots.has(rootId);
@@ -140,42 +149,57 @@ export function CommentSection({ echoId, initialCount }: CommentSectionProps) {
 
           return (
             <article key={rootId} className="py-lg">
-              <CommentItem
-                comment={thread.root}
-                isAdmin={isAdmin}
-                onReply={(comment) => handleReply(comment, rootId)}
-                onDelete={isAdmin ? (comment) => setDeleting(comment) : undefined}
-              />
+              <div className="relative">
+                <CommentItem
+                  comment={thread.root}
+                  isAdmin={isAdmin}
+                  onReply={(comment) => handleReply(comment, rootId)}
+                  onDelete={isAdmin ? (comment) => setDeleting(comment) : undefined}
+                />
+                {thread.replies.length > 0 && thread.root.deleted !== true ? (
+                  <ThreadConnector className="-bottom-[28.5px] left-[17.5px] top-[42px] w-[30.5px] rounded-bl-[12px] border-b border-l border-line" />
+                ) : null}
+              </div>
 
               {thread.replies.length > 0 ? (
-                <div className="relative mt-md pl-12">
-                  {thread.root.deleted !== true ? (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-y-0 left-[17px] w-px bg-line"
-                    />
-                  ) : null}
+                <div className="mt-md pl-12">
                   <div className="space-y-md">
-                    {preview.map((reply) => (
-                      <CommentItem
-                        key={reply.comment.id ?? ""}
-                        comment={reply.comment}
-                        nested
-                        replyToName={reply.replyToName}
-                        isAdmin={isAdmin}
-                        onReply={(comment) => handleReply(comment, rootId)}
-                        onDelete={isAdmin ? (comment) => setDeleting(comment) : undefined}
-                      />
-                    ))}
+                    {preview.map((reply, index) => {
+                      const isLast = index === preview.length - 1;
+                      const showExpanderConnector = isLast && hiddenCount > 0;
+                      const showReplyConnector = !isLast;
+                      return (
+                        <div key={reply.comment.id ?? ""} className="relative">
+                          <CommentItem
+                            comment={reply.comment}
+                            nested
+                            replyToName={reply.replyToName}
+                            isAdmin={isAdmin}
+                            onReply={(comment) => handleReply(comment, rootId)}
+                            onDelete={isAdmin ? (comment) => setDeleting(comment) : undefined}
+                          />
+                          {showReplyConnector ? (
+                            <ThreadConnector className="-bottom-md left-[15.5px] top-[38px] w-px border-l border-line" />
+                          ) : showExpanderConnector ? (
+                            <ThreadConnector className="-bottom-[24.5px] left-[15.5px] top-[38px] w-[28.5px] rounded-bl-[12px] border-b border-l border-line" />
+                          ) : null}
+                        </div>
+                      );
+                    })}
                   </div>
                   {hiddenCount > 0 ? (
                     <button
                       type="button"
                       onClick={() => expandRoot(rootId)}
                       aria-expanded="false"
-                      className="mt-md inline-flex items-center gap-xs text-meta text-muted underline-offset-2 hover:text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      className="ms-10 mt-md -me-2 inline-flex items-center gap-xs rounded-full px-xs py-2xs text-meta text-muted transition-colors hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                     >
-                      <ChevronDown size={14} aria-hidden="true" />
+                      <span
+                        aria-hidden="true"
+                        className="flex size-5 shrink-0 items-center justify-center rounded-full border border-line"
+                      >
+                        <ChevronDown size={12} aria-hidden="true" />
+                      </span>
                       {t("comments.thread.more", { count: hiddenCount })}
                     </button>
                   ) : null}
@@ -189,11 +213,7 @@ export function CommentSection({ echoId, initialCount }: CommentSectionProps) {
   }
 
   return (
-    <section
-      id="comments"
-      aria-labelledby="comments-heading"
-      className="-mx-lg mt-xl scroll-mt-24 border-t border-line px-lg pt-lg"
-    >
+    <section id="comments" aria-labelledby="comments-heading" className="mt-xl scroll-mt-24 pt-lg">
       <div className="flex items-baseline gap-xs">
         <h2 id="comments-heading" className="text-compact font-medium text-ink">
           {t("comments.title")}
@@ -209,16 +229,31 @@ export function CommentSection({ echoId, initialCount }: CommentSectionProps) {
         onClick={() => openComposer(null)}
         aria-haspopup="dialog"
         aria-label={t("comments.write")}
-        className="mt-md flex w-full items-center gap-md border border-line bg-soft px-md py-sm text-left transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="group mt-md flex w-full items-center gap-sm rounded-full bg-soft py-1 pe-1 ps-sm text-left transition-colors hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center border border-line bg-surface text-muted">
-          <MessageCircle size={15} aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-compact text-muted">
+        {sessionUser ? (
+          <Avatar
+            src={
+              sessionUser.avatarFileId ? api.files.contentURL(sessionUser.avatarFileId) : undefined
+            }
+            className="size-8 shrink-0"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-muted"
+          >
+            <MessageCircle size={15} strokeWidth={1.75} />
+          </span>
+        )}
+        <span className="min-w-0 flex-1 truncate text-compact text-muted transition-colors group-hover:text-ink-2">
           {t("comments.placeholder")}
         </span>
-        <span className="flex size-8 shrink-0 items-center justify-center bg-accent text-on-accent">
-          <ArrowUp size={15} aria-hidden="true" />
+        <span
+          aria-hidden="true"
+          className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-colors group-hover:bg-accent-strong"
+        >
+          <ArrowUp size={16} strokeWidth={2} />
         </span>
       </button>
 

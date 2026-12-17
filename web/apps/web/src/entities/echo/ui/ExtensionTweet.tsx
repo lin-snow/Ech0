@@ -1,9 +1,16 @@
-import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@ech0/ui/button";
+import { buttonVariants } from "@ech0/ui/button";
+import { cn } from "@ech0/ui/cn";
 import { useDocumentTheme } from "@/lib/documentTheme";
-import { ExtensionHeaderLink, ExtensionShell } from "./extension/ExtensionShell";
+import {
+  ExtensionLinkCard,
+  ExtensionOpenLink,
+  ExtensionRow,
+  ExtensionShell,
+  extensionRowClass,
+  extensionRowInteractiveClass,
+} from "./extension/ExtensionShell";
 import { hostLabel, httpUrl } from "./extension/urls";
 
 const WIDGETS_SRC = "https://platform.twitter.com/widgets.js";
@@ -27,9 +34,7 @@ function loadTwitterWidgets(): Promise<void> {
   if (widgetsPromise) return widgetsPromise;
 
   widgetsPromise = new Promise((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[src="${WIDGETS_SRC}"]`,
-    );
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${WIDGETS_SRC}"]`);
     if (existing) {
       if (win.twttr?.widgets?.createTweet) {
         resolve();
@@ -148,106 +153,102 @@ export function TweetExtension({
   }, [started, id, theme]);
 
   const label = t("echoCard.extension.tweet");
-  const title = handle ? `@${handle}` : t("echoCard.extension.providers.x");
+  const provider = t("echoCard.extension.providers.x");
+  const title = handle ? `@${handle}` : provider;
+  const openLabel = t("echoCard.extension.openOnProvider", { provider });
 
   if (!href) {
     return (
-      <ExtensionShell icon={<XBrand />} label={label}>
-        <p className="text-meta text-muted">{t("echoCard.extension.unavailable")}</p>
-      </ExtensionShell>
+      <ExtensionLinkCard href={null}>
+        <ExtensionRow icon={<XBrand />} title={label} meta={t("echoCard.extension.unavailable")} />
+      </ExtensionLinkCard>
     );
   }
 
   if (!id) {
     return (
-      <ExtensionShell icon={<XBrand />} label={label} href={href}>
-        <TweetFallbackBody title={title} text={t("echoCard.extension.tweetFallback")} />
+      <ExtensionLinkCard href={href}>
+        <ExtensionRow
+          icon={<XBrand />}
+          title={title}
+          meta={t("echoCard.extension.tweetFallback")}
+        />
+      </ExtensionLinkCard>
+    );
+  }
+
+  if (!started) {
+    return (
+      <ExtensionShell>
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={() => setStarted(true)}
+            className={cn("group flex-1", extensionRowClass, extensionRowInteractiveClass)}
+          >
+            <ExtensionRow
+              icon={<XBrand />}
+              title={title}
+              meta={hostLabel(href)}
+              mono
+              trailing={
+                <span
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "sm" }),
+                    "group-hover:border-ink",
+                  )}
+                >
+                  {t("echoCard.extension.loadPost")}
+                </span>
+              }
+            />
+          </button>
+          <ExtensionOpenLink href={href} label={openLabel} className="me-1" />
+        </div>
       </ExtensionShell>
     );
   }
 
-  const action = (
-    <ExtensionHeaderLink
-      href={href}
-      label={t("echoCard.extension.openOnProvider", {
-        provider: t("echoCard.extension.providers.x"),
-      })}
-    />
-  );
+  if (phase === "fallback") {
+    return (
+      <ExtensionLinkCard href={href}>
+        <ExtensionRow
+          icon={<XBrand />}
+          title={title}
+          meta={t("echoCard.extension.tweetFallback")}
+        />
+      </ExtensionLinkCard>
+    );
+  }
 
   return (
-    <ExtensionShell icon={<XBrand />} label={label} action={action} bodyClassName="p-0">
-      {!started ? (
-        <div className="flex items-center gap-md p-md">
-          <span
-            aria-hidden="true"
-            className="flex size-avatar shrink-0 items-center justify-center rounded-pill border border-line bg-soft text-ink"
-          >
-            <XBrand className="size-4" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-2xs">
-            <span className="truncate text-compact font-medium text-ink">{title}</span>
-            <span className="truncate font-mono text-meta text-muted">{hostLabel(href)}</span>
-          </span>
-          <Button type="button" size="md" variant="outline" onClick={() => setStarted(true)}>
-            {t("echoCard.extension.loadPost")}
-          </Button>
-        </div>
-      ) : phase === "fallback" ? (
-        <a
-          href={href}
-          target="_blank"
-          rel="noreferrer noopener"
-          className="flex items-center gap-md p-md transition-colors hover:bg-soft/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
-        >
-          <TweetFallbackBody title={title} text={t("echoCard.extension.tweetFallback")} />
-          <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
-        </a>
-      ) : (
-        <div className="relative min-h-40">
-          <div ref={containerRef} className="min-w-0 [&_iframe]:w-full" />
-          {phase === "loading" ? (
-            <>
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 flex flex-col gap-sm bg-surface p-md"
-              >
-                <div className="flex items-center gap-sm">
-                  <span className="size-avatar rounded-pill bg-soft" />
-                  <span className="flex flex-col gap-xs">
-                    <span className="block h-2.5 w-24 bg-soft" />
-                    <span className="block h-2 w-16 bg-soft" />
-                  </span>
-                </div>
-                <span className="block h-2.5 w-full bg-soft" />
-                <span className="block h-2.5 w-4/5 bg-soft" />
-                <span className="block h-2.5 w-3/5 bg-soft" />
+    <ExtensionShell className={cn("rounded-media", phase === "rendered" && "border-0")}>
+      <div className="relative min-h-40">
+        <div ref={containerRef} className="min-w-0 [&_.twitter-tweet]:m-0! [&_iframe]:w-full" />
+        {phase === "loading" ? (
+          <>
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 flex flex-col gap-sm bg-surface p-md"
+            >
+              <div className="flex items-center gap-md">
+                <span className="size-10 shrink-0 bg-soft" />
+                <span className="flex flex-col gap-xs">
+                  <span className="block h-3 w-24 bg-soft" />
+                  <span className="block h-2.5 w-16 bg-soft" />
+                </span>
               </div>
-              <span role="status" className="sr-only">
-                {t("echoCard.extension.loading")}
-              </span>
-            </>
-          ) : null}
-        </div>
-      )}
+              <span className="block h-2.5 w-full bg-soft" />
+              <span className="block h-2.5 w-4/5 bg-soft" />
+              <span className="block h-2.5 w-3/5 bg-soft" />
+            </div>
+            <span role="status" className="sr-only">
+              {t("echoCard.extension.loading")}
+            </span>
+          </>
+        ) : null}
+      </div>
     </ExtensionShell>
-  );
-}
-
-function TweetFallbackBody({ title, text }: { title: string; text: string }) {
-  return (
-    <span className="flex min-w-0 flex-1 items-center gap-md">
-      <span
-        aria-hidden="true"
-        className="flex size-avatar shrink-0 items-center justify-center rounded-pill border border-line bg-soft text-ink"
-      >
-        <XBrand className="size-4" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-2xs">
-        <span className="truncate text-compact font-medium text-ink">{title}</span>
-        <span className="truncate text-meta text-muted">{text}</span>
-      </span>
-    </span>
   );
 }
 

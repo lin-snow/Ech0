@@ -112,18 +112,19 @@ type EchoInput struct {
 }
 
 type EchoListInput struct {
-	PageSize   int32
-	PageToken  string
-	Search     string
-	TagIDs     []string
-	SortBy     string
-	SortOrder  string
-	DateFrom   *time.Time
-	DateTo     *time.Time
-	Visibility string
-	Mine       bool
-	Kind       string
-	Status     string
+	PageSize       int32
+	PageToken      string
+	Search         string
+	TagIDs         []string
+	SortBy         string
+	SortOrder      string
+	DateFrom       *time.Time
+	DateTo         *time.Time
+	Visibility     string
+	Mine           bool
+	AuthorUsername string
+	Kind           string
+	Status         string
 }
 
 type TagView struct {
@@ -576,11 +577,9 @@ func (s *EchoService) List(ctx context.Context, actor authz.Actor, in EchoListIn
 	if in.Mine && !actor.Authenticated() {
 		return EchoPage{}, &authz.DenialError{Action: authz.EchoRead.Name(), Reason: authz.ReasonUnauthenticated}
 	}
-
-	var author *entity.UserID
-	if in.Mine {
-		id := actor.UserID()
-		author = &id
+	authorUsername := strings.ToLower(strings.TrimSpace(in.AuthorUsername))
+	if in.Mine && authorUsername != "" {
+		return EchoPage{}, apierror.InvalidField("author_username", "cannot be combined with mine")
 	}
 
 	hash := pagination.Hash(
@@ -593,12 +592,29 @@ func (s *EchoService) List(ctx context.Context, actor authz.Actor, in EchoListIn
 		joinTagIDs(tagIDs),
 		visibilityKey(visibility),
 		collection.BoolKey(in.Mine),
+		authorUsername,
 		timeKey(in.DateFrom),
 		timeKey(in.DateTo),
 	)
 	token, err := cursor.Decode(in.PageToken, pagination.KindEcho, order.TokenOrder(), hash)
 	if err != nil {
 		return EchoPage{}, apierror.InvalidField("page_token", "page_token does not match the request")
+	}
+
+	var author *entity.UserID
+	if in.Mine {
+		id := actor.UserID()
+		author = &id
+	} else if authorUsername != "" {
+		user, found, err := s.users.LookupByUsername(ctx, authorUsername)
+		if err != nil {
+			return EchoPage{}, apierror.Internal(err)
+		}
+		if !found {
+			return EchoPage{Items: []EchoView{}}, nil
+		}
+		id := user.ID
+		author = &id
 	}
 
 	storeStatus := entity.EchoStatusPublished

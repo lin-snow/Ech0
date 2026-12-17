@@ -7,6 +7,8 @@ interface SideSheetProps {
   title: string;
   /** True while the sheet plays its exit animation before the route changes. */
   closing?: boolean;
+  /** Whether the sheet may widen to cover the reading surface. */
+  expandable?: boolean;
   onClose: () => void;
   children: ReactNode;
 }
@@ -16,12 +18,19 @@ interface SideSheetProps {
  * workspace rail while the reading surface stays mounted and dims behind it.
  * The rail keeps working; only the content to its right is covered.
  */
-export function SideSheet({ title, closing = false, onClose, children }: SideSheetProps) {
+export function SideSheet({
+  title,
+  closing = false,
+  expandable = true,
+  onClose,
+  children,
+}: SideSheetProps) {
   const { t } = useTranslation();
   const backRef = useRef<HTMLButtonElement>(null);
   const sheetRef = useRef<HTMLElement>(null);
   /** The sheet keeps its place; widening only changes how much of it shows. */
   const [expanded, setExpanded] = useState(false);
+  const isExpanded = expandable && expanded;
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -39,7 +48,7 @@ export function SideSheet({ title, closing = false, onClose, children }: SideShe
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
-      if (expanded) {
+      if (isExpanded) {
         setExpanded(false);
         return;
       }
@@ -47,7 +56,7 @@ export function SideSheet({ title, closing = false, onClose, children }: SideShe
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [expanded, onClose]);
+  }, [isExpanded, onClose]);
 
   return (
     <>
@@ -65,7 +74,7 @@ export function SideSheet({ title, closing = false, onClose, children }: SideShe
           ref={sheetRef}
           className="sheet"
           data-closing={closing || undefined}
-          data-expanded={expanded || undefined}
+          data-expanded={isExpanded || undefined}
           role="dialog"
           tabIndex={-1}
           aria-labelledby="sheet-title"
@@ -78,19 +87,21 @@ export function SideSheet({ title, closing = false, onClose, children }: SideShe
             <h1 id="sheet-title" className="sheet__title">
               {title}
             </h1>
-            <button
-              type="button"
-              className="sheet__expand"
-              aria-label={t(expanded ? "panel.collapse" : "panel.expand")}
-              aria-pressed={expanded}
-              onClick={() => setExpanded((current) => !current)}
-            >
-              {expanded ? (
-                <Minimize2 size={16} strokeWidth={1.8} aria-hidden="true" />
-              ) : (
-                <Maximize2 size={16} strokeWidth={1.8} aria-hidden="true" />
-              )}
-            </button>
+            {expandable ? (
+              <button
+                type="button"
+                className="sheet__expand"
+                aria-label={t(isExpanded ? "panel.collapse" : "panel.expand")}
+                aria-pressed={isExpanded}
+                onClick={() => setExpanded((current) => !current)}
+              >
+                {isExpanded ? (
+                  <Minimize2 size={16} strokeWidth={1.8} aria-hidden="true" />
+                ) : (
+                  <Maximize2 size={16} strokeWidth={1.8} aria-hidden="true" />
+                )}
+              </button>
+            ) : null}
           </header>
 
           {children}

@@ -33,11 +33,11 @@ import { Route as SessionHubRouteImport } from './routes/_session/hub'
 import { Route as SetupSetupRouteImport } from './routes/_setup/setup'
 import { Route as StepupOauthRouteImport } from './routes/stepup.oauth'
 import { Route as OverlaySettingsIndexRouteImport } from './routes/_overlay/settings/index'
-import { Route as OverlaySettingsAboutRouteImport } from './routes/_overlay/settings/about'
 import { Route as OverlaySettingsAppearanceRouteImport } from './routes/_overlay/settings/appearance'
 import { Route as OverlaySettingsNotificationsRouteImport } from './routes/_overlay/settings/notifications'
 import { Route as OverlaySettingsProfileRouteImport } from './routes/_overlay/settings/profile'
 import { Route as OverlaySettingsSecurityRouteImport } from './routes/_overlay/settings/security'
+import { Route as OverlayUUsernameRouteImport } from './routes/_overlay/u.$username'
 import { Route as PanelAdminIndexRouteImport } from './routes/_panel/admin/index'
 import { Route as PanelAdminAccessTokensRouteImport } from './routes/_panel/admin/access-tokens'
 import { Route as PanelAdminAdvancedRouteImport } from './routes/_panel/admin/advanced'
@@ -54,7 +54,6 @@ import { Route as PublicArticlesArticleIdRouteImport } from './routes/_public/ar
 import { Route as PublicEchoEchoIdRouteImport } from './routes/_public/echo.$echoId'
 import { Route as PublicTagsIndexRouteImport } from './routes/_public/tags/index'
 import { Route as PublicTagsTagIdRouteImport } from './routes/_public/tags/$tagId'
-import { Route as PublicUUsernameRouteImport } from './routes/_public/u.$username'
 
 const GuestRoute = GuestRouteImport.update({
   id: '/_guest',
@@ -170,11 +169,6 @@ const OverlaySettingsIndexRoute = OverlaySettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => OverlaySettingsRoute,
 } as any)
-const OverlaySettingsAboutRoute = OverlaySettingsAboutRouteImport.update({
-  id: '/about',
-  path: '/about',
-  getParentRoute: () => OverlaySettingsRoute,
-} as any)
 const OverlaySettingsAppearanceRoute =
   OverlaySettingsAppearanceRouteImport.update({
     id: '/appearance',
@@ -196,6 +190,11 @@ const OverlaySettingsSecurityRoute = OverlaySettingsSecurityRouteImport.update({
   id: '/security',
   path: '/security',
   getParentRoute: () => OverlaySettingsRoute,
+} as any)
+const OverlayUUsernameRoute = OverlayUUsernameRouteImport.update({
+  id: '/u/$username',
+  path: '/u/$username',
+  getParentRoute: () => OverlayRoute,
 } as any)
 const PanelAdminIndexRoute = PanelAdminIndexRouteImport.update({
   id: '/',
@@ -278,11 +277,6 @@ const PublicTagsTagIdRoute = PublicTagsTagIdRouteImport.update({
   path: '/tags/$tagId',
   getParentRoute: () => PublicRoute,
 } as any)
-const PublicUUsernameRoute = PublicUUsernameRouteImport.update({
-  id: '/u/$username',
-  path: '/u/$username',
-  getParentRoute: () => PublicRoute,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
@@ -302,11 +296,11 @@ export interface FileRoutesByFullPath {
   '/hub': typeof SessionHubRoute
   '/setup': typeof SetupSetupRoute
   '/stepup/oauth': typeof StepupOauthRoute
-  '/settings/about': typeof OverlaySettingsAboutRoute
   '/settings/appearance': typeof OverlaySettingsAppearanceRoute
   '/settings/notifications': typeof OverlaySettingsNotificationsRoute
   '/settings/profile': typeof OverlaySettingsProfileRoute
   '/settings/security': typeof OverlaySettingsSecurityRoute
+  '/u/$username': typeof OverlayUUsernameRoute
   '/admin/access-tokens': typeof PanelAdminAccessTokensRoute
   '/admin/advanced': typeof PanelAdminAdvancedRoute
   '/admin/authentication': typeof PanelAdminAuthenticationRoute
@@ -320,7 +314,6 @@ export interface FileRoutesByFullPath {
   '/articles/$articleId': typeof PublicArticlesArticleIdRoute
   '/echo/$echoId': typeof PublicEchoEchoIdRoute
   '/tags/$tagId': typeof PublicTagsTagIdRoute
-  '/u/$username': typeof PublicUUsernameRoute
   '/settings/': typeof OverlaySettingsIndexRoute
   '/admin/': typeof PanelAdminIndexRoute
   '/articles/': typeof PublicArticlesIndexRoute
@@ -342,11 +335,11 @@ export interface FileRoutesByTo {
   '/hub': typeof SessionHubRoute
   '/setup': typeof SetupSetupRoute
   '/stepup/oauth': typeof StepupOauthRoute
-  '/settings/about': typeof OverlaySettingsAboutRoute
   '/settings/appearance': typeof OverlaySettingsAppearanceRoute
   '/settings/notifications': typeof OverlaySettingsNotificationsRoute
   '/settings/profile': typeof OverlaySettingsProfileRoute
   '/settings/security': typeof OverlaySettingsSecurityRoute
+  '/u/$username': typeof OverlayUUsernameRoute
   '/admin/access-tokens': typeof PanelAdminAccessTokensRoute
   '/admin/advanced': typeof PanelAdminAdvancedRoute
   '/admin/authentication': typeof PanelAdminAuthenticationRoute
@@ -360,7 +353,6 @@ export interface FileRoutesByTo {
   '/articles/$articleId': typeof PublicArticlesArticleIdRoute
   '/echo/$echoId': typeof PublicEchoEchoIdRoute
   '/tags/$tagId': typeof PublicTagsTagIdRoute
-  '/u/$username': typeof PublicUUsernameRoute
   '/settings': typeof OverlaySettingsIndexRoute
   '/admin': typeof PanelAdminIndexRoute
   '/articles': typeof PublicArticlesIndexRoute
@@ -391,11 +383,11 @@ export interface FileRoutesById {
   '/_setup/setup': typeof SetupSetupRoute
   '/stepup/oauth': typeof StepupOauthRoute
   '/_public/': typeof PublicIndexRoute
-  '/_overlay/settings/about': typeof OverlaySettingsAboutRoute
   '/_overlay/settings/appearance': typeof OverlaySettingsAppearanceRoute
   '/_overlay/settings/notifications': typeof OverlaySettingsNotificationsRoute
   '/_overlay/settings/profile': typeof OverlaySettingsProfileRoute
   '/_overlay/settings/security': typeof OverlaySettingsSecurityRoute
+  '/_overlay/u/$username': typeof OverlayUUsernameRoute
   '/_panel/admin/access-tokens': typeof PanelAdminAccessTokensRoute
   '/_panel/admin/advanced': typeof PanelAdminAdvancedRoute
   '/_panel/admin/authentication': typeof PanelAdminAuthenticationRoute
@@ -409,7 +401,6 @@ export interface FileRoutesById {
   '/_public/articles/$articleId': typeof PublicArticlesArticleIdRoute
   '/_public/echo/$echoId': typeof PublicEchoEchoIdRoute
   '/_public/tags/$tagId': typeof PublicTagsTagIdRoute
-  '/_public/u/$username': typeof PublicUUsernameRoute
   '/_overlay/settings/': typeof OverlaySettingsIndexRoute
   '/_panel/admin/': typeof PanelAdminIndexRoute
   '/_public/articles/': typeof PublicArticlesIndexRoute
@@ -435,11 +426,11 @@ export interface FileRouteTypes {
     | '/hub'
     | '/setup'
     | '/stepup/oauth'
-    | '/settings/about'
     | '/settings/appearance'
     | '/settings/notifications'
     | '/settings/profile'
     | '/settings/security'
+    | '/u/$username'
     | '/admin/access-tokens'
     | '/admin/advanced'
     | '/admin/authentication'
@@ -453,7 +444,6 @@ export interface FileRouteTypes {
     | '/articles/$articleId'
     | '/echo/$echoId'
     | '/tags/$tagId'
-    | '/u/$username'
     | '/settings/'
     | '/admin/'
     | '/articles/'
@@ -475,11 +465,11 @@ export interface FileRouteTypes {
     | '/hub'
     | '/setup'
     | '/stepup/oauth'
-    | '/settings/about'
     | '/settings/appearance'
     | '/settings/notifications'
     | '/settings/profile'
     | '/settings/security'
+    | '/u/$username'
     | '/admin/access-tokens'
     | '/admin/advanced'
     | '/admin/authentication'
@@ -493,7 +483,6 @@ export interface FileRouteTypes {
     | '/articles/$articleId'
     | '/echo/$echoId'
     | '/tags/$tagId'
-    | '/u/$username'
     | '/settings'
     | '/admin'
     | '/articles'
@@ -523,11 +512,11 @@ export interface FileRouteTypes {
     | '/_setup/setup'
     | '/stepup/oauth'
     | '/_public/'
-    | '/_overlay/settings/about'
     | '/_overlay/settings/appearance'
     | '/_overlay/settings/notifications'
     | '/_overlay/settings/profile'
     | '/_overlay/settings/security'
+    | '/_overlay/u/$username'
     | '/_panel/admin/access-tokens'
     | '/_panel/admin/advanced'
     | '/_panel/admin/authentication'
@@ -541,7 +530,6 @@ export interface FileRouteTypes {
     | '/_public/articles/$articleId'
     | '/_public/echo/$echoId'
     | '/_public/tags/$tagId'
-    | '/_public/u/$username'
     | '/_overlay/settings/'
     | '/_panel/admin/'
     | '/_public/articles/'
@@ -730,13 +718,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OverlaySettingsIndexRouteImport
       parentRoute: typeof OverlaySettingsRoute
     }
-    '/_overlay/settings/about': {
-      id: '/_overlay/settings/about'
-      path: '/about'
-      fullPath: '/settings/about'
-      preLoaderRoute: typeof OverlaySettingsAboutRouteImport
-      parentRoute: typeof OverlaySettingsRoute
-    }
     '/_overlay/settings/appearance': {
       id: '/_overlay/settings/appearance'
       path: '/appearance'
@@ -764,6 +745,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/settings/security'
       preLoaderRoute: typeof OverlaySettingsSecurityRouteImport
       parentRoute: typeof OverlaySettingsRoute
+    }
+    '/_overlay/u/$username': {
+      id: '/_overlay/u/$username'
+      path: '/u/$username'
+      fullPath: '/u/$username'
+      preLoaderRoute: typeof OverlayUUsernameRouteImport
+      parentRoute: typeof OverlayRoute
     }
     '/_panel/admin/': {
       id: '/_panel/admin/'
@@ -877,13 +865,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicTagsTagIdRouteImport
       parentRoute: typeof PublicRoute
     }
-    '/_public/u/$username': {
-      id: '/_public/u/$username'
-      path: '/u/$username'
-      fullPath: '/u/$username'
-      preLoaderRoute: typeof PublicUUsernameRouteImport
-      parentRoute: typeof PublicRoute
-    }
   }
 }
 
@@ -902,7 +883,6 @@ const GuestRouteChildren: GuestRouteChildren = {
 const GuestRouteWithChildren = GuestRoute._addFileChildren(GuestRouteChildren)
 
 interface OverlaySettingsRouteChildren {
-  OverlaySettingsAboutRoute: typeof OverlaySettingsAboutRoute
   OverlaySettingsAppearanceRoute: typeof OverlaySettingsAppearanceRoute
   OverlaySettingsNotificationsRoute: typeof OverlaySettingsNotificationsRoute
   OverlaySettingsProfileRoute: typeof OverlaySettingsProfileRoute
@@ -911,7 +891,6 @@ interface OverlaySettingsRouteChildren {
 }
 
 const OverlaySettingsRouteChildren: OverlaySettingsRouteChildren = {
-  OverlaySettingsAboutRoute: OverlaySettingsAboutRoute,
   OverlaySettingsAppearanceRoute: OverlaySettingsAppearanceRoute,
   OverlaySettingsNotificationsRoute: OverlaySettingsNotificationsRoute,
   OverlaySettingsProfileRoute: OverlaySettingsProfileRoute,
@@ -926,11 +905,13 @@ const OverlaySettingsRouteWithChildren = OverlaySettingsRoute._addFileChildren(
 interface OverlayRouteChildren {
   OverlayNotificationsRoute: typeof OverlayNotificationsRoute
   OverlaySettingsRoute: typeof OverlaySettingsRouteWithChildren
+  OverlayUUsernameRoute: typeof OverlayUUsernameRoute
 }
 
 const OverlayRouteChildren: OverlayRouteChildren = {
   OverlayNotificationsRoute: OverlayNotificationsRoute,
   OverlaySettingsRoute: OverlaySettingsRouteWithChildren,
+  OverlayUUsernameRoute: OverlayUUsernameRoute,
 }
 
 const OverlayRouteWithChildren =
@@ -987,7 +968,6 @@ interface PublicRouteChildren {
   PublicArticlesArticleIdRoute: typeof PublicArticlesArticleIdRoute
   PublicEchoEchoIdRoute: typeof PublicEchoEchoIdRoute
   PublicTagsTagIdRoute: typeof PublicTagsTagIdRoute
-  PublicUUsernameRoute: typeof PublicUUsernameRoute
   PublicArticlesIndexRoute: typeof PublicArticlesIndexRoute
   PublicTagsIndexRoute: typeof PublicTagsIndexRoute
 }
@@ -1001,7 +981,6 @@ const PublicRouteChildren: PublicRouteChildren = {
   PublicArticlesArticleIdRoute: PublicArticlesArticleIdRoute,
   PublicEchoEchoIdRoute: PublicEchoEchoIdRoute,
   PublicTagsTagIdRoute: PublicTagsTagIdRoute,
-  PublicUUsernameRoute: PublicUUsernameRoute,
   PublicArticlesIndexRoute: PublicArticlesIndexRoute,
   PublicTagsIndexRoute: PublicTagsIndexRoute,
 }

@@ -36,6 +36,7 @@ export function TagPicker({
   const [search, setSearch] = useState("");
   const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const { data: tags = [], isPending, isError, refetch } = useQuery(tagListQuery);
   const create = useCreateTagMutation();
@@ -57,6 +58,12 @@ export function TagPicker({
     const frame = requestAnimationFrame(() => inputRef.current?.focus());
     return () => cancelAnimationFrame(frame);
   }, [open]);
+
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    const active = listRef.current?.querySelector<HTMLElement>('[data-active="true"]');
+    active?.scrollIntoView?.({ block: "nearest" });
+  }, [activeIndex, open]);
 
   const choose = (tag: TagView | TagRef) => {
     if (!selectedIds.has(tag.id) && !canAdd) {
@@ -140,6 +147,7 @@ export function TagPicker({
             placeholder={t("tags.search")}
             aria-label={t("tags.search")}
             role="combobox"
+            aria-haspopup="listbox"
             aria-expanded={open}
             aria-controls={listId}
             aria-autocomplete="list"
@@ -159,6 +167,7 @@ export function TagPicker({
           </div>
         ) : (
           <div
+            ref={listRef}
             id={listId}
             className="composer-tag-list x-scrollbar"
             role="listbox"

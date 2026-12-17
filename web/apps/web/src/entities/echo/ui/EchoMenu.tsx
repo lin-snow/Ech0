@@ -2,7 +2,7 @@ import { Button } from "@ech0/ui/button";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@ech0/ui/menu";
 import { cn } from "@ech0/ui/cn";
 import { useNavigate } from "@tanstack/react-router";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Share2, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorMessageKey } from "@/api/errors";
@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { useDeleteEchoMutation } from "../api/mutations";
 import type { EchoView } from "../model/types";
 import { EditEchoDialog } from "./EditEchoDialog";
+import { EchoShareDialog } from "./EchoShareDialog";
 
 export interface EchoMenuProps {
   echo: EchoView;
@@ -35,6 +36,7 @@ export function EchoMenu({ echo, onDeleted, className }: EchoMenuProps) {
   const remove = useDeleteEchoMutation();
   const [confirming, setConfirming] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const viewer = session.data?.user;
   // Only the author may rewrite the body; an administrator manages visibility,
@@ -43,8 +45,10 @@ export function EchoMenu({ echo, onDeleted, className }: EchoMenuProps) {
   const canDelete =
     viewer !== undefined &&
     (viewer.id === echo.author.id || (isAdministrator(session.data) && !echo.isPrivate));
+  // A draft has no public destination yet, so its link is not worth handing out.
+  const canShare = echo.status === "published";
 
-  if (!canEdit && !canDelete) return null;
+  if (!canShare && !canEdit && !canDelete) return null;
 
   const confirm = () => {
     remove.mutate(echo.id, {
@@ -77,6 +81,13 @@ export function EchoMenu({ echo, onDeleted, className }: EchoMenuProps) {
           <MoreHorizontal size={16} aria-hidden="true" />
         </MenuTrigger>
         <MenuContent>
+          {canShare ? (
+            <MenuItem onClick={() => setSharing(true)}>
+              <Share2 size={14} aria-hidden="true" />
+              {t("echoCard.share.title")}
+            </MenuItem>
+          ) : null}
+          {canShare && (canEdit || canDelete) ? <MenuSeparator /> : null}
           {canEdit ? (
             <MenuItem
               onClick={() => {
@@ -100,6 +111,8 @@ export function EchoMenu({ echo, onDeleted, className }: EchoMenuProps) {
           ) : null}
         </MenuContent>
       </Menu>
+
+      {sharing ? <EchoShareDialog echo={echo} open onOpenChange={setSharing} /> : null}
 
       {editing ? <EditEchoDialog echo={echo} open onOpenChange={setEditing} /> : null}
 

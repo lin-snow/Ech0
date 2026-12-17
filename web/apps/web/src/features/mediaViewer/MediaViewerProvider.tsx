@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { EchoViewerProvider } from "@/entities/echo";
 import type { EchoAttachmentPlan, EchoViewerController } from "@/entities/echo";
 import { stopAllLivePhotos } from "@/lib/mediaFocus";
-import { ImageViewer } from "./ImageViewer";
-import type { ViewerSession } from "./ImageViewer";
+import { MediaViewer } from "./MediaViewer";
+import type { ViewerSession } from "./MediaViewer";
 
-/** Owns the single app-level image viewer session. */
+/** Owns the single app-level media viewer session. */
 export function MediaViewerProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<ViewerSession | null>(null);
   const [open, setOpen] = useState(false);
@@ -20,7 +20,13 @@ export function MediaViewerProvider({ children }: { children: ReactNode }) {
         const raw = Number.isFinite(imageIndex) ? Math.trunc(imageIndex) : 0;
         const index = Math.min(Math.max(raw, 0), plan.images.length - 1);
         nextKey.current += 1;
-        setSession({ key: nextKey.current, plan, index });
+        setSession({ key: nextKey.current, kind: "gallery", plan, index });
+        setOpen(true);
+      },
+      openVideo(file, playback) {
+        stopAllLivePhotos();
+        nextKey.current += 1;
+        setSession({ key: nextKey.current, kind: "video", file, playback });
         setOpen(true);
       },
     }),
@@ -38,7 +44,7 @@ export function MediaViewerProvider({ children }: { children: ReactNode }) {
   return (
     <EchoViewerProvider controller={controller}>
       {children}
-      <ImageViewer
+      <MediaViewer
         open={open}
         session={session}
         onOpenChange={handleOpenChange}

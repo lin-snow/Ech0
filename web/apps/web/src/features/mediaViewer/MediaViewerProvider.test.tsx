@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 import type { EchoAttachmentPlan } from "@/entities/echo";
 import { EchoMedia } from "@/entities/echo/ui/EchoMedia";
@@ -73,5 +73,35 @@ describe("EchoMedia image viewer", () => {
     expect(screen.queryByText(/Image \d+ of \d+/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Previous image" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Next image" })).toBeNull();
+  });
+
+  it("opens a standalone video in the viewer and closes it", async () => {
+    renderPlan({
+      images: [],
+      audio: [],
+      video: [
+        {
+          id: "video-1",
+          src: "https://example.test/clip.mp4",
+          name: "clip.mp4",
+          mimeType: "video/mp4",
+          durationMs: 24_000,
+          width: 1920,
+          height: 1080,
+        },
+      ],
+      documents: [],
+      hasMedia: true,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Open video in viewer" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Video viewer" });
+    const seek = within(dialog).getByRole("slider", { name: "Seek video" }) as HTMLInputElement;
+    expect(seek.max).toBe("24");
+    expect(within(dialog).queryByRole("button", { name: "Open video in viewer" })).toBeNull();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close video" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

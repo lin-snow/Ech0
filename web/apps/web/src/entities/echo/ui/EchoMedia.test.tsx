@@ -49,9 +49,22 @@ describe("EchoMedia Live Photo pairing", () => {
     );
   });
 
-  it("renders an orphan paired movie as a standalone video", () => {
-    const { container } = render(<EchoMedia plan={planWith({ video: [pairedVideo] })} />);
+  it("renders an orphan paired movie in the custom video player", () => {
+    const { container, getByRole, getByLabelText } = render(
+      <EchoMedia
+        plan={planWith({
+          video: [{ ...pairedVideo, durationMs: 24_000, width: 1920, height: 1080 }],
+        })}
+      />,
+    );
 
-    expect(container.querySelector("video[controls]")?.getAttribute("src")).toBe(pairedVideo.src);
+    const video = container.querySelector("video");
+    expect(video?.getAttribute("src")).toBe(pairedVideo.src);
+    expect(video?.hasAttribute("controls")).toBe(false);
+    expect(getByLabelText(pairedVideo.name)).toBeTruthy();
+    expect(getByRole("button", { name: "Play video" })).toBeTruthy();
+    expect(getByRole("button", { name: "Mute video" })).toBeTruthy();
+    expect(getByRole("slider", { name: "Seek video" })).toBeTruthy();
+    expect(container.querySelector("figcaption")).toBeNull();
   });
 });

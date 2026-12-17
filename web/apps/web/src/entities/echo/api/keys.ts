@@ -3,8 +3,14 @@ export interface EchoListFilters {
   tagIds?: string[];
   visibility?: "all" | "public" | "protected" | "private";
   mine?: boolean;
+  authorUsername?: string;
   kind?: "echo" | "article";
   status?: "draft" | "published";
+}
+
+/** The server matches login handles case-insensitively after trimming. */
+export function normalizeAuthorUsername(value: string | undefined): string {
+  return value?.trim().toLowerCase() ?? "";
 }
 
 /**
@@ -17,6 +23,7 @@ function filterKey(filters: EchoListFilters) {
     tagIds: filters.tagIds?.length ? [...filters.tagIds].sort() : [],
     visibility: filters.visibility ?? "all",
     mine: filters.mine ?? false,
+    authorUsername: normalizeAuthorUsername(filters.authorUsername),
     kind: filters.kind ?? "",
     status: filters.status ?? "",
   };

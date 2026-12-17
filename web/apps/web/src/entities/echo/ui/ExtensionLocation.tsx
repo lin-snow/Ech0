@@ -1,9 +1,16 @@
-import { MapPin } from "lucide-react";
+import { ChevronDown, MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { cn } from "@ech0/ui/cn";
 import { Popover, PopoverContent, PopoverTrigger } from "@ech0/ui/popover";
 import type { EchoExtensionView } from "../model/extension";
 import { EmbedFrame } from "./extension/EmbedFrame";
-import { ExtensionHeaderLink, ExtensionShell } from "./extension/ExtensionShell";
+import {
+  ExtensionLinkCard,
+  ExtensionRow,
+  ExtensionShell,
+  extensionRowClass,
+  extensionRowInteractiveClass,
+} from "./extension/ExtensionShell";
 
 type LocationPayload = Extract<EchoExtensionView, { type: "location" }>["payload"];
 
@@ -18,26 +25,13 @@ export function LocationExtension({ payload }: { payload: LocationPayload }) {
 
   if (!valid) {
     return (
-      <ExtensionShell icon={<MapPin />} label={t("echoCard.extension.location")}>
-        <div className="flex items-center gap-md">
-          <span
-            aria-hidden="true"
-            className="flex size-12 shrink-0 items-center justify-center border border-line bg-soft text-muted"
-          >
-            <MapPin className="size-5" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-2xs">
-            <span className="truncate text-compact font-medium text-ink" dir="auto">
-              {placeholder || t("echoCard.extension.unavailable")}
-            </span>
-            {placeholder ? (
-              <span className="truncate text-meta text-muted">
-                {t("echoCard.extension.unavailable")}
-              </span>
-            ) : null}
-          </span>
-        </div>
-      </ExtensionShell>
+      <ExtensionLinkCard href={null}>
+        <ExtensionRow
+          icon={<MapPin />}
+          title={placeholder || t("echoCard.extension.location")}
+          meta={t("echoCard.extension.unavailable")}
+        />
+      </ExtensionLinkCard>
     );
   }
 
@@ -49,47 +43,28 @@ export function LocationExtension({ payload }: { payload: LocationPayload }) {
   const embedUrl = osmEmbedUrl(latitude, longitude);
 
   return (
-    <ExtensionShell
-      icon={<MapPin />}
-      label={t("echoCard.extension.location")}
-      action={
-        <ExtensionHeaderLink href={mapUrl} label={t("echoCard.extension.openMap")} />
-      }
-      bodyClassName="p-0"
-    >
+    <ExtensionShell>
       <Popover>
         <PopoverTrigger
           render={
             <button
               type="button"
-              className="group/location flex w-full items-center gap-md p-md text-left transition-colors hover:bg-soft/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+              className={cn("group w-full", extensionRowClass, extensionRowInteractiveClass)}
             />
           }
         >
-          <span
-            aria-hidden="true"
-            className="flex size-12 shrink-0 items-center justify-center border border-line bg-soft text-muted"
-          >
-            <MapPin className="size-5" />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col gap-2xs">
-            {placeholder ? (
-              <span className="truncate text-compact font-medium text-ink" dir="auto">
-                {placeholder}
-              </span>
-            ) : null}
-            <span
-              className={
-                placeholder
-                  ? "truncate font-mono text-meta text-muted"
-                  : "truncate font-mono text-compact font-medium text-ink"
-              }
-              dir="ltr"
-            >
-              {coords}
-            </span>
-          </span>
-          <ChevronDown />
+          <ExtensionRow
+            icon={<MapPin />}
+            title={placeholder ? placeholder : <span className="font-mono">{coords}</span>}
+            meta={placeholder ? coords : undefined}
+            mono
+            trailing={
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 text-muted transition-colors group-hover:text-ink"
+              />
+            }
+          />
         </PopoverTrigger>
         <PopoverContent
           side="bottom"
@@ -132,23 +107,6 @@ export function LocationExtension({ payload }: { payload: LocationPayload }) {
         </PopoverContent>
       </Popover>
     </ExtensionShell>
-  );
-}
-
-function ChevronDown() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className="size-4 shrink-0 text-muted transition-colors group-hover/location:text-ink"
-    >
-      <path d="m6 9 6 6 6-6" />
-    </svg>
   );
 }
 

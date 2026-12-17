@@ -379,6 +379,14 @@ paths:
                      to the author, so a draft listing also requires mine=true.
                   schema:
                     type: string
+                - name: authorUsername
+                  in: query
+                  description: |-
+                    author_username keeps Echoes authored by this login handle; matching is
+                     case-insensitive. An unknown handle yields an empty page. It cannot be
+                     combined with mine=true.
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: OK
@@ -2949,10 +2957,6 @@ components:
                     readOnly: true
                     type: string
                     description: footer is the operator-supplied footer HTML.
-                metingApi:
-                    readOnly: true
-                    type: string
-                    description: meting_api is the music API endpoint used by the audio player.
                 customCss:
                     readOnly: true
                     type: string

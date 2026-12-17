@@ -2,7 +2,7 @@ import type { Notification } from "@ech0/api-client";
 import type { TFunction } from "i18next";
 import { cn } from "@ech0/ui/cn";
 import { Link } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import { Bell, Check, Heart, MessageCircle, ShieldCheck, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatRelativeTime } from "@/lib/date";
 import { useAcknowledgeNotification } from "../api";
@@ -27,11 +27,11 @@ function headlineText(t: TFunction, headline: NotificationHeadline): string {
   }
 }
 
-const EMOJI: Record<NotificationKind, string> = {
-  "comment.created": "💬",
-  "comment.moderated": "🛡️",
-  "echo.liked": "❤️",
-  unknown: "🔔",
+const ICON: Record<NotificationKind, LucideIcon> = {
+  "comment.created": MessageCircle,
+  "comment.moderated": ShieldCheck,
+  "echo.liked": Heart,
+  unknown: Bell,
 };
 
 /**
@@ -47,15 +47,12 @@ export function NotificationRow({ item }: { item: Notification }) {
   const excerpt = notificationExcerpt(item);
   const echoId = notificationEchoId(item);
   const unread = isUnread(item);
-  const emoji = EMOJI[kind];
+  const Icon = ICON[kind];
 
   const body = (
     <>
-      <span
-        className="flex size-8 shrink-0 items-center justify-center text-xl leading-none"
-        aria-hidden="true"
-      >
-        {emoji}
+      <span className="notif-icon" data-kind={kind} aria-hidden="true">
+        <Icon size={16} strokeWidth={1.9} />
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-sm">
@@ -82,8 +79,6 @@ export function NotificationRow({ item }: { item: Notification }) {
 
   return (
     <li className="notif-row" data-unread={unread || undefined}>
-      {unread ? <span className="notif-dot" aria-hidden="true" /> : null}
-
       {echoId ? (
         <Link
           to="/echo/$echoId"

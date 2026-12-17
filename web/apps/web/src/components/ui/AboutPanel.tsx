@@ -9,9 +9,8 @@ const WEBSITE_URL = "https://www.ech0.app/";
 const AUTHOR_URL = "https://github.com/lin-snow";
 
 /**
- * The project card: what Ech0 is, which build this instance runs, and where to
- * find the source. Shared by the About tab and the public /about page so the
- * two never drift into separate half-filled pages.
+ * The project colophon: what Ech0 is, which build this instance runs, and
+ * where to find the source.
  */
 export function AboutPanel() {
   const { t } = useTranslation();
@@ -26,50 +25,34 @@ export function AboutPanel() {
 
   return (
     <div className="about-panel">
-      <header className="about-hero">
-        <span className="about-hero__mark">
-          <BrandMark size={44} />
+      <header className="about-header">
+        <span className="about-header__mark">
+          <BrandMark size={46} />
         </span>
-        <div className="about-hero__copy">
-          <div className="about-hero__title">
-            <h2 className="about-hero__name">{t("brand.name")}</h2>
-            <span className="about-hero__version">
+        <div className="about-header__body">
+          <div className="about-header__title">
+            <h2 className="about-header__name">{t("brand.name")}</h2>
+            <span className="about-header__version">
               {t("about.versionLine", { version: identity.version })}
             </span>
           </div>
-          <p className="about-hero__tagline">{t("about.tagline")}</p>
+          <p className="about-header__tagline">{t("about.tagline")}</p>
         </div>
       </header>
 
-      <p className="about-lead">{t("about.lead")}</p>
-
-      <section className="about-links-section" aria-labelledby="about-links-title">
-        <h3 id="about-links-title" className="about-section-title">
-          {t("about.linksTitle")}
-        </h3>
-        <div className="about-links">
-          {rows.map((row) => (
-            <a
-              key={row.label}
-              href={row.href}
-              target="_blank"
-              rel="noreferrer"
-              className="about-link"
-            >
-              <span className="about-link__label">{row.label}</span>
-              <span className="about-link__value">
+      <dl className="about-facts">
+        {rows.map((row) => (
+          <div key={row.label} className="about-fact">
+            <dt>{row.label}</dt>
+            <dd>
+              <a href={row.href} target="_blank" rel="noreferrer">
                 {row.value}
-                <ArrowUpRight
-                  className="about-link__arrow"
-                  size={15}
-                  strokeWidth={1.8}
-                  aria-hidden="true"
-                />
-              </span>
-            </a>
-          ))}
-        </div>
-      </section>
+                <ArrowUpRight size={14} strokeWidth={1.8} aria-hidden="true" />
+              </a>
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }

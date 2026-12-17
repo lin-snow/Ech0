@@ -33,7 +33,6 @@ export function createSystemSettingsSchema(t: Translate) {
     locale: z.string(),
     icp: z.string(),
     footer: z.string(),
-    metingApi: z.string(),
     customCss: z.string(),
     customJs: z.string(),
     privacyPolicy: z.string(),

@@ -25,7 +25,21 @@ export type ReactionCount = Present<Schema<"ReactionCount">>;
 export type ReactionEmoji = Present<Schema<"ReactionEmoji">>;
 export type EchoVisibilityFilter = "all" | "public" | "protected" | "private";
 /** Like is binary and has its own endpoint, so it is not a reaction key. */
-export type ReactionKey = "haha" | "wow" | "sad" | "cry" | "party";
+export type ReactionKey =
+  | "haha"
+  | "wow"
+  | "sad"
+  | "cry"
+  | "party"
+  | "full_moon"
+  | "new_moon"
+  | "fire"
+  | "mind_blown"
+  | "melon"
+  | "dead"
+  | "think"
+  | "eyes"
+  | "clown";
 export type Layout = "waterfall" | "grid" | "horizontal" | "carousel" | "stack" | "none";
 export type DateInput = string | number | Date;
 
@@ -51,6 +65,7 @@ export interface EchoQuery {
   dateTo?: DateInput;
   visibility?: EchoVisibilityFilter;
   mine?: boolean;
+  authorUsername?: string;
   kind?: EchoKind;
   status?: EchoStatus;
 }
@@ -318,7 +333,6 @@ export interface SystemSettings {
   locale: string;
   icp: string;
   footer: string;
-  metingApi: string;
   customCss: string;
   customJs: string;
   privacyPolicy: string;

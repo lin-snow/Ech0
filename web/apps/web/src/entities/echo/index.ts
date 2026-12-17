@@ -6,6 +6,7 @@ export {
   echoListQuery,
   timelineQuery,
   connectFeedQuery,
+  connectFeedKey,
 } from "./api/queries";
 export type { ConnectFeedEntry, ConnectFeedPageView, EchoPageView } from "./api/queries";
 export { echoKeys } from "./api/keys";
@@ -22,6 +23,7 @@ export type {
   EchoMediaFile,
   EchoReaction,
   EchoTagRef,
+  EchoVideoPlayback,
   EchoView,
   EchoVisibility,
 } from "./model/types";
@@ -44,8 +46,8 @@ export { EchoArticleCard } from "./ui/EchoArticleCard";
 export type { EchoArticleCardProps } from "./ui/EchoArticleCard";
 export { EchoCardBody } from "./ui/EchoCardBody";
 export type { EchoCardBodyProps } from "./ui/EchoCardBody";
-export { EchoCompactCard } from "./ui/EchoCompactCard";
-export type { EchoCompactCardProps, PeerView } from "./ui/EchoCompactCard";
+export { ConnectFeedRow } from "./ui/ConnectFeedRow";
+export type { ConnectFeedRowProps, ConnectPeerView } from "./ui/ConnectFeedRow";
 export { EchoDetailView } from "./ui/EchoDetailView";
 export { EchoExtension } from "./ui/EchoExtension";
 export type { EchoDetailViewProps } from "./ui/EchoDetailView";
@@ -53,6 +55,10 @@ export { EchoFeedRow } from "./ui/EchoFeedRow";
 export type { EchoFeedRowProps } from "./ui/EchoFeedRow";
 export { EchoLivePhoto } from "./ui/EchoLivePhoto";
 export type { EchoLivePhotoProps } from "./ui/EchoLivePhoto";
+export { EchoAudioPlayer } from "./ui/EchoAudioPlayer";
+export type { EchoAudioPlayerProps } from "./ui/EchoAudioPlayer";
+export { EchoVideoPlayer } from "./ui/EchoVideoPlayer";
+export type { EchoVideoPlayerProps } from "./ui/EchoVideoPlayer";
 export { EchoMinimalRow } from "./ui/EchoMinimalRow";
 export type { EchoMinimalRowProps } from "./ui/EchoMinimalRow";
 export { EchoMinimalSkeleton, EchoSkeleton } from "./ui/EchoSkeleton";
