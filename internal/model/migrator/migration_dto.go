@@ -53,3 +53,9 @@ type ExportStateDTO struct {
 	UpdatedAt    *int64 `json:"updated_at,omitempty"`
 	FinishedAt   *int64 `json:"finished_at,omitempty"`
 }
+
+type ExportDownloadTicketDTO struct {
+	Ticket    string `json:"ticket"`
+	Format    string `json:"format"`
+	ExpiresAt int64  `json:"expires_at"`
+}

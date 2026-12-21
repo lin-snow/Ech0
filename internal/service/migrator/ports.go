@@ -23,6 +23,8 @@ type Service interface {
 	GetExportStatus(ctx context.Context) (migratorModel.ExportStateDTO, error)
 	CancelExport(ctx context.Context) (migratorModel.ExportStateDTO, error)
 	DownloadExport(ctx *gin.Context, reqCtx context.Context, format string) error
+	IssueExportDownloadTicket(ctx context.Context, format string) (migratorModel.ExportDownloadTicketDTO, error)
+	DownloadExportWithTicket(ctx *gin.Context, format string, ticket string) error
 }
 
 type CommonService = commonService.Service

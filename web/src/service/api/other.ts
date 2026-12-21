@@ -10,11 +10,38 @@ export function fetchHelloEch0() {
   })
 }
 
+export interface ExportDownloadTicketPayload {
+  ticket: string
+  format: ExportFormat
+  expires_at: number
+}
+
 export function fetchDownloadExport(format?: ExportFormat) {
   return downloadFile({
     url: format ? `/migration/export/download?format=${format}` : '/migration/export/download',
     method: 'GET',
   })
+}
+
+export function fetchExportDownloadTicket(format?: ExportFormat) {
+  const query = format ? `?format=${encodeURIComponent(format)}` : ''
+  return request<ExportDownloadTicketPayload>({
+    url: `/migration/export/download/ticket${query}`,
+    method: 'POST',
+  })
+}
+
+export function buildExportDownloadUrl(ticket: string, format?: ExportFormat): string {
+  const base = (import.meta.env.VITE_SERVICE_BASE_URL || '').replace(/\/$/, '')
+  const proxy =
+    import.meta.env.VITE_PROXY === 'YES' && import.meta.env.VITE_PROXY_URL
+      ? import.meta.env.VITE_PROXY_URL
+      : ''
+  const params = new URLSearchParams({ ticket })
+  if (format) {
+    params.set('format', format)
+  }
+  return `${base}${proxy}/migration/export/download/ticket?${params.toString()}`
 }
 
 export type CheckUpdateResult = {

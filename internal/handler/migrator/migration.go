@@ -125,3 +125,22 @@ func (h *MigrationHandler) DownloadExport() gin.HandlerFunc {
 		return response.Response{Msg: commonModel.EXPORT_SNAPSHOT_SUCCESS}
 	})
 }
+
+func (h *MigrationHandler) IssueExportDownloadTicket() gin.HandlerFunc {
+	return response.Execute(func(ctx *gin.Context) response.Response {
+		data, err := h.migrationService.IssueExportDownloadTicket(ctx.Request.Context(), ctx.Query("format"))
+		if err != nil {
+			return response.Response{Msg: "", Err: err}
+		}
+		return response.Response{Msg: commonModel.SUCCESS_MESSAGE, Data: data}
+	})
+}
+
+func (h *MigrationHandler) DownloadExportWithTicket() gin.HandlerFunc {
+	return response.Execute(func(ctx *gin.Context) response.Response {
+		if err := h.migrationService.DownloadExportWithTicket(ctx, ctx.Query("format"), ctx.Query("ticket")); err != nil {
+			return response.Response{Msg: "", Err: err}
+		}
+		return response.Response{Msg: commonModel.EXPORT_SNAPSHOT_SUCCESS}
+	})
+}

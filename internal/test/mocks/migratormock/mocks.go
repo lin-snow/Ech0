@@ -286,6 +286,49 @@ func (_c *MockService_DownloadExport_Call) RunAndReturn(run func(ctx *gin.Contex
 	return _c
 }
 
+// IssueExportDownloadTicket provides a mock function for the type MockService
+func (_mock *MockService) IssueExportDownloadTicket(ctx context.Context, format string) (model.ExportDownloadTicketDTO, error) {
+	ret := _mock.Called(ctx, format)
+
+	if len(ret) == 0 {
+		panic("no return value specified for IssueExportDownloadTicket")
+	}
+
+	var r0 model.ExportDownloadTicketDTO
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (model.ExportDownloadTicketDTO, error)); ok {
+		return returnFunc(ctx, format)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) model.ExportDownloadTicketDTO); ok {
+		r0 = returnFunc(ctx, format)
+	} else {
+		r0 = ret.Get(0).(model.ExportDownloadTicketDTO)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, format)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// DownloadExportWithTicket provides a mock function for the type MockService
+func (_mock *MockService) DownloadExportWithTicket(ctx *gin.Context, format string, ticket string) error {
+	ret := _mock.Called(ctx, format, ticket)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DownloadExportWithTicket")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(*gin.Context, string, string) error); ok {
+		r0 = returnFunc(ctx, format, ticket)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
 // GetExportStatus provides a mock function for the type MockService
 func (_mock *MockService) GetExportStatus(ctx context.Context) (model.ExportStateDTO, error) {
 	ret := _mock.Called(ctx)

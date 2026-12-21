@@ -78,7 +78,7 @@ import { useI18n } from 'vue-i18n'
 import { theToast } from '@/utils/toast'
 import { useSettingStore, useUserStore } from '@/stores'
 import { storeToRefs } from 'pinia'
-import { fetchDownloadExport } from '@/service/api'
+import { buildExportDownloadUrl, fetchExportDownloadTicket } from '@/service/api'
 import type { ExportFormat } from '@/service/api'
 import { formatBytes } from '@/utils/file'
 
@@ -157,16 +157,19 @@ const statusLabelMap = computed<Record<string, string>>(() => ({
 const downloadSnapshot = async () => {
   try {
     const format = snapshotFormat.value
-    const blob = await fetchDownloadExport(format)
-    const url = URL.createObjectURL(blob)
+    const res = await fetchExportDownloadTicket(format)
+    if (res.code !== 1 || !res.data?.ticket) {
+      return
+    }
+    const url = buildExportDownloadUrl(res.data.ticket, res.data.format || format)
     const link = document.createElement('a')
     link.href = url
     link.download = snapshotFileName.value || `ech0-${format}-${Date.now()}.zip`
+    link.rel = 'noopener'
     link.style.display = 'none'
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
   } catch (error) {
     console.error(String(t('exportSetting.exportFailed')), error)
     theToast.error(String(t('exportSetting.exportFailed')))

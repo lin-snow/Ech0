@@ -24,6 +24,15 @@ func setupMigrationRoutes(appRouterGroup *AppRouterGroup, h *handler.Bundle) {
 		middleware.RequireScopes(authz.ScopeAdminData),
 		h.MigrationHandler.DownloadExport(),
 	)
+	appRouterGroup.AuthRouterGroup.POST(
+		"/migration/export/download/ticket",
+		middleware.RequireScopes(authz.ScopeAdminData),
+		h.MigrationHandler.IssueExportDownloadTicket(),
+	)
+	appRouterGroup.PublicRouterGroup.GET(
+		"/migration/export/download/ticket",
+		h.MigrationHandler.DownloadExportWithTicket(),
+	)
 }
 
 func registerMigration(api *apiRegistry, h *handler.Bundle, revoker authService.TokenRevoker) {
