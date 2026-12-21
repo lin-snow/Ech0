@@ -286,32 +286,6 @@ func (_c *MockService_DownloadExport_Call) RunAndReturn(run func(ctx *gin.Contex
 	return _c
 }
 
-// IssueExportDownloadTicket provides a mock function for the type MockService
-func (_mock *MockService) IssueExportDownloadTicket(ctx context.Context, format string) (model.ExportDownloadTicketDTO, error) {
-	ret := _mock.Called(ctx, format)
-
-	if len(ret) == 0 {
-		panic("no return value specified for IssueExportDownloadTicket")
-	}
-
-	var r0 model.ExportDownloadTicketDTO
-	var r1 error
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (model.ExportDownloadTicketDTO, error)); ok {
-		return returnFunc(ctx, format)
-	}
-	if returnFunc, ok := ret.Get(0).(func(context.Context, string) model.ExportDownloadTicketDTO); ok {
-		r0 = returnFunc(ctx, format)
-	} else {
-		r0 = ret.Get(0).(model.ExportDownloadTicketDTO)
-	}
-	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
-		r1 = returnFunc(ctx, format)
-	} else {
-		r1 = ret.Error(1)
-	}
-	return r0, r1
-}
-
 // DownloadExportWithTicket provides a mock function for the type MockService
 func (_mock *MockService) DownloadExportWithTicket(ctx *gin.Context, format string, ticket string) error {
 	ret := _mock.Called(ctx, format, ticket)
@@ -327,6 +301,52 @@ func (_mock *MockService) DownloadExportWithTicket(ctx *gin.Context, format stri
 		r0 = ret.Error(0)
 	}
 	return r0
+}
+
+// MockService_DownloadExportWithTicket_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DownloadExportWithTicket'
+type MockService_DownloadExportWithTicket_Call struct {
+	*mock.Call
+}
+
+// DownloadExportWithTicket is a helper method to define mock.On call
+//   - ctx *gin.Context
+//   - format string
+//   - ticket string
+func (_e *MockService_Expecter) DownloadExportWithTicket(ctx any, format any, ticket any) *MockService_DownloadExportWithTicket_Call {
+	return &MockService_DownloadExportWithTicket_Call{Call: _e.mock.On("DownloadExportWithTicket", ctx, format, ticket)}
+}
+
+func (_c *MockService_DownloadExportWithTicket_Call) Run(run func(ctx *gin.Context, format string, ticket string)) *MockService_DownloadExportWithTicket_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 *gin.Context
+		if args[0] != nil {
+			arg0 = args[0].(*gin.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_DownloadExportWithTicket_Call) Return(err error) *MockService_DownloadExportWithTicket_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockService_DownloadExportWithTicket_Call) RunAndReturn(run func(ctx *gin.Context, format string, ticket string) error) *MockService_DownloadExportWithTicket_Call {
+	_c.Call.Return(run)
+	return _c
 }
 
 // GetExportStatus provides a mock function for the type MockService
@@ -445,6 +465,72 @@ func (_c *MockService_GetGlobalMigrationStatus_Call) Return(globalMigrationState
 }
 
 func (_c *MockService_GetGlobalMigrationStatus_Call) RunAndReturn(run func(ctx context.Context) (model.GlobalMigrationStateDTO, error)) *MockService_GetGlobalMigrationStatus_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// IssueExportDownloadTicket provides a mock function for the type MockService
+func (_mock *MockService) IssueExportDownloadTicket(ctx context.Context, format string) (model.ExportDownloadTicketDTO, error) {
+	ret := _mock.Called(ctx, format)
+
+	if len(ret) == 0 {
+		panic("no return value specified for IssueExportDownloadTicket")
+	}
+
+	var r0 model.ExportDownloadTicketDTO
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (model.ExportDownloadTicketDTO, error)); ok {
+		return returnFunc(ctx, format)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) model.ExportDownloadTicketDTO); ok {
+		r0 = returnFunc(ctx, format)
+	} else {
+		r0 = ret.Get(0).(model.ExportDownloadTicketDTO)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, format)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_IssueExportDownloadTicket_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IssueExportDownloadTicket'
+type MockService_IssueExportDownloadTicket_Call struct {
+	*mock.Call
+}
+
+// IssueExportDownloadTicket is a helper method to define mock.On call
+//   - ctx context.Context
+//   - format string
+func (_e *MockService_Expecter) IssueExportDownloadTicket(ctx any, format any) *MockService_IssueExportDownloadTicket_Call {
+	return &MockService_IssueExportDownloadTicket_Call{Call: _e.mock.On("IssueExportDownloadTicket", ctx, format)}
+}
+
+func (_c *MockService_IssueExportDownloadTicket_Call) Run(run func(ctx context.Context, format string)) *MockService_IssueExportDownloadTicket_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_IssueExportDownloadTicket_Call) Return(exportDownloadTicketDTO model.ExportDownloadTicketDTO, err error) *MockService_IssueExportDownloadTicket_Call {
+	_c.Call.Return(exportDownloadTicketDTO, err)
+	return _c
+}
+
+func (_c *MockService_IssueExportDownloadTicket_Call) RunAndReturn(run func(ctx context.Context, format string) (model.ExportDownloadTicketDTO, error)) *MockService_IssueExportDownloadTicket_Call {
 	_c.Call.Return(run)
 	return _c
 }
