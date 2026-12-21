@@ -204,6 +204,7 @@
     "enableCaptchaTitle": "Captcha aktivieren",
     "enableCaptchaDesc": "Bei Aktivierung wird der integrierte gocap-Dienst genutzt, ohne separate Bereitstellung.",
     "searchPlaceholder": "Nickname, E-Mail oder Inhalt suchen",
+    "status": "Status",
     "statusAll": "Alle Status",
     "statusPending": "Ausstehend",
     "statusApproved": "Freigegeben",

@@ -204,6 +204,7 @@
     "enableCaptchaTitle": "启用验证码",
     "enableCaptchaDesc": "启用后使用内置 gocap 验证，无需额外部署。",
     "searchPlaceholder": "搜索昵称、邮箱、内容",
+    "status": "状态",
     "statusAll": "全部状态",
     "statusPending": "待审核",
     "statusApproved": "已通过",

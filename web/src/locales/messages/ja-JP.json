@@ -204,6 +204,7 @@
     "enableCaptchaTitle": "キャプチャを有効化",
     "enableCaptchaDesc": "組み込みの gocap 検証を利用します。追加デプロイは不要です。",
     "searchPlaceholder": "ニックネーム、メール、内容で検索",
+    "status": "ステータス",
     "statusAll": "すべてのステータス",
     "statusPending": "審査待ち",
     "statusApproved": "承認済み",
