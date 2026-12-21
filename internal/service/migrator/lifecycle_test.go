@@ -536,6 +536,36 @@ func TestDownloadExport(t *testing.T) {
 		c, _ := newGinCtx(t)
 		require.Error(t, s.DownloadExport(c, helpers.CtxAsUser(adminID), "tarball"))
 	})
+
+	t.Run("ticket download serves matching artifact and rejects bad ticket", func(t *testing.T) {
+		chdirTemp(t)
+		capsuleBytes := []byte("PK-capsule-ticket")
+		require.NoError(t, os.MkdirAll(artifact.Capsules().Dir(), 0o755))
+		require.NoError(t, os.WriteFile(
+			artifact.Capsules().Path("ech0_capsule_2026-01-01_00-00-00.zip"), capsuleBytes, 0o644))
+
+		common := commonmock.NewMockService(t)
+		expectUser(t, common, adminUser(), nil)
+		s := newService(common, newFakeJobRepo(), helpers.NewTestBus(t))
+
+		issued, err := s.IssueExportDownloadTicket(helpers.CtxAsUser(adminID), "capsule")
+		require.NoError(t, err)
+		require.NotEmpty(t, issued.Ticket)
+		assert.Equal(t, "capsule", issued.Format)
+
+		c, w := newGinCtx(t)
+		require.NoError(t, s.DownloadExportWithTicket(c, "capsule", issued.Ticket))
+		assert.Equal(t, http.StatusOK, w.Code)
+		assert.Equal(t, capsuleBytes, w.Body.Bytes())
+		assert.Equal(t, "no-referrer", w.Header().Get("Referrer-Policy"))
+		assert.Contains(t, w.Header().Get("Content-Disposition"), "attachment;")
+
+		cBad, _ := newGinCtx(t)
+		require.Error(t, s.DownloadExportWithTicket(cBad, "capsule", "invalid-ticket"))
+
+		cWrongFmt, _ := newGinCtx(t)
+		require.Error(t, s.DownloadExportWithTicket(cWrongFmt, "snapshot", issued.Ticket))
+	})
 }
 
 func zipFileHeader(t *testing.T, filename string, payload []byte) *multipart.FileHeader {

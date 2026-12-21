@@ -5,6 +5,8 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -31,10 +34,20 @@ import (
 	"github.com/lin-snow/ech0/pkg/viewer"
 )
 
+const exportDownloadTicketTTL = 2 * time.Minute
+
+type exportDownloadTicket struct {
+	format    string
+	expiresAt time.Time
+}
+
 type MigratorService struct {
 	commonService CommonService
 	jobManager    *job.Manager
 	bus           *busen.Bus
+
+	ticketMu sync.Mutex
+	tickets  map[string]exportDownloadTicket
 }
 
 func NewMigratorService(
@@ -53,12 +66,81 @@ func (s *MigratorService) DownloadExport(ctx *gin.Context, reqCtx context.Contex
 	if _, err := s.ensureAdmin(reqCtx); err != nil {
 		return err
 	}
+	return s.serveExportArtifact(ctx, format)
+}
+
+func (s *MigratorService) IssueExportDownloadTicket(ctx context.Context, format string) (migratorModel.ExportDownloadTicketDTO, error) {
+	if _, err := s.ensureAdmin(ctx); err != nil {
+		return migratorModel.ExportDownloadTicketDTO{}, err
+	}
+
+	format, err := normalizeExportFormat(format)
+	if err != nil {
+		return migratorModel.ExportDownloadTicketDTO{}, err
+	}
+
+	if _, err := latestArtifactPath(format); err != nil {
+		return migratorModel.ExportDownloadTicketDTO{}, err
+	}
+
+	raw := make([]byte, 32)
+	if _, err := rand.Read(raw); err != nil {
+		return migratorModel.ExportDownloadTicketDTO{}, fmt.Errorf("generate download ticket: %w", err)
+	}
+	ticket := hex.EncodeToString(raw)
+	now := time.Now().UTC()
+	expiresAt := now.Add(exportDownloadTicketTTL)
+
+	s.ticketMu.Lock()
+	if s.tickets == nil {
+		s.tickets = make(map[string]exportDownloadTicket)
+	}
+	for k, v := range s.tickets {
+		if now.After(v.expiresAt) {
+			delete(s.tickets, k)
+		}
+	}
+	s.tickets[ticket] = exportDownloadTicket{
+		format:    format,
+		expiresAt: expiresAt,
+	}
+	s.ticketMu.Unlock()
+
+	return migratorModel.ExportDownloadTicketDTO{
+		Ticket:    ticket,
+		Format:    format,
+		ExpiresAt: expiresAt.Unix(),
+	}, nil
+}
+
+func (s *MigratorService) DownloadExportWithTicket(ctx *gin.Context, format string, ticket string) error {
+	ticket = strings.TrimSpace(ticket)
+	if ticket == "" {
+		return errors.New("下载凭证无效或已过期")
+	}
 
 	format, err := normalizeExportFormat(format)
 	if err != nil {
 		return err
 	}
 
+	now := time.Now().UTC()
+	s.ticketMu.Lock()
+	entry, ok := s.tickets[ticket]
+	if ok && now.After(entry.expiresAt) {
+		delete(s.tickets, ticket)
+		ok = false
+	}
+	s.ticketMu.Unlock()
+
+	if !ok || entry.format != format {
+		return errors.New("下载凭证无效或已过期")
+	}
+
+	return s.serveExportArtifact(ctx, format)
+}
+
+func latestArtifactPath(format string) (string, error) {
 	slot := artifact.Snapshots()
 	if format == migratorModel.ExportFormatCapsule {
 		slot = artifact.Capsules()
@@ -66,8 +148,21 @@ func (s *MigratorService) DownloadExport(ctx *gin.Context, reqCtx context.Contex
 
 	artifactPath, err := slot.Latest()
 	if errors.Is(err, artifact.ErrNone) {
-		return errors.New("暂无可下载的产物，请先创建导出")
+		return "", errors.New("暂无可下载的产物，请先创建导出")
 	}
+	if err != nil {
+		return "", err
+	}
+	return artifactPath, nil
+}
+
+func (s *MigratorService) serveExportArtifact(ctx *gin.Context, format string) error {
+	format, err := normalizeExportFormat(format)
+	if err != nil {
+		return err
+	}
+
+	artifactPath, err := latestArtifactPath(format)
 	if err != nil {
 		return err
 	}
@@ -81,10 +176,8 @@ func (s *MigratorService) DownloadExport(ctx *gin.Context, reqCtx context.Contex
 
 	ctx.Writer.Header().Set("Content-Type", "application/zip")
 	ctx.Writer.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s\"", filename))
-	ctx.Writer.Header().Set("Content-Length", fmt.Sprintf("%d", info.Size()))
-	ctx.Writer.Header().Set("Accept-Ranges", "bytes")
 	ctx.Writer.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-	ctx.Writer.WriteHeader(200)
+	ctx.Writer.Header().Set("Referrer-Policy", "no-referrer")
 	ctx.File(artifactPath)
 
 	eventbus.Notify(context.Background(), s.bus, event.SystemExport{Info: "System export completed", Size: info.Size()})

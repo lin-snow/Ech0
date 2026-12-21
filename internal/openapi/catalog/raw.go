@@ -137,6 +137,31 @@ var rawOps = map[string]Op{
 			Response: &ResponseTransport{Kind: KindBinary, ContentType: "application/zip"},
 		},
 	},
+	"migration.export.download.ticket.issue": {
+		Summary: "签发短时导出下载凭证",
+		Method:  "POST",
+		Path:    "/migration/export/download/ticket",
+		Scopes:  []string{"admin:data"},
+		Effect:  EffectWrite,
+		Kind:    KindJSON,
+		Input:   objectSchema(nil, map[string]any{"format": stringSchema()}),
+		Bind:    map[string]string{"format": BindQuery},
+	},
+	"migration.export.download.ticket": {
+		Summary: "凭短时凭证下载当前快照（zip）",
+		Method:  "GET",
+		Path:    "/migration/export/download/ticket",
+		Effect:  EffectRead,
+		Kind:    KindBinary,
+		Input: objectSchema(
+			[]string{"ticket"},
+			map[string]any{"format": stringSchema(), "ticket": stringSchema()},
+		),
+		Bind: map[string]string{"format": BindQuery, "ticket": BindQuery},
+		Transport: &Transport{
+			Response: &ResponseTransport{Kind: KindBinary, ContentType: "application/zip"},
+		},
+	},
 }
 
 // AuthQuery marks transports that authenticate with a `token` query parameter
