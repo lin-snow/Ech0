@@ -178,7 +178,7 @@ export const downloadFile = async (requestOptions: RequestOptions): Promise<Blob
     requestOptions.url = `${proxyUrl}${requestOptions.url}`
   }
 
-  const response = await ofetchInstance.raw<Blob>(requestOptions.url, {
+  const response = await ofetchInstance.raw<Blob, 'blob'>(requestOptions.url, {
     method: requestOptions.method,
     body: requestOptions.data,
     timeout: requestOptions.timeout ?? 0,
