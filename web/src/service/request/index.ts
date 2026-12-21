@@ -178,17 +178,19 @@ export const downloadFile = async (requestOptions: RequestOptions): Promise<Blob
     requestOptions.url = `${proxyUrl}${requestOptions.url}`
   }
 
-  return ofetchInstance<Blob>(requestOptions.url, {
+  const response = await ofetchInstance.raw<Blob>(requestOptions.url, {
     method: requestOptions.method,
     body: requestOptions.data,
-    timeout: requestOptions.timeout,
+    timeout: requestOptions.timeout ?? 0,
     credentials: 'include',
-  }).then((res) => {
-    if (res instanceof Blob) {
-      return res
-    }
-    const msg = String(i18n.global.t('common.requestFailed'))
-    theToast.error(msg)
-    throw new Error(msg)
+    responseType: 'blob',
   })
+
+  if (response.ok && response._data instanceof Blob) {
+    return response._data
+  }
+
+  const msg = String(i18n.global.t('common.requestFailed'))
+  theToast.error(msg)
+  throw new Error(msg)
 }

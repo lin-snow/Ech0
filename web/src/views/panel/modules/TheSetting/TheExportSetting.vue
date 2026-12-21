@@ -166,7 +166,7 @@ const downloadSnapshot = async () => {
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
   } catch (error) {
     console.error(String(t('exportSetting.exportFailed')), error)
     theToast.error(String(t('exportSetting.exportFailed')))

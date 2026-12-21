@@ -204,6 +204,7 @@
     "enableCaptchaTitle": "Enable captcha",
     "enableCaptchaDesc": "When enabled, the built-in gocap verifier is used with no extra deployment.",
     "searchPlaceholder": "Search nickname, email, or content",
+    "status": "Status",
     "statusAll": "All statuses",
     "statusPending": "Pending",
     "statusApproved": "Approved",
