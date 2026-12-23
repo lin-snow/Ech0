@@ -2,5 +2,9 @@
   "linsnow": {
     "url": "https://memo.sn0w.fyi",
     "unhealthy_since": "2026-12-22T05:01:11.478Z"
+  },
+  "xiaoten": {
+    "url": "https://echo.xiaoten.com",
+    "unhealthy_since": "2026-12-23T04:17:18.159Z"
   }
 }
