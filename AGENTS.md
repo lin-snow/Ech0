@@ -4,7 +4,7 @@ This file provides guidance to AGENT when working with code in this repository.
 
 ## Project overview
 
-Ech0 is a self-hosted personal microblog (timeline) platform. It is shipped as a single Go binary that serves both the REST API and the built SPA. Backend is Go 1.27+ (Gin + Wire DI + GORM + SQLite via CGO), frontend is Vue 3 + Vite + TypeScript + UnoCSS under `web/`. Two satellite web projects also live in-repo: `hub/` (Vue 3 public-directory site) and `site/` (React Router marketing/docs site) — they are independent of the Go binary.
+Ech0 is a self-hosted personal microblog (timeline) platform. It is shipped as a single Go binary that serves both the REST API and the built SPA. Backend is Go 1.27+ (Gin + Wire DI + GORM + SQLite via CGO), frontend is Vue 3 + Vite + TypeScript + UnoCSS under `web/`. One satellite web project lives in-repo: `hub/` (Vue 3 public-directory site) — it is independent of the Go binary. Website documentation for the published docs site lives under `docs/site/{en,zh}` and is rendered by the official website repository.
 
 **For a full architecture walkthrough, read `docs/dev/architecture-overview.md` first** — it covers the layered backend, business domains, Agent/MCP capability layers, event subsystem, infra modules, and `pkg/` libraries end-to-end.
 
@@ -12,7 +12,7 @@ Ech0 is a self-hosted personal microblog (timeline) platform. It is shipped as a
 
 `just` is the repo's only task runner (there is no justfile). Root recipes cover the backend
 and repo-wide chores; the sub-projects are `just` modules, so `just web build` runs inside
-`web/`, `just site dev` inside `site/`, and so on. `just --list web` lists a module's recipes.
+`web/`, `just hub build` inside `hub/`, and so on. `just --list web` lists a module's recipes.
 
 ```bash
 # Backend (repo root)
@@ -42,7 +42,6 @@ just web format      # prettier --write src/
 just web i18n-check  # key / unused / hardcoded / pseudo-smoke checks (required before PR)
 
 # Other modules
-just site build      # docs/marketing site (React Router, ssr: false)
 just hub build       # public instance directory site
 just docker build    # container image (OS=/ARCH=/IMAGE_TAG= overridable)
 

@@ -86,9 +86,9 @@ Chrome 打开 `index.html` → 打印 → 目标「另存为 PDF」→ 边距「
 
 ## 为什么不用 Slidev / Marp
 
-仓库里 `docs/assets/architecture/`、`carousel/`、`social-preview/`，以及 `site/public/arch/` 都是零依赖单文件 HTML，keynote 是同一体裁的产物，不值得为它引入第二套前端工具链。需要深链、备注、全屏、PDF 的，`deck.js` 168 行已经给全；真正把版式做复杂时，最终还是写 HTML，中间那层只会挡路。
+仓库里 `docs/assets/architecture/`、`carousel/`、`social-preview/`，以及 `docs/assets/architecture/arch/` 都是零依赖单文件 HTML，keynote 是同一体裁的产物，不值得为它引入第二套前端工具链。需要深链、备注、全屏、PDF 的，`deck.js` 168 行已经给全；真正把版式做复杂时，最终还是写 HTML，中间那层只会挡路。
 
-要公开展示时不用往 `site/public/` 里搬：`deck/` 直接发布到 `slides.ech0.sn0w.fyi`（见下节）。
+要公开展示时不用往站点静态资源里搬：`deck/` 直接发布到 `slides.ech0.sn0w.fyi`（见下节）。
 
 ## 发布到 slides.ech0.sn0w.fyi
 

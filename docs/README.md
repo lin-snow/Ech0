@@ -7,7 +7,7 @@
 1. **`docs/` 只放 `.md`**。截图、视频、PDF、可构建工程一律进 `docs/assets/`。唯一例外是 `docs/imgs/` 下的 4 个对外契约文件（见下）。
 2. **新增/删除文档必须同步本页**。本页是唯一入口：读者从这里进入，孤儿文档等于不存在。
 3. **冻结路径（外部 URL 契约，禁止改名或移动）**：
-   - `docs/usage/*.md`、`docs/dev/capsule/spec.md` — 已被发布站 `site/docs/{en,zh}/**` 用绝对 GitHub blob 链接引用；
+   - `docs/usage/*.md`、`docs/dev/capsule/spec.md` — 已被发布站 `docs/site/{en,zh}/**` 用绝对 GitHub blob 链接引用；
    - `docs/imgs/{logo.svg,screenshot.png,pay.jpeg,qq.png}` — 被 `charts/ech0/Chart.yaml` 的 `icon`、`.github/FUNDING.yml`、4 个 README 引用（Helm 仓库与 ArtifactHub 会长期缓存）。
 4. **命名**：`dev/` 下只有设计记录/待定稿用 `*-design.md` 后缀；流程与规约用平铺名词（`testing.md`、`logging.md`）。
 
@@ -33,7 +33,7 @@
 | 文档 | 说明 |
 |------|------|
 | [dev/architecture-overview.md](dev/architecture-overview.md) | **架构全景**：进程启动、分层后端、业务领域、Agent/MCP、事件子系统、基础设施与 `pkg/`。新人第一读 |
-| [ech0.app/arch](https://www.ech0.app/arch)（源文件 [site/public/arch/index.html](../site/public/arch/index.html)） | 交互式架构图：进程全景 + `pkg/` 内部结构，浏览器可拖拽缩放 |
+| [ech0.app/arch](https://ech0.app/arch)（源文件 [assets/architecture/arch/index.html](assets/architecture/arch/index.html)） | 交互式架构图：进程全景 + `pkg/` 内部结构，浏览器可拖拽缩放 |
 
 ### 流程
 
@@ -73,14 +73,14 @@
 | [dev/capsule/spec.md](dev/capsule/spec.md) | Capsule v1 规范：格式与 CLI 的规范性定义（是什么） |
 | [dev/capsule/capsule-design.md](dev/capsule/capsule-design.md) | Capsule 的设计依据与决策讨论（为什么这么定） |
 
-## 商业推演（`business/`）
+## 站点文档（`site/`）
 
-**假设性沙盘推演，非项目实际计划**。Ech0 当前不打算商业化，此目录只用于完整走一遍"如果要商业化"的决策过程。
+面向 `ech0.app/docs/community` 的双语文档，只放 Markdown。官网仓库在构建时按 `docs/site/{en,zh}` 拉取并渲染，这里不再包含站点应用或静态资源。
 
-| 文档 | 说明 |
+| 目录 | 说明 |
 |------|------|
-| [business/commercialization-blueprint.md](business/commercialization-blueprint.md) | 商业化闭环推演：资产盘点、定位与红线、四条收入腿、定价、获客到复购、分仓策略、单位经济模型、风险与路线图 |
-| [business/compliance-reality-check.md](business/compliance-reality-check.md) | 合规现实检验：托管 UGC 的责任转移、国内经营性 ICP / 安全评估 / 实名 / 内容审核成本、海外 DMCA / GDPR 对照 |
+| [`site/en/`](site/en/) | English documentation |
+| [`site/zh/`](site/zh/) | 中文文档 |
 
 ## 法务（`legal/`）
 
