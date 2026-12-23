@@ -73,15 +73,6 @@
 | [dev/capsule/spec.md](dev/capsule/spec.md) | Capsule v1 规范：格式与 CLI 的规范性定义（是什么） |
 | [dev/capsule/capsule-design.md](dev/capsule/capsule-design.md) | Capsule 的设计依据与决策讨论（为什么这么定） |
 
-## 商业推演（`business/`）
-
-**假设性沙盘推演，非项目实际计划**。Ech0 当前不打算商业化，此目录只用于完整走一遍"如果要商业化"的决策过程。
-
-| 文档 | 说明 |
-|------|------|
-| [business/commercialization-blueprint.md](business/commercialization-blueprint.md) | 商业化闭环推演：资产盘点、定位与红线、四条收入腿、定价、获客到复购、分仓策略、单位经济模型、风险与路线图 |
-| [business/compliance-reality-check.md](business/compliance-reality-check.md) | 合规现实检验：托管 UGC 的责任转移、国内经营性 ICP / 安全评估 / 实名 / 内容审核成本、海外 DMCA / GDPR 对照 |
-
 ## 站点文档（`site/`）
 
 面向 `ech0.app/docs/community` 的双语文档，只放 Markdown。官网仓库在构建时按 `docs/site/{en,zh}` 拉取并渲染，这里不再包含站点应用或静态资源。
