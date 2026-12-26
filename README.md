@@ -172,6 +172,7 @@ Or download `ech0-cli-<os>-<arch>.tar.gz` from [Releases](https://github.com/lin
 
 [![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/template/ech0)
 
+[![Self-host on Simafri](https://www.simafri.com/assets/img/self-host-on-simafri.svg)](https://www.simafri.com/en/guides/self-host-ech0/)
 
 Detailed instructions for **Docker Compose**, **script install**, **Kubernetes (Helm)**, and **upgrading** an existing instance live in **[DEPLOYMENT.md](./DEPLOYMENT.md)**.
 
