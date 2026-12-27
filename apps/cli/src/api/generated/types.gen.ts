@@ -148,7 +148,11 @@ export type Comment = {
 };
 
 export type Connect = {
+    description?: string;
+    endpoint_id?: string;
+    locale?: string;
     logo?: string;
+    protocol?: string;
     server_name?: string;
     server_url?: string;
     sys_username?: string;
@@ -160,13 +164,20 @@ export type Connect = {
 
 export type Connected = {
     connect_url?: string;
+    endpoint_id?: string;
     id?: string;
+    last_error?: string;
+    last_probe_at?: number;
+    protocol?: string;
+    status?: string;
     [key: string]: unknown;
 };
 
 export type ConnectedHealth = {
     connect_url?: string;
+    endpoint_id?: string;
     id?: string;
+    protocol?: string;
     status?: string;
     version?: string;
     [key: string]: unknown;

@@ -111,7 +111,11 @@ export const zComment = z.object({
 });
 
 export const zConnect = z.object({
+    description: z.string().optional(),
+    endpoint_id: z.string().optional(),
+    locale: z.string().optional(),
     logo: z.string().optional(),
+    protocol: z.string().optional(),
     server_name: z.string().optional(),
     server_url: z.string().optional(),
     sys_username: z.string().optional(),
@@ -122,12 +126,19 @@ export const zConnect = z.object({
 
 export const zConnected = z.object({
     connect_url: z.string().optional(),
-    id: z.string().optional()
+    endpoint_id: z.string().optional(),
+    id: z.string().optional(),
+    last_error: z.string().optional(),
+    last_probe_at: z.coerce.bigint().min(BigInt('-9223372036854775808'), { error: 'Invalid value: Expected int64 to be >= -9223372036854775808' }).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }).optional(),
+    protocol: z.string().optional(),
+    status: z.string().optional()
 });
 
 export const zConnectedHealth = z.object({
     connect_url: z.string().optional(),
+    endpoint_id: z.string().optional(),
     id: z.string().optional(),
+    protocol: z.string().optional(),
     status: z.string().optional(),
     version: z.string().optional()
 });
