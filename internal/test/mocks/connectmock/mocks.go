@@ -10,8 +10,10 @@ package connectmock
 import (
 	"context"
 
+	model2 "github.com/lin-snow/ech0/internal/model/common"
 	"github.com/lin-snow/ech0/internal/model/connect"
-	model0 "github.com/lin-snow/ech0/internal/model/echo"
+	model1 "github.com/lin-snow/ech0/internal/model/echo"
+	model0 "github.com/lin-snow/ech0/internal/model/file"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -218,6 +220,66 @@ func (_c *MockService_GetConnect_Call) RunAndReturn(run func() (model.Connect, e
 	return _c
 }
 
+// GetConnectProfile provides a mock function for the type MockService
+func (_mock *MockService) GetConnectProfile(ctx context.Context) (model.PeerProfileV1, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetConnectProfile")
+	}
+
+	var r0 model.PeerProfileV1
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (model.PeerProfileV1, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) model.PeerProfileV1); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(model.PeerProfileV1)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_GetConnectProfile_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetConnectProfile'
+type MockService_GetConnectProfile_Call struct {
+	*mock.Call
+}
+
+// GetConnectProfile is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockService_Expecter) GetConnectProfile(ctx any) *MockService_GetConnectProfile_Call {
+	return &MockService_GetConnectProfile_Call{Call: _e.mock.On("GetConnectProfile", ctx)}
+}
+
+func (_c *MockService_GetConnectProfile_Call) Run(run func(ctx context.Context)) *MockService_GetConnectProfile_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_GetConnectProfile_Call) Return(peerProfileV1 model.PeerProfileV1, err error) *MockService_GetConnectProfile_Call {
+	_c.Call.Return(peerProfileV1, err)
+	return _c
+}
+
+func (_c *MockService_GetConnectProfile_Call) RunAndReturn(run func(ctx context.Context) (model.PeerProfileV1, error)) *MockService_GetConnectProfile_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetConnects provides a mock function for the type MockService
 func (_mock *MockService) GetConnects() ([]model.Connected, error) {
 	ret := _mock.Called()
@@ -379,6 +441,144 @@ func (_c *MockService_GetConnectsInfo_Call) Return(connects []model.Connect, err
 }
 
 func (_c *MockService_GetConnectsInfo_Call) RunAndReturn(run func() ([]model.Connect, error)) *MockService_GetConnectsInfo_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ListPublicEchoesV1 provides a mock function for the type MockService
+func (_mock *MockService) ListPublicEchoesV1(ctx context.Context, pageSize int, pageToken string) (model.V1ListEchoesResponse, error) {
+	ret := _mock.Called(ctx, pageSize, pageToken)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListPublicEchoesV1")
+	}
+
+	var r0 model.V1ListEchoesResponse
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, string) (model.V1ListEchoesResponse, error)); ok {
+		return returnFunc(ctx, pageSize, pageToken)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, int, string) model.V1ListEchoesResponse); ok {
+		r0 = returnFunc(ctx, pageSize, pageToken)
+	} else {
+		r0 = ret.Get(0).(model.V1ListEchoesResponse)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, int, string) error); ok {
+		r1 = returnFunc(ctx, pageSize, pageToken)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_ListPublicEchoesV1_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListPublicEchoesV1'
+type MockService_ListPublicEchoesV1_Call struct {
+	*mock.Call
+}
+
+// ListPublicEchoesV1 is a helper method to define mock.On call
+//   - ctx context.Context
+//   - pageSize int
+//   - pageToken string
+func (_e *MockService_Expecter) ListPublicEchoesV1(ctx any, pageSize any, pageToken any) *MockService_ListPublicEchoesV1_Call {
+	return &MockService_ListPublicEchoesV1_Call{Call: _e.mock.On("ListPublicEchoesV1", ctx, pageSize, pageToken)}
+}
+
+func (_c *MockService_ListPublicEchoesV1_Call) Run(run func(ctx context.Context, pageSize int, pageToken string)) *MockService_ListPublicEchoesV1_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 int
+		if args[1] != nil {
+			arg1 = args[1].(int)
+		}
+		var arg2 string
+		if args[2] != nil {
+			arg2 = args[2].(string)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_ListPublicEchoesV1_Call) Return(v1ListEchoesResponse model.V1ListEchoesResponse, err error) *MockService_ListPublicEchoesV1_Call {
+	_c.Call.Return(v1ListEchoesResponse, err)
+	return _c
+}
+
+func (_c *MockService_ListPublicEchoesV1_Call) RunAndReturn(run func(ctx context.Context, pageSize int, pageToken string) (model.V1ListEchoesResponse, error)) *MockService_ListPublicEchoesV1_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ResolvePublicFileRedirectURL provides a mock function for the type MockService
+func (_mock *MockService) ResolvePublicFileRedirectURL(ctx context.Context, fileID string) (string, error) {
+	ret := _mock.Called(ctx, fileID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ResolvePublicFileRedirectURL")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (string, error)); ok {
+		return returnFunc(ctx, fileID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) string); ok {
+		r0 = returnFunc(ctx, fileID)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, fileID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockService_ResolvePublicFileRedirectURL_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ResolvePublicFileRedirectURL'
+type MockService_ResolvePublicFileRedirectURL_Call struct {
+	*mock.Call
+}
+
+// ResolvePublicFileRedirectURL is a helper method to define mock.On call
+//   - ctx context.Context
+//   - fileID string
+func (_e *MockService_Expecter) ResolvePublicFileRedirectURL(ctx any, fileID any) *MockService_ResolvePublicFileRedirectURL_Call {
+	return &MockService_ResolvePublicFileRedirectURL_Call{Call: _e.mock.On("ResolvePublicFileRedirectURL", ctx, fileID)}
+}
+
+func (_c *MockService_ResolvePublicFileRedirectURL_Call) Run(run func(ctx context.Context, fileID string)) *MockService_ResolvePublicFileRedirectURL_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockService_ResolvePublicFileRedirectURL_Call) Return(s string, err error) *MockService_ResolvePublicFileRedirectURL_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockService_ResolvePublicFileRedirectURL_Call) RunAndReturn(run func(ctx context.Context, fileID string) (string, error)) *MockService_ResolvePublicFileRedirectURL_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -595,6 +795,267 @@ func (_c *MockRepository_GetAllConnects_Call) RunAndReturn(run func(ctx context.
 	return _c
 }
 
+// GetConnectByEndpointID provides a mock function for the type MockRepository
+func (_mock *MockRepository) GetConnectByEndpointID(ctx context.Context, endpointID string) (*model.Connected, error) {
+	ret := _mock.Called(ctx, endpointID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetConnectByEndpointID")
+	}
+
+	var r0 *model.Connected
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*model.Connected, error)); ok {
+		return returnFunc(ctx, endpointID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *model.Connected); ok {
+		r0 = returnFunc(ctx, endpointID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Connected)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, endpointID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockRepository_GetConnectByEndpointID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetConnectByEndpointID'
+type MockRepository_GetConnectByEndpointID_Call struct {
+	*mock.Call
+}
+
+// GetConnectByEndpointID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - endpointID string
+func (_e *MockRepository_Expecter) GetConnectByEndpointID(ctx any, endpointID any) *MockRepository_GetConnectByEndpointID_Call {
+	return &MockRepository_GetConnectByEndpointID_Call{Call: _e.mock.On("GetConnectByEndpointID", ctx, endpointID)}
+}
+
+func (_c *MockRepository_GetConnectByEndpointID_Call) Run(run func(ctx context.Context, endpointID string)) *MockRepository_GetConnectByEndpointID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRepository_GetConnectByEndpointID_Call) Return(connected *model.Connected, err error) *MockRepository_GetConnectByEndpointID_Call {
+	_c.Call.Return(connected, err)
+	return _c
+}
+
+func (_c *MockRepository_GetConnectByEndpointID_Call) RunAndReturn(run func(ctx context.Context, endpointID string) (*model.Connected, error)) *MockRepository_GetConnectByEndpointID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetConnectByURL provides a mock function for the type MockRepository
+func (_mock *MockRepository) GetConnectByURL(ctx context.Context, connectURL string) (*model.Connected, error) {
+	ret := _mock.Called(ctx, connectURL)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetConnectByURL")
+	}
+
+	var r0 *model.Connected
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*model.Connected, error)); ok {
+		return returnFunc(ctx, connectURL)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *model.Connected); ok {
+		r0 = returnFunc(ctx, connectURL)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Connected)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, connectURL)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockRepository_GetConnectByURL_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetConnectByURL'
+type MockRepository_GetConnectByURL_Call struct {
+	*mock.Call
+}
+
+// GetConnectByURL is a helper method to define mock.On call
+//   - ctx context.Context
+//   - connectURL string
+func (_e *MockRepository_Expecter) GetConnectByURL(ctx any, connectURL any) *MockRepository_GetConnectByURL_Call {
+	return &MockRepository_GetConnectByURL_Call{Call: _e.mock.On("GetConnectByURL", ctx, connectURL)}
+}
+
+func (_c *MockRepository_GetConnectByURL_Call) Run(run func(ctx context.Context, connectURL string)) *MockRepository_GetConnectByURL_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRepository_GetConnectByURL_Call) Return(connected *model.Connected, err error) *MockRepository_GetConnectByURL_Call {
+	_c.Call.Return(connected, err)
+	return _c
+}
+
+func (_c *MockRepository_GetConnectByURL_Call) RunAndReturn(run func(ctx context.Context, connectURL string) (*model.Connected, error)) *MockRepository_GetConnectByURL_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetPublicEchoFileByID provides a mock function for the type MockRepository
+func (_mock *MockRepository) GetPublicEchoFileByID(ctx context.Context, fileID string) (*model0.File, error) {
+	ret := _mock.Called(ctx, fileID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetPublicEchoFileByID")
+	}
+
+	var r0 *model0.File
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*model0.File, error)); ok {
+		return returnFunc(ctx, fileID)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *model0.File); ok {
+		r0 = returnFunc(ctx, fileID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model0.File)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(ctx, fileID)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockRepository_GetPublicEchoFileByID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetPublicEchoFileByID'
+type MockRepository_GetPublicEchoFileByID_Call struct {
+	*mock.Call
+}
+
+// GetPublicEchoFileByID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - fileID string
+func (_e *MockRepository_Expecter) GetPublicEchoFileByID(ctx any, fileID any) *MockRepository_GetPublicEchoFileByID_Call {
+	return &MockRepository_GetPublicEchoFileByID_Call{Call: _e.mock.On("GetPublicEchoFileByID", ctx, fileID)}
+}
+
+func (_c *MockRepository_GetPublicEchoFileByID_Call) Run(run func(ctx context.Context, fileID string)) *MockRepository_GetPublicEchoFileByID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRepository_GetPublicEchoFileByID_Call) Return(file *model0.File, err error) *MockRepository_GetPublicEchoFileByID_Call {
+	_c.Call.Return(file, err)
+	return _c
+}
+
+func (_c *MockRepository_GetPublicEchoFileByID_Call) RunAndReturn(run func(ctx context.Context, fileID string) (*model0.File, error)) *MockRepository_GetPublicEchoFileByID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateConnect provides a mock function for the type MockRepository
+func (_mock *MockRepository) UpdateConnect(ctx context.Context, connected *model.Connected) error {
+	ret := _mock.Called(ctx, connected)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateConnect")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, *model.Connected) error); ok {
+		r0 = returnFunc(ctx, connected)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockRepository_UpdateConnect_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateConnect'
+type MockRepository_UpdateConnect_Call struct {
+	*mock.Call
+}
+
+// UpdateConnect is a helper method to define mock.On call
+//   - ctx context.Context
+//   - connected *model.Connected
+func (_e *MockRepository_Expecter) UpdateConnect(ctx any, connected any) *MockRepository_UpdateConnect_Call {
+	return &MockRepository_UpdateConnect_Call{Call: _e.mock.On("UpdateConnect", ctx, connected)}
+}
+
+func (_c *MockRepository_UpdateConnect_Call) Run(run func(ctx context.Context, connected *model.Connected)) *MockRepository_UpdateConnect_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 *model.Connected
+		if args[1] != nil {
+			arg1 = args[1].(*model.Connected)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockRepository_UpdateConnect_Call) Return(err error) *MockRepository_UpdateConnect_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockRepository_UpdateConnect_Call) RunAndReturn(run func(ctx context.Context, connected *model.Connected) error) *MockRepository_UpdateConnect_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // NewMockEchoRepository creates a new instance of MockEchoRepository. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
 // The first argument is typically a *testing.T value.
 func NewMockEchoRepository(t interface {
@@ -632,26 +1093,26 @@ func (_m *MockEchoRepository) EXPECT() *MockEchoRepository_Expecter {
 }
 
 // GetEchosByPage provides a mock function for the type MockEchoRepository
-func (_mock *MockEchoRepository) GetEchosByPage(page int, pageSize int, search string, scope model0.PrivateScope) ([]model0.Echo, int64) {
+func (_mock *MockEchoRepository) GetEchosByPage(page int, pageSize int, search string, scope model1.PrivateScope) ([]model1.Echo, int64) {
 	ret := _mock.Called(page, pageSize, search, scope)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetEchosByPage")
 	}
 
-	var r0 []model0.Echo
+	var r0 []model1.Echo
 	var r1 int64
-	if returnFunc, ok := ret.Get(0).(func(int, int, string, model0.PrivateScope) ([]model0.Echo, int64)); ok {
+	if returnFunc, ok := ret.Get(0).(func(int, int, string, model1.PrivateScope) ([]model1.Echo, int64)); ok {
 		return returnFunc(page, pageSize, search, scope)
 	}
-	if returnFunc, ok := ret.Get(0).(func(int, int, string, model0.PrivateScope) []model0.Echo); ok {
+	if returnFunc, ok := ret.Get(0).(func(int, int, string, model1.PrivateScope) []model1.Echo); ok {
 		r0 = returnFunc(page, pageSize, search, scope)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]model0.Echo)
+			r0 = ret.Get(0).([]model1.Echo)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func(int, int, string, model0.PrivateScope) int64); ok {
+	if returnFunc, ok := ret.Get(1).(func(int, int, string, model1.PrivateScope) int64); ok {
 		r1 = returnFunc(page, pageSize, search, scope)
 	} else {
 		r1 = ret.Get(1).(int64)
@@ -668,12 +1129,12 @@ type MockEchoRepository_GetEchosByPage_Call struct {
 //   - page int
 //   - pageSize int
 //   - search string
-//   - scope model0.PrivateScope
+//   - scope model1.PrivateScope
 func (_e *MockEchoRepository_Expecter) GetEchosByPage(page any, pageSize any, search any, scope any) *MockEchoRepository_GetEchosByPage_Call {
 	return &MockEchoRepository_GetEchosByPage_Call{Call: _e.mock.On("GetEchosByPage", page, pageSize, search, scope)}
 }
 
-func (_c *MockEchoRepository_GetEchosByPage_Call) Run(run func(page int, pageSize int, search string, scope model0.PrivateScope)) *MockEchoRepository_GetEchosByPage_Call {
+func (_c *MockEchoRepository_GetEchosByPage_Call) Run(run func(page int, pageSize int, search string, scope model1.PrivateScope)) *MockEchoRepository_GetEchosByPage_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		var arg0 int
 		if args[0] != nil {
@@ -687,9 +1148,9 @@ func (_c *MockEchoRepository_GetEchosByPage_Call) Run(run func(page int, pageSiz
 		if args[2] != nil {
 			arg2 = args[2].(string)
 		}
-		var arg3 model0.PrivateScope
+		var arg3 model1.PrivateScope
 		if args[3] != nil {
-			arg3 = args[3].(model0.PrivateScope)
+			arg3 = args[3].(model1.PrivateScope)
 		}
 		run(
 			arg0,
@@ -701,30 +1162,30 @@ func (_c *MockEchoRepository_GetEchosByPage_Call) Run(run func(page int, pageSiz
 	return _c
 }
 
-func (_c *MockEchoRepository_GetEchosByPage_Call) Return(echos []model0.Echo, n int64) *MockEchoRepository_GetEchosByPage_Call {
+func (_c *MockEchoRepository_GetEchosByPage_Call) Return(echos []model1.Echo, n int64) *MockEchoRepository_GetEchosByPage_Call {
 	_c.Call.Return(echos, n)
 	return _c
 }
 
-func (_c *MockEchoRepository_GetEchosByPage_Call) RunAndReturn(run func(page int, pageSize int, search string, scope model0.PrivateScope) ([]model0.Echo, int64)) *MockEchoRepository_GetEchosByPage_Call {
+func (_c *MockEchoRepository_GetEchosByPage_Call) RunAndReturn(run func(page int, pageSize int, search string, scope model1.PrivateScope) ([]model1.Echo, int64)) *MockEchoRepository_GetEchosByPage_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // GetTodayEchos provides a mock function for the type MockEchoRepository
-func (_mock *MockEchoRepository) GetTodayEchos(scope model0.PrivateScope, timezone string) []model0.Echo {
+func (_mock *MockEchoRepository) GetTodayEchos(scope model1.PrivateScope, timezone string) []model1.Echo {
 	ret := _mock.Called(scope, timezone)
 
 	if len(ret) == 0 {
 		panic("no return value specified for GetTodayEchos")
 	}
 
-	var r0 []model0.Echo
-	if returnFunc, ok := ret.Get(0).(func(model0.PrivateScope, string) []model0.Echo); ok {
+	var r0 []model1.Echo
+	if returnFunc, ok := ret.Get(0).(func(model1.PrivateScope, string) []model1.Echo); ok {
 		r0 = returnFunc(scope, timezone)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]model0.Echo)
+			r0 = ret.Get(0).([]model1.Echo)
 		}
 	}
 	return r0
@@ -736,17 +1197,17 @@ type MockEchoRepository_GetTodayEchos_Call struct {
 }
 
 // GetTodayEchos is a helper method to define mock.On call
-//   - scope model0.PrivateScope
+//   - scope model1.PrivateScope
 //   - timezone string
 func (_e *MockEchoRepository_Expecter) GetTodayEchos(scope any, timezone any) *MockEchoRepository_GetTodayEchos_Call {
 	return &MockEchoRepository_GetTodayEchos_Call{Call: _e.mock.On("GetTodayEchos", scope, timezone)}
 }
 
-func (_c *MockEchoRepository_GetTodayEchos_Call) Run(run func(scope model0.PrivateScope, timezone string)) *MockEchoRepository_GetTodayEchos_Call {
+func (_c *MockEchoRepository_GetTodayEchos_Call) Run(run func(scope model1.PrivateScope, timezone string)) *MockEchoRepository_GetTodayEchos_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 model0.PrivateScope
+		var arg0 model1.PrivateScope
 		if args[0] != nil {
-			arg0 = args[0].(model0.PrivateScope)
+			arg0 = args[0].(model1.PrivateScope)
 		}
 		var arg1 string
 		if args[1] != nil {
@@ -760,12 +1221,86 @@ func (_c *MockEchoRepository_GetTodayEchos_Call) Run(run func(scope model0.Priva
 	return _c
 }
 
-func (_c *MockEchoRepository_GetTodayEchos_Call) Return(echos []model0.Echo) *MockEchoRepository_GetTodayEchos_Call {
+func (_c *MockEchoRepository_GetTodayEchos_Call) Return(echos []model1.Echo) *MockEchoRepository_GetTodayEchos_Call {
 	_c.Call.Return(echos)
 	return _c
 }
 
-func (_c *MockEchoRepository_GetTodayEchos_Call) RunAndReturn(run func(scope model0.PrivateScope, timezone string) []model0.Echo) *MockEchoRepository_GetTodayEchos_Call {
+func (_c *MockEchoRepository_GetTodayEchos_Call) RunAndReturn(run func(scope model1.PrivateScope, timezone string) []model1.Echo) *MockEchoRepository_GetTodayEchos_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// QueryEchos provides a mock function for the type MockEchoRepository
+func (_mock *MockEchoRepository) QueryEchos(queryDto model2.EchoQueryDto, scope model1.PrivateScope) ([]model1.Echo, int64, error) {
+	ret := _mock.Called(queryDto, scope)
+
+	if len(ret) == 0 {
+		panic("no return value specified for QueryEchos")
+	}
+
+	var r0 []model1.Echo
+	var r1 int64
+	var r2 error
+	if returnFunc, ok := ret.Get(0).(func(model2.EchoQueryDto, model1.PrivateScope) ([]model1.Echo, int64, error)); ok {
+		return returnFunc(queryDto, scope)
+	}
+	if returnFunc, ok := ret.Get(0).(func(model2.EchoQueryDto, model1.PrivateScope) []model1.Echo); ok {
+		r0 = returnFunc(queryDto, scope)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]model1.Echo)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(model2.EchoQueryDto, model1.PrivateScope) int64); ok {
+		r1 = returnFunc(queryDto, scope)
+	} else {
+		r1 = ret.Get(1).(int64)
+	}
+	if returnFunc, ok := ret.Get(2).(func(model2.EchoQueryDto, model1.PrivateScope) error); ok {
+		r2 = returnFunc(queryDto, scope)
+	} else {
+		r2 = ret.Error(2)
+	}
+	return r0, r1, r2
+}
+
+// MockEchoRepository_QueryEchos_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'QueryEchos'
+type MockEchoRepository_QueryEchos_Call struct {
+	*mock.Call
+}
+
+// QueryEchos is a helper method to define mock.On call
+//   - queryDto model2.EchoQueryDto
+//   - scope model1.PrivateScope
+func (_e *MockEchoRepository_Expecter) QueryEchos(queryDto any, scope any) *MockEchoRepository_QueryEchos_Call {
+	return &MockEchoRepository_QueryEchos_Call{Call: _e.mock.On("QueryEchos", queryDto, scope)}
+}
+
+func (_c *MockEchoRepository_QueryEchos_Call) Run(run func(queryDto model2.EchoQueryDto, scope model1.PrivateScope)) *MockEchoRepository_QueryEchos_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 model2.EchoQueryDto
+		if args[0] != nil {
+			arg0 = args[0].(model2.EchoQueryDto)
+		}
+		var arg1 model1.PrivateScope
+		if args[1] != nil {
+			arg1 = args[1].(model1.PrivateScope)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockEchoRepository_QueryEchos_Call) Return(echos []model1.Echo, n int64, err error) *MockEchoRepository_QueryEchos_Call {
+	_c.Call.Return(echos, n, err)
+	return _c
+}
+
+func (_c *MockEchoRepository_QueryEchos_Call) RunAndReturn(run func(queryDto model2.EchoQueryDto, scope model1.PrivateScope) ([]model1.Echo, int64, error)) *MockEchoRepository_QueryEchos_Call {
 	_c.Call.Return(run)
 	return _c
 }

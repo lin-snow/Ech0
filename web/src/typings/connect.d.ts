@@ -27,11 +27,20 @@ declare namespace App {
         today_echos: number
         sys_username: string
         version: string
+        protocol?: string
+        endpoint_id?: string
+        description?: string
+        locale?: string
       }
 
       type Connected = {
         id: string
         connect_url: string
+        protocol?: string
+        endpoint_id?: string
+        status?: string
+        last_error?: string
+        last_probe_at?: number
       }
 
       type ConnectedHealth = {
@@ -39,6 +48,8 @@ declare namespace App {
         connect_url: string
         status: 'online' | 'offline'
         version: string
+        protocol?: string
+        endpoint_id?: string
       }
     }
   }

@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/lin-snow/ech0/internal/authz"
 	"github.com/lin-snow/ech0/internal/handler"
+	"github.com/lin-snow/ech0/internal/middleware"
 	authService "github.com/lin-snow/ech0/internal/service/auth"
 )
 
@@ -60,4 +61,18 @@ func registerConnect(api *apiRegistry, h *handler.Bundle, revoker authService.To
 		Summary:     "删除连接",
 		Tags:        []string{"Connect"},
 	}, h.ConnectHandler.DeleteConnect)
+}
+
+// setupConnectV1Routes mounts the bare-JSON ech0-connect/1 peer surface on
+// raw Gin so it stays outside the Huma Result[T] envelope and remains directly
+// consumable by commercial Ech0 and v1-aware open-source peers.
+func setupConnectV1Routes(appRouterGroup *AppRouterGroup, h *handler.Bundle) {
+	v1 := appRouterGroup.PublicRouterGroup.Group("/v1")
+	v1.GET("/connect/profile", h.ConnectHandler.GetConnectProfileV1)
+	v1.GET("/echoes", h.ConnectHandler.ListPublicEchoesV1)
+	appRouterGroup.ResourceGroup.GET(
+		"/files/:id/content",
+		middleware.RateLimit(30, 60),
+		h.ConnectHandler.RedirectPublicFileContent,
+	)
 }

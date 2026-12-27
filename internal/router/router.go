@@ -34,6 +34,7 @@ func SetupRouter(r *gin.Engine, h *handler.Bundle, mwDeps *middleware.Deps) {
 
 	revoker := revokerOf(mwDeps)
 	setupResourceRoutes(groups, h)
+	setupConnectV1Routes(groups, h)
 	setupAuthRoutes(groups, h)
 	setupCommentRoutes(groups, h)
 	setupFileRoutes(groups, h)

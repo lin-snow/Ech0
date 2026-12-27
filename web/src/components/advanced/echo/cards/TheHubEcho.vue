@@ -72,7 +72,11 @@
         {{ formatDate(props.echo.createdTs) }}
       </div>
 
-      <TheEchoReactions :echo="props.echo" :base-url="props.echo.server_url" />
+      <TheEchoReactions
+        v-if="!isV1Peer"
+        :echo="props.echo"
+        :base-url="props.echo.server_url"
+      />
     </div>
   </div>
 </template>
@@ -81,9 +85,10 @@
 import Verified from '@/components/icons/verified.vue'
 import TheEchoReactions from '@/components/advanced/echo/cards/TheEchoReactions.vue'
 import { TheMdPreview } from '@/components/advanced/md'
-import { defineAsyncComponent } from 'vue'
 import { isContentLeadingEcho } from '@/utils/echo'
+import { CONNECT_PROTOCOL_V1 } from '@/utils/connectPeer'
 import { formatDate } from '@/utils/other'
+import { computed, defineAsyncComponent } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const TheMediaPlayer = defineAsyncComponent(
@@ -99,6 +104,7 @@ const props = defineProps<{
   echo: Echo
 }>()
 const { t } = useI18n()
+const isV1Peer = computed(() => props.echo.protocol === CONNECT_PROTOCOL_V1)
 </script>
 
 <style scoped lang="css">

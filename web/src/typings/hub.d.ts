@@ -4,7 +4,7 @@
 declare namespace App {
   namespace Api {
     namespace Hub {
-      type HubItem = string | { id: string; connect_url: string }
+      type HubItem = string | { id: string; connect_url: string; protocol?: string }
       type HubList = HubItem[]
       type HubItemInfo = Connect.Connect
       type HubInfoList = HubItemInfo[]
@@ -26,6 +26,7 @@ declare namespace App {
         server_name: string
         server_url: string
         logo: string
+        protocol?: string
       }
     }
   }

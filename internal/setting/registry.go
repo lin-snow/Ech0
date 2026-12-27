@@ -16,6 +16,7 @@ import (
 	commonModel "github.com/lin-snow/ech0/internal/model/common"
 	settingModel "github.com/lin-snow/ech0/internal/model/setting"
 	urlUtil "github.com/lin-snow/ech0/internal/util/url"
+	uuidUtil "github.com/lin-snow/ech0/internal/util/uuid"
 )
 
 var (
@@ -141,6 +142,7 @@ var (
 var registry = []seedable{
 	System,
 	serverURLSeed{},
+	instanceEndpointIDSeed{},
 	OAuth2,
 	S3,
 	Passkey,
@@ -205,6 +207,17 @@ func (serverURLSeed) seed(ctx context.Context, kv kvstore.Store) error {
 		System.Normalize(&sys)
 	}
 	return kv.Set(ctx, commonModel.ServerURLKey, sys.ServerURL)
+}
+
+type instanceEndpointIDSeed struct{}
+
+func (instanceEndpointIDSeed) seed(ctx context.Context, kv kvstore.Store) error {
+	if raw, err := kv.Get(ctx, commonModel.InstanceEndpointIDKey); err == nil && strings.TrimSpace(raw) != "" {
+		return nil
+	} else if err != nil && !errors.Is(err, kvstore.ErrNotFound) {
+		return err
+	}
+	return kv.Set(ctx, commonModel.InstanceEndpointIDKey, "ep_"+uuidUtil.NewV7())
 }
 
 func stripScheme(s string) string {

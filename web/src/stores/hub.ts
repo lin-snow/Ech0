@@ -3,8 +3,12 @@
 
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { useFetch } from '@vueuse/core'
-import { timeValueToMs } from '@/utils/timeValue'
+import {
+  CONNECT_PROTOCOL_LEGACY,
+  fetchPeerEchoesPage,
+  fetchPeerProfile,
+  normalizeBaseUrl,
+} from '@/utils/connectPeer'
 import { useConnectStore } from './connect'
 import { i18n } from '@/locales'
 
@@ -12,8 +16,10 @@ type HubEmptyReason = 'no-connects' | 'no-instances' | 'no-echos'
 
 interface HubState {
   url: string
+  protocol: string
   buffer: App.Api.Hub.Echo[]
   currentPage: number
+  nextPageToken: string
   hasMore: boolean
   isLoading: boolean
 }
@@ -70,63 +76,17 @@ export const useHubStore = defineStore('hubStore', () => {
 
     hubList.value = hubList.value.map((item) => {
       return typeof item === 'string'
-        ? item.endsWith('/')
-          ? item.slice(0, -1)
-          : item
-        : item.connect_url.endsWith('/')
-          ? {
-              ...item,
-              connect_url: item.connect_url.slice(0, -1),
-            }
-          : item
+        ? normalizeBaseUrl(item)
+        : {
+            ...item,
+            connect_url: normalizeBaseUrl(item.connect_url),
+          }
     })
-
-    const fetchWithTimeout = async (
-      url: string,
-      timeout: number = 5000,
-    ): Promise<App.Api.Hub.HubItemInfo | null> => {
-      return new Promise((resolve) => {
-        let isResolved = false
-
-        const timeoutId = setTimeout(() => {
-          if (!isResolved) {
-            isResolved = true
-            console.warn(`[Hub] 请求超时: ${url}`)
-            resolve(null)
-          }
-        }, timeout)
-
-        ;(async () => {
-          try {
-            const { error, data } = await useFetch<App.Api.Response<App.Api.Hub.HubItemInfo>>(
-              `${url}/api/connect`,
-            ).json()
-
-            clearTimeout(timeoutId)
-            if (!isResolved) {
-              isResolved = true
-              if (error.value || data.value?.code !== 1) {
-                console.warn(`[Hub] 请求失败: ${url}`, error.value)
-                resolve(null)
-              } else {
-                resolve(data.value?.data || null)
-              }
-            }
-          } catch (err) {
-            clearTimeout(timeoutId)
-            if (!isResolved) {
-              isResolved = true
-              console.error(`[Hub] 请求异常: ${url}`, err)
-              resolve(null)
-            }
-          }
-        })()
-      })
-    }
 
     const promises = hubList.value.map(async (hub) => {
       const url = typeof hub === 'string' ? hub : hub.connect_url
-      return await fetchWithTimeout(url, 5000)
+      const knownProtocol = typeof hub === 'string' ? undefined : hub.protocol
+      return await fetchPeerProfile(url, { knownProtocol, timeoutMs: 5000 })
     })
 
     const results = await Promise.allSettled(promises)
@@ -144,15 +104,10 @@ export const useHubStore = defineStore('hubStore', () => {
       if (result.status === 'fulfilled' && result.value) {
         hubinfoList.value.push(result.value)
         validHubs.push(hub)
-
-        if (typeof hubUrl === 'string') {
-          hubInfoMap.value.set(hubUrl, result.value)
-        }
+        hubInfoMap.value.set(hubUrl, result.value)
       } else {
-        if (typeof hubUrl === 'string') {
-          failedHubs.push(hubUrl)
-          console.warn(`[Hub] 实例不可用，已排除: ${hubUrl}`)
-        }
+        failedHubs.push(hubUrl)
+        console.warn(`[Hub] 实例不可用，已排除: ${hubUrl}`)
       }
     })
 
@@ -167,10 +122,13 @@ export const useHubStore = defineStore('hubStore', () => {
     hubStates.value.clear()
     for (const hub of hubList.value) {
       const url = typeof hub === 'string' ? hub : hub.connect_url
+      const info = hubInfoMap.value.get(url)
       hubStates.value.set(url, {
         url,
+        protocol: info?.protocol || CONNECT_PROTOCOL_LEGACY,
         buffer: [],
         currentPage: 1,
+        nextPageToken: '',
         hasMore: true,
         isLoading: false,
       })
@@ -188,34 +146,19 @@ export const useHubStore = defineStore('hubStore', () => {
 
     state.isLoading = true
     try {
-      const { error, data } = await useFetch<App.Api.Response<App.Api.Ech0.PaginationResult>>(
-        hubUrl + '/api/echo/page',
-      )
-        .post({
-          page: state.currentPage,
-          pageSize: pageSize.value,
-        })
-        .json()
+      const page = await fetchPeerEchoesPage({
+        baseUrl: hubUrl,
+        protocol: state.protocol,
+        page: state.currentPage,
+        pageSize: pageSize.value,
+        pageToken: state.nextPageToken,
+        info: hubInfoMap.value.get(hubUrl),
+      })
 
-      if (error.value || data.value?.code !== 1) {
-        console.warn(`[Hub] 请求失败: ${hubUrl}`, error.value)
-        state.hasMore = false
-        return
-      }
-
-      const items = (data.value?.data.items || []).map((echo: App.Api.Ech0.Echo) => ({
-        ...echo,
-        createdTs: timeValueToMs(echo.created_at),
-        server_name: hubInfoMap.value.get(hubUrl)?.server_name || 'Ech0',
-        server_url: hubUrl,
-        virtual_key: `${hubUrl}-${echo.id}`,
-        logo: hubInfoMap.value.get(hubUrl)?.logo || '/Ech0.svg',
-      }))
-
-      items.sort((a: App.Api.Hub.Echo, b: App.Api.Hub.Echo) => b.createdTs - a.createdTs)
-      state.buffer.push(...items)
+      state.buffer.push(...page.items)
       state.currentPage++
-      state.hasMore = items.length >= pageSize.value
+      state.nextPageToken = page.nextPageToken
+      state.hasMore = page.hasMore
     } catch (err) {
       console.error(`[Hub] 请求异常: ${hubUrl}`, err)
       state.hasMore = false

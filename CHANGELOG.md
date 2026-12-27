@@ -43,6 +43,24 @@ For releases prior to v4.6.5, see the [GitHub releases page](https://github.com/
 
 - **`JWT_SECRET` / `ECH0_JWT_SECRET` are no longer read.** The signing secret's single source is the database, so the environment variable cannot override it any more: setting it is ignored and logs a warning at startup (remove it). Consequently `charts/ech0` 1.2.0 drops `config.JWT_SECRET`, `config.existingSecret` and `config.existingSecretKey`, and `scripts/ech0.sh` no longer appends a `JWT_SECRET` to the generated `.env`. An instance that upgrades with the variable still set signs with the stored key from then on, so tokens issued under the old env secret are invalidated once — one last round of sign-ins.
 
+## [6.1.0] - 2026-12-27
+
+### Added
+
+- **Bidirectional `ech0-connect/1` interoperability (zero changes required on Ech0-Next).** Open-source instances now seed a stable `instance_endpoint_id` (`ep_<uuidv7>`) and expose bare camelCase `GET /api/v1/connect/profile`, anonymous public `GET /api/v1/echoes` (with `attachments`, `tags` using `label`, RFC3339 timestamps, and lookahead keyset pagination), and `GET /files/:id/content` (302 redirect for managed public Echo attachments). Existing `GET /api/connect` remains intact for legacy peers, Hub, and CLI.
+- **Dual-protocol Connect client & Explore (Hub) support.** Both backend `ConnectService` and frontend `web/src/stores/hub.ts` (`web/src/utils/connectPeer.ts`) negotiate `ech0-connect/1` first and fall back to legacy `/api/connect` + `/api/echo/page` only on 404/405/non-v1 responses (never downgrading on explicit v1 identity/URL failures). Connected peers now track `protocol`, `endpoint_id`, `status`, `last_error`, and `last_probe_at` with domain-move and `identity_changed` protections.
+- **Read-only Live Photo playback on Explore.** Ported `EchoLivePhoto.vue` and `mediaFocus.ts` from Ech0 Classic into the open-source gallery (`GalleryImageItem.vue`) and added `MotionMeta` pairing in `connectPeer.ts` for both `pair` (still + video clip, order-independent) and `single` (`?motion=true`) Live Photos.
+
+### Changed
+
+- **Explore cards and Connect widget gracefully handle v1 peers.** `TheHubEcho.vue` hides the reaction bar for `ech0-connect/1` peers, and `TheConnectWidget.vue` hides legacy echo counters/status dots when a v1 peer omits them.
+- **`GetConnect()` public metrics & `AddConnect` transaction boundary.** Public `/api/connect` now counts only public Echoes (`PrivateScope{}`), and `AddConnect` performs outbound HTTP probing outside the SQLite write transaction.
+
+### Security
+
+- **Hardened `GET /files/:id/content` 302 redirect.** Only managed (non-`external`) files attached to at least one public Echo may redirect; IDs are fast-validated (`[a-zA-Z0-9_-]{1,64}`), relative targets must stay under `/api/files/` without traversal/CRLF/backslashes, absolute targets pass `egress.Validate`, responses emit `X-Content-Type-Options: nosniff` and `Cache-Control: private, max-age=60`, and the route is rate-limited (`30, 60`).
+- **Guarded v1 peer fetching and logo URLs.** `fetchPeerProfileV1` uses `egress.NewClient(egress.Guard(), ...)` to block DNS rebinding and redirect-based SSRF, and both backend and frontend sanitize peer `logoUrl` values.
+
 ## [5.9.10] - 2026-11-17
 
 ### Added

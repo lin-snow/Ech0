@@ -17,10 +17,15 @@
         :loading="effectiveLoading"
         :fetchpriority="priority ? 'high' : undefined"
         decoding="async"
-        class="echoimg transition-opacity duration-300"
+        class="echoimg"
         :class="[imgClass, loaded ? 'opacity-100' : 'opacity-0']"
         @load="$emit('load')"
         @error="$emit('error')"
+      />
+      <EchoLivePhoto
+        v-if="image.live_video_url"
+        :video-src="image.live_video_url"
+        @open="$emit('click', null)"
       />
       <slot></slot>
     </div>
@@ -29,6 +34,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import EchoLivePhoto from '../../livephoto/EchoLivePhoto.vue'
 
 const emit = defineEmits<{
   (e: 'click', sourceElement: HTMLElement | null): void
@@ -75,12 +81,33 @@ const handleClick = (event: MouseEvent) => {
     0 2px 4px rgb(0 0 0 / 2%),
     0 4px 8px rgb(0 0 0 / 2%),
     0 8px 16px rgb(0 0 0 / 2%);
+  transition: opacity 300ms ease;
 }
 
 .gallery-image-frame {
   position: relative;
+  isolation: isolate;
   border-radius: 8px;
   overflow: hidden;
+  clip-path: inset(0 round 8px);
+}
+
+.gallery-image-frame:has(.echo-livephoto-frame) .echoimg {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .echoimg {
+    backface-visibility: hidden;
+    transition:
+      opacity 300ms ease,
+      scale 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .gallery-image-frame:has(.echo-livephoto-frame.is-playing) .echoimg {
+    scale: 1.03;
+  }
 }
 
 .image-skeleton {

@@ -82,6 +82,8 @@ declare namespace App {
         size?: number
         width?: number
         height?: number
+        live_photo?: boolean
+        live_video_url?: string
       }
 
       type Tag = {
@@ -111,6 +113,8 @@ declare namespace App {
           width?: number
           height?: number
           created_at?: number
+          live_photo?: boolean
+          live_video_url?: string
         }
       }
 
@@ -124,6 +128,8 @@ declare namespace App {
         size?: number
         width?: number
         height?: number
+        live_photo?: boolean
+        live_video_url?: string
       }
 
       type TagToAdd = {

@@ -64,6 +64,7 @@ const (
 	OAuth2SettingKey               = "oauth2_setting"
 	PasskeySettingKey              = "passkey_setting"
 	ServerURLKey                   = "server_url"
+	InstanceEndpointIDKey          = "instance_endpoint_id"
 	SnapshotScheduleKey            = "snapshot_schedule"
 	AgentSettingKey                = "agent_setting"
 	EmbeddingSettingKey            = "embedding_setting"
