@@ -4,11 +4,12 @@
 
 # Ech0
 
-[Vorschau](https://memo.sn0w.fyi/) · [Offizielle Seite & Dokumentation](https://www.ech0.app/) · [Releases](https://lin-snow.github.io/Ech0/) · [Ech0 Hub](https://hub.ech0.app/)
+[✨ Ech0-Next](https://ech0.app/?utm_source=github&utm_medium=readme_de&utm_campaign=ech0_next_hero) · [Vorschau](https://memo.sn0w.fyi/) · [Offizielle Seite & Dokumentation](https://www.ech0.app/) · [Releases](https://lin-snow.github.io/Ech0/) · [Ech0 Hub](https://hub.ech0.app/)
 
 <a title="en-US" href="./README.md"><img src="https://img.shields.io/badge/-English-545759?style=for-the-badge" alt="English"></a> <a title="zh" href="./README.zh.md"><img src="https://img.shields.io/badge/-简体中文-545759?style=for-the-badge" alt="简体中文"></a> <img src="https://img.shields.io/badge/-Deutsch-F54A00?style=for-the-badge" alt="Deutsch"> <a title="ja" href="./README.ja.md"><img src="https://img.shields.io/badge/-日本語-545759?style=for-the-badge" alt="日本語"></a>
 
 [![GitHub release](https://img.shields.io/github/v/release/lin-snow/Ech0?logo=github&logoColor=white&labelColor=%20%23528BFF&color=%20%23155EEF)](https://github.com/lin-snow/Ech0/releases)
+[![Ech0-Next](https://img.shields.io/badge/Ech0--Next-Explore_Now-F54A00?style=flat)](https://ech0.app/?utm_source=github&utm_medium=readme_de&utm_campaign=ech0_next_badge)
 [![License](https://img.shields.io/github/license/lin-snow/Ech0?labelColor=%20%237D89B0&color=%20%235D6B98)](./LICENSE)
 [![Go Report](https://goreportcard.com/badge/github.com/lin-snow/Ech0?style=flat)](https://goreportcard.com/report/github.com/lin-snow/Ech0)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/lin-snow/Ech0?logo=go&logoColor=white&labelColor=%20%235FD4EC&color=%20%2300ADD8)](./go.mod)
@@ -47,6 +48,21 @@ Es bleibt dabei leichtgewichtig, einfach zu deployen und vollständig Open Sourc
 - einen bidirektionalen Knowledge-Base-Workflow (z. B. Obsidian-artiges PKM)
 - einen Team-orientierten kollaborativen Docs-Workspace (z. B. Notion-artige Dokumente)
 - ein reines Notiz-/Memo-Tool ganz ohne Timeline oder Veröffentlichung
+
+<div align="center">
+
+<a href="https://ech0.app/?utm_source=github&utm_medium=readme_de&utm_campaign=ech0_next_banner">
+  <img alt="Ech0-Next" src="./docs/imgs/ech0-next-logo.svg" width="72" height="72">
+</a>
+
+### Ech0-Next
+
+Die nächste Generation von Ech0 ist da — **[Auf ech0.app entdecken →](https://ech0.app/?utm_source=github&utm_medium=readme_de&utm_campaign=ech0_next_banner)**
+
+</div>
+
+> [!TIP]
+> **Ech0-Next ist da.** Weiterhin selbstgehostet und zu 100 % deins — von Grund auf neu gedacht. **[Jetzt auf ech0.app ansehen →](https://ech0.app/?utm_source=github&utm_medium=readme_de&utm_campaign=ech0_next_callout)**
 
 ![Oberflächen-Vorschau](./docs/imgs/screenshot.png)
 

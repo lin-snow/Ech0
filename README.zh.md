@@ -4,11 +4,12 @@
 
 # Ech0
 
-[预览地址](https://memo.sn0w.fyi/) · [官网与文档](https://www.ech0.app/) · [发布页面](https://lin-snow.github.io/Ech0/) · [Ech0 Hub](https://hub.ech0.app/)
+[✨ Ech0-Next](https://ech0.app/?utm_source=github&utm_medium=readme_zh&utm_campaign=ech0_next_hero) · [预览地址](https://memo.sn0w.fyi/) · [官网与文档](https://www.ech0.app/) · [发布页面](https://lin-snow.github.io/Ech0/) · [Ech0 Hub](https://hub.ech0.app/)
 
 <a title="en-US" href="./README.md"><img src="https://img.shields.io/badge/-English-545759?style=for-the-badge" alt="English"></a> <img src="https://img.shields.io/badge/-简体中文-F54A00?style=for-the-badge" alt="简体中文"> <a title="de" href="./README.de.md"><img src="https://img.shields.io/badge/-Deutsch-545759?style=for-the-badge" alt="Deutsch"></a> <a title="ja" href="./README.ja.md"><img src="https://img.shields.io/badge/-日本語-545759?style=for-the-badge" alt="日本語"></a>
 
 [![GitHub release](https://img.shields.io/github/v/release/lin-snow/Ech0?logo=github&logoColor=white&labelColor=%20%23528BFF&color=%20%23155EEF)](https://github.com/lin-snow/Ech0/releases)
+[![Ech0-Next](https://img.shields.io/badge/Ech0--Next-立即体验-F54A00?style=flat)](https://ech0.app/?utm_source=github&utm_medium=readme_zh&utm_campaign=ech0_next_badge)
 [![License](https://img.shields.io/github/license/lin-snow/Ech0?labelColor=%20%237D89B0&color=%20%235D6B98)](./LICENSE)
 [![Go Report](https://goreportcard.com/badge/github.com/lin-snow/Ech0?style=flat)](https://goreportcard.com/report/github.com/lin-snow/Ech0)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/lin-snow/Ech0?logo=go&logoColor=white&labelColor=%20%235FD4EC&color=%20%2300ADD8)](./go.mod)
@@ -49,6 +50,21 @@
 - 双链知识库式的笔记工作流（例如 Obsidian 风格）
 - 团队优先的协作文档平台（例如 Notion 风格）
 - 纯备忘/笔记工具，完全不需要时间线与发布
+
+<div align="center">
+
+<a href="https://ech0.app/?utm_source=github&utm_medium=readme_zh&utm_campaign=ech0_next_banner">
+  <img alt="Ech0-Next" src="./docs/imgs/ech0-next-logo.svg" width="72" height="72">
+</a>
+
+### Ech0-Next
+
+下一代 Ech0 现已到来 — **[前往 ech0.app 探索 →](https://ech0.app/?utm_source=github&utm_medium=readme_zh&utm_campaign=ech0_next_banner)**
+
+</div>
+
+> [!TIP]
+> **Ech0-Next 现已发布。** 依然自托管、数据完全归你所有，从头打磨的下一代体验。**[前往 ech0.app 一探究竟 →](https://ech0.app/?utm_source=github&utm_medium=readme_zh&utm_campaign=ech0_next_callout)**
 
 ![界面预览](./docs/imgs/screenshot.png)
 
@@ -191,7 +207,7 @@ npm install -g @useech0/cli
    Ech0 不是传统的笔记软件，设计之初并不是为了专业的笔记管理和记录（如 Obsidian、Notion 等），Ech0 的核心功能类似朋友圈/说说。
 
 3. **Ech0 是免费的吗？**
-   是的，Ech0 完全免费且开源，遵循 AGPL-3.0 协议。它没有广告、追踪、订阅或服务依赖。
+   是的，开源版 Ech0 完全免费且开源，遵循 AGPL-3.0 协议，没有广告、追踪或绑定。你也可以前往 **[ech0.app](https://ech0.app/?utm_source=github&utm_medium=readme_zh&utm_campaign=ech0_next_faq)** 了解 **Ech0-Next**。
 
 4. **如何进行备份和导入数据？**
    Ech0 支持通过“快照导出 / 迁移导入”进行数据迁移与恢复。部署层面建议定期备份你映射的数据目录（如 `/opt/ech0/data`）。默认情况下核心数据位于本地数据库；若启用了对象存储，媒体文件会按存储配置写入对应后端。
@@ -261,6 +277,8 @@ npm install -g @useech0/cli
 - [行为准则](./CODE_OF_CONDUCT.md)
 - [安全策略](./SECURITY.md)
 - [许可证](./LICENSE)
+- [商业授权说明](./COMMERCIAL.md)
+- [Ech0-Next（ech0.app）](https://ech0.app/?utm_source=github&utm_medium=readme_zh&utm_campaign=ech0_next_license)
 
 **开发**
 

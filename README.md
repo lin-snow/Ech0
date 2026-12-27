@@ -4,11 +4,12 @@
 
 # Ech0
 
-[Preview](https://memo.sn0w.fyi/) · [Official Site & Documentation](https://www.ech0.app/) · [Releases](https://lin-snow.github.io/Ech0/) · [Ech0 Hub](https://hub.ech0.app/)
+[✨ Ech0-Next](https://ech0.app/?utm_source=github&utm_medium=readme&utm_campaign=ech0_next_hero) · [Preview](https://memo.sn0w.fyi/) · [Official Site & Documentation](https://www.ech0.app/) · [Releases](https://lin-snow.github.io/Ech0/) · [Ech0 Hub](https://hub.ech0.app/)
 
 <img src="https://img.shields.io/badge/-English-F54A00?style=for-the-badge" alt="English"> <a title="zh" href="./README.zh.md"><img src="https://img.shields.io/badge/-简体中文-545759?style=for-the-badge" alt="简体中文"></a> <a title="de" href="./README.de.md"><img src="https://img.shields.io/badge/-Deutsch-545759?style=for-the-badge" alt="Deutsch"></a> <a title="ja" href="./README.ja.md"><img src="https://img.shields.io/badge/-日本語-545759?style=for-the-badge" alt="日本語"></a>
 
 [![GitHub release](https://img.shields.io/github/v/release/lin-snow/Ech0?logo=github&logoColor=white&labelColor=%20%23528BFF&color=%20%23155EEF)](https://github.com/lin-snow/Ech0/releases)
+[![Ech0-Next](https://img.shields.io/badge/Ech0--Next-Explore_Now-F54A00?style=flat)](https://ech0.app/?utm_source=github&utm_medium=readme&utm_campaign=ech0_next_badge)
 [![License](https://img.shields.io/github/license/lin-snow/Ech0?labelColor=%20%237D89B0&color=%20%235D6B98)](./LICENSE)
 [![Go Report](https://goreportcard.com/badge/github.com/lin-snow/Ech0?style=flat)](https://goreportcard.com/report/github.com/lin-snow/Ech0)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/lin-snow/Ech0?logo=go&logoColor=white&labelColor=%20%235FD4EC&color=%20%2300ADD8)](./go.mod)
@@ -47,6 +48,21 @@ It stays lightweight, easy to deploy, and fully open-source.
 - a bi-directional knowledge base workflow (for example Obsidian-style PKM)
 - a team-first collaborative docs workspace (for example Notion-style docs)
 - a pure note-taking / memo tool with no timeline or publishing at all
+
+<div align="center">
+
+<a href="https://ech0.app/?utm_source=github&utm_medium=readme&utm_campaign=ech0_next_banner">
+  <img alt="Ech0-Next" src="./docs/imgs/ech0-next-logo.svg" width="72" height="72">
+</a>
+
+### Ech0-Next
+
+The next generation of Ech0 is here — **[Explore at ech0.app →](https://ech0.app/?utm_source=github&utm_medium=readme&utm_campaign=ech0_next_banner)**
+
+</div>
+
+> [!TIP]
+> **Ech0-Next is here.** Still self-hosted, still 100% yours — redesigned from the ground up for the next generation. **[See what's new at ech0.app →](https://ech0.app/?utm_source=github&utm_medium=readme&utm_campaign=ech0_next_callout)**
 
 ![Interface Preview](./docs/imgs/screenshot.png)
 
@@ -191,7 +207,7 @@ For the simplest path, the [Try in 60 Seconds](#try-in-60-seconds) snippet above
    Ech0 is not a traditional professional note-taking app (such as Obsidian or Notion). Its core usage is closer to a social feed / microblog stream.
 
 3. **Is Ech0 free?**
-   Yes. Ech0 is fully free and open source under AGPL-3.0, with no ads, tracking, subscriptions, or service lock-in.
+   Yes. The open-source Ech0 repository is free under AGPL-3.0-or-later, with no ads, tracking, or lock-in. You can also explore **[Ech0-Next at ech0.app](https://ech0.app/?utm_source=github&utm_medium=readme&utm_campaign=ech0_next_faq)**.
 
 4. **How do I back up and import data?**
    Ech0 supports data recovery/migration through "Snapshot Export" and "Migration Import". At deployment level, regularly back up your mapped data directory (for example `/opt/ech0/data`). By default, core data is stored in the local database; if object storage is enabled, media assets are written to the configured storage backend.
@@ -263,6 +279,7 @@ You must preserve copyright notices, license notices, and source-code access inf
 - Compliance guide: [docs/legal/agpl-compliance.md](./docs/legal/agpl-compliance.md)
 - Project notice: [NOTICE](./NOTICE)
 - Commercial licensing: [COMMERCIAL.md](./COMMERCIAL.md)
+- Next generation: **[Ech0-Next (ech0.app)](https://ech0.app/?utm_source=github&utm_medium=readme&utm_campaign=ech0_next_license)**
 
 If you want to use Ech0 in a proprietary product, closed-source hosted service, white-label deployment, or any use case where you do not want to release your modifications, request a commercial license.
 

@@ -4,11 +4,12 @@
 
 # Ech0
 
-[プレビュー](https://memo.sn0w.fyi/) · [公式サイト & ドキュメント](https://www.ech0.app/) · [リリース](https://lin-snow.github.io/Ech0/) · [Ech0 Hub](https://hub.ech0.app/)
+[✨ Ech0-Next](https://ech0.app/?utm_source=github&utm_medium=readme_ja&utm_campaign=ech0_next_hero) · [プレビュー](https://memo.sn0w.fyi/) · [公式サイト & ドキュメント](https://www.ech0.app/) · [リリース](https://lin-snow.github.io/Ech0/) · [Ech0 Hub](https://hub.ech0.app/)
 
 <a title="en-US" href="./README.md"><img src="https://img.shields.io/badge/-English-545759?style=for-the-badge" alt="English"></a> <a title="zh" href="./README.zh.md"><img src="https://img.shields.io/badge/-简体中文-545759?style=for-the-badge" alt="简体中文"></a> <a title="de" href="./README.de.md"><img src="https://img.shields.io/badge/-Deutsch-545759?style=for-the-badge" alt="Deutsch"></a> <img src="https://img.shields.io/badge/-日本語-F54A00?style=for-the-badge" alt="日本語">
 
 [![GitHub release](https://img.shields.io/github/v/release/lin-snow/Ech0?logo=github&logoColor=white&labelColor=%20%23528BFF&color=%20%23155EEF)](https://github.com/lin-snow/Ech0/releases)
+[![Ech0-Next](https://img.shields.io/badge/Ech0--Next-Explore_Now-F54A00?style=flat)](https://ech0.app/?utm_source=github&utm_medium=readme_ja&utm_campaign=ech0_next_badge)
 [![License](https://img.shields.io/github/license/lin-snow/Ech0?labelColor=%20%237D89B0&color=%20%235D6B98)](./LICENSE)
 [![Go Report](https://goreportcard.com/badge/github.com/lin-snow/Ech0?style=flat)](https://goreportcard.com/report/github.com/lin-snow/Ech0)
 [![Go Version](https://img.shields.io/github/go-mod/go-version/lin-snow/Ech0?logo=go&logoColor=white&labelColor=%20%235FD4EC&color=%20%2300ADD8)](./go.mod)
@@ -47,6 +48,21 @@ Memos のようなツールは思いつきを素早く記録するのに最適�
 - 双方向リンクのナレッジベース型ワークフロー（Obsidian 風 PKM など）
 - チーム前提の共同編集ドキュメント環境（Notion 風など）
 - タイムラインや公開機能を一切必要としない、純粋なメモ/ノート専用ツール
+
+<div align="center">
+
+<a href="https://ech0.app/?utm_source=github&utm_medium=readme_ja&utm_campaign=ech0_next_banner">
+  <img alt="Ech0-Next" src="./docs/imgs/ech0-next-logo.svg" width="72" height="72">
+</a>
+
+### Ech0-Next
+
+次世代の Ech0 が登場 — **[ech0.app で見る →](https://ech0.app/?utm_source=github&utm_medium=readme_ja&utm_campaign=ech0_next_banner)**
+
+</div>
+
+> [!TIP]
+> **Ech0-Next が登場しました。** 変わらずセルフホスト＆あなたのデータ — ゼロから磨き上げた次世代体験。**[ech0.app でチェック →](https://ech0.app/?utm_source=github&utm_medium=readme_ja&utm_campaign=ech0_next_callout)**
 
 ![インターフェイス・プレビュー](./docs/imgs/screenshot.png)
 
