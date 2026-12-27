@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	commonModel "github.com/lin-snow/ech0/internal/model/common"
 	model "github.com/lin-snow/ech0/internal/model/connect"
@@ -50,7 +51,6 @@ func adminCommon(t *testing.T, userID string) *commonmock.MockService {
 
 func TestAddConnect_NonAdminDenied(t *testing.T) {
 	const userID = "u-1"
-	tx := passthroughTx(t)
 	cs := commonmock.NewMockService(t)
 	cs.EXPECT().
 		CommonGetUserByUserId(mock.Anything, userID).
@@ -58,7 +58,7 @@ func TestAddConnect_NonAdminDenied(t *testing.T) {
 		Once()
 	repo := connectmock.NewMockRepository(t)
 
-	svc := connectService.NewConnectService(tx, repo, nil, cs, nil)
+	svc := connectService.NewConnectService(nil, repo, nil, cs, nil)
 	err := svc.AddConnect(helpers.CtxAsUser(userID), model.Connected{ConnectURL: "https://example.com"})
 
 	require.Error(t, err)
@@ -68,7 +68,6 @@ func TestAddConnect_NonAdminDenied(t *testing.T) {
 func TestAddConnect_UserLookupErrorPropagates(t *testing.T) {
 	const userID = "u-1"
 	wantErr := errors.New("db down")
-	tx := passthroughTx(t)
 	cs := commonmock.NewMockService(t)
 	cs.EXPECT().
 		CommonGetUserByUserId(mock.Anything, userID).
@@ -76,7 +75,7 @@ func TestAddConnect_UserLookupErrorPropagates(t *testing.T) {
 		Once()
 	repo := connectmock.NewMockRepository(t)
 
-	svc := connectService.NewConnectService(tx, repo, nil, cs, nil)
+	svc := connectService.NewConnectService(nil, repo, nil, cs, nil)
 	err := svc.AddConnect(helpers.CtxAsUser(userID), model.Connected{ConnectURL: "https://example.com"})
 
 	require.Error(t, err)
@@ -85,11 +84,10 @@ func TestAddConnect_UserLookupErrorPropagates(t *testing.T) {
 
 func TestAddConnect_EmptyURLRejected(t *testing.T) {
 	const userID = "u-1"
-	tx := passthroughTx(t)
 	cs := adminCommon(t, userID)
 	repo := connectmock.NewMockRepository(t)
 
-	svc := connectService.NewConnectService(tx, repo, nil, cs, nil)
+	svc := connectService.NewConnectService(nil, repo, nil, cs, nil)
 	err := svc.AddConnect(helpers.CtxAsUser(userID), model.Connected{ConnectURL: ""})
 
 	require.Error(t, err)
@@ -116,11 +114,10 @@ func TestAddConnect_SSRFPrevalidation(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			tx := passthroughTx(t)
 			cs := adminCommon(t, userID)
 			repo := connectmock.NewMockRepository(t)
 
-			svc := connectService.NewConnectService(tx, repo, nil, cs, nil)
+			svc := connectService.NewConnectService(nil, repo, nil, cs, nil)
 			err := svc.AddConnect(helpers.CtxAsUser(userID), model.Connected{ConnectURL: tc.url})
 
 			require.Error(t, err)
@@ -139,7 +136,9 @@ func TestAddConnect_DuplicateRejected(t *testing.T) {
 		Return([]model.Connected{{ID: "x", ConnectURL: "https://example.com"}}, nil).
 		Once()
 
-	svc := connectService.NewConnectService(tx, repo, nil, cs, nil)
+	svc := connectService.NewConnectService(tx, repo, nil, cs, nil).WithPeerFetcher(func(url string, _ time.Duration) (model.Connect, error) {
+		return model.Connect{ServerURL: url, Protocol: model.ProtocolLegacy}, nil
+	})
 	err := svc.AddConnect(helpers.CtxAsUser(userID), model.Connected{ConnectURL: "https://example.com"})
 
 	require.Error(t, err)
@@ -157,7 +156,9 @@ func TestAddConnect_GetAllConnectsErrorPropagates(t *testing.T) {
 		Return(nil, wantErr).
 		Once()
 
-	svc := connectService.NewConnectService(tx, repo, nil, cs, nil)
+	svc := connectService.NewConnectService(tx, repo, nil, cs, nil).WithPeerFetcher(func(url string, _ time.Duration) (model.Connect, error) {
+		return model.Connect{ServerURL: url, Protocol: model.ProtocolLegacy}, nil
+	})
 	err := svc.AddConnect(helpers.CtxAsUser(userID), model.Connected{ConnectURL: "https://example.com"})
 
 	require.Error(t, err)
@@ -175,12 +176,14 @@ func TestAddConnect_Success_TrimsURLBeforePersist(t *testing.T) {
 		Once()
 	repo.EXPECT().
 		CreateConnect(mock.Anything, mock.MatchedBy(func(c *model.Connected) bool {
-			return c != nil && c.ConnectURL == "https://example.com"
+			return c != nil && c.ConnectURL == "https://example.com" && c.Protocol == model.ProtocolLegacy && c.Status == model.StatusOK
 		})).
 		Return(nil).
 		Once()
 
-	svc := connectService.NewConnectService(tx, repo, nil, cs, nil)
+	svc := connectService.NewConnectService(tx, repo, nil, cs, nil).WithPeerFetcher(func(url string, _ time.Duration) (model.Connect, error) {
+		return model.Connect{ServerURL: url, Protocol: model.ProtocolLegacy}, nil
+	})
 	err := svc.AddConnect(helpers.CtxAsUser(userID), model.Connected{ConnectURL: "  https://example.com/  "})
 
 	require.NoError(t, err)
@@ -222,13 +225,17 @@ func TestGetConnect_LogoDerivation(t *testing.T) {
 				Get(mock.Anything, commonModel.SystemSettingsKey).
 				Return(systemSettingJSON(t, tc.serverURL, tc.serverLogo), nil).
 				Once()
+			kv.EXPECT().
+				Get(mock.Anything, commonModel.InstanceEndpointIDKey).
+				Return("ep_test-id", nil).
+				Once()
 
 			cs := commonmock.NewMockService(t)
 			cs.EXPECT().GetPrimaryAdmin().Return(userModel.User{Username: "owner"}, nil).Once()
 
 			echoRepo := connectmock.NewMockEchoRepository(t)
-			echoRepo.EXPECT().GetTodayEchos(echoModel.PrivateScope{All: true}, "UTC").Return([]echoModel.Echo{}).Once()
-			echoRepo.EXPECT().GetEchosByPage(1, 1, "", echoModel.PrivateScope{All: true}).Return(nil, int64(0)).Once()
+			echoRepo.EXPECT().GetTodayEchos(echoModel.PrivateScope{}, "UTC").Return([]echoModel.Echo{}).Once()
+			echoRepo.EXPECT().GetEchosByPage(1, 1, "", echoModel.PrivateScope{}).Return(nil, int64(0)).Once()
 
 			svc := connectService.NewConnectService(nil, nil, echoRepo, cs, kv)
 			got, err := svc.GetConnect()
@@ -245,13 +252,17 @@ func TestGetConnect_PopulatesMetrics(t *testing.T) {
 		Get(mock.Anything, commonModel.SystemSettingsKey).
 		Return(systemSettingJSON(t, "https://ech0.app", ""), nil).
 		Once()
+	kv.EXPECT().
+		Get(mock.Anything, commonModel.InstanceEndpointIDKey).
+		Return("ep_test-id", nil).
+		Once()
 
 	cs := commonmock.NewMockService(t)
 	cs.EXPECT().GetPrimaryAdmin().Return(userModel.User{Username: "alice"}, nil).Once()
 
 	echoRepo := connectmock.NewMockEchoRepository(t)
-	echoRepo.EXPECT().GetTodayEchos(echoModel.PrivateScope{All: true}, "UTC").Return(make([]echoModel.Echo, 3)).Once()
-	echoRepo.EXPECT().GetEchosByPage(1, 1, "", echoModel.PrivateScope{All: true}).Return(nil, int64(42)).Once()
+	echoRepo.EXPECT().GetTodayEchos(echoModel.PrivateScope{}, "UTC").Return(make([]echoModel.Echo, 3)).Once()
+	echoRepo.EXPECT().GetEchosByPage(1, 1, "", echoModel.PrivateScope{}).Return(nil, int64(42)).Once()
 
 	svc := connectService.NewConnectService(nil, nil, echoRepo, cs, kv)
 	got, err := svc.GetConnect()
@@ -263,6 +274,8 @@ func TestGetConnect_PopulatesMetrics(t *testing.T) {
 	assert.Equal(t, 3, got.TodayEchos)
 	assert.Equal(t, 42, got.TotalEchos)
 	assert.Equal(t, versionPkg.Version, got.Version)
+	assert.Equal(t, "ech0-connect/1", got.Protocol)
+	assert.Equal(t, "ep_test-id", got.EndpointID)
 }
 
 func TestGetConnect_SettingErrorShortCircuits(t *testing.T) {

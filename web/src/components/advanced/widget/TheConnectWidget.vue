@@ -30,6 +30,7 @@
               class="w-full h-full rounded-full object-cover"
             />
             <span
+              v-if="hasMetrics(connect)"
               class="absolute top-0 right-0 w-2.5 h-2.5 border-2 border-[var(--color-bg-surface)] rounded-full"
               :style="{
                 transform: 'translate(35%, -35%)',
@@ -50,9 +51,14 @@
     :style="{ left: tooltip.x + 'px', top: tooltip.y + 'px' }"
   >
     <div class="font-bold mb-1">{{ tooltip.data?.server_name }}</div>
-    <div>{{ t('connectWidget.tooltipAdmin') }}: {{ tooltip.data?.sys_username || '-' }}</div>
-    <div>{{ t('connectWidget.tooltipTotal') }}: {{ tooltip.data?.total_echos ?? 0 }}</div>
-    <div>{{ t('connectWidget.tooltipToday') }}: {{ tooltip.data?.today_echos ?? 0 }}</div>
+    <template v-if="tooltip.data && hasMetrics(tooltip.data)">
+      <div>{{ t('connectWidget.tooltipAdmin') }}: {{ tooltip.data.sys_username || '-' }}</div>
+      <div>{{ t('connectWidget.tooltipTotal') }}: {{ tooltip.data.total_echos ?? 0 }}</div>
+      <div>{{ t('connectWidget.tooltipToday') }}: {{ tooltip.data.today_echos ?? 0 }}</div>
+    </template>
+    <div v-else-if="tooltip.data?.description" class="text-gray-300 max-w-52">
+      {{ tooltip.data.description }}
+    </div>
     <div>{{ t('connectWidget.tooltipVersion') }}: {{ tooltip.data?.version || '-' }}</div>
   </div>
 </template>
@@ -93,6 +99,14 @@ function showTooltip(connect: (typeof connectsInfo.value)[number], event: MouseE
 
 function hideTooltip() {
   tooltip.value.visible = false
+}
+
+const hasMetrics = (connect: (typeof connectsInfo.value)[number]): boolean => {
+  return (
+    Boolean(connect.sys_username) ||
+    (connect.total_echos ?? 0) > 0 ||
+    (connect.today_echos ?? 0) > 0
+  )
 }
 
 const getColor = (count: number): string => {

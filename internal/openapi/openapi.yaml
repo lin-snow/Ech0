@@ -268,7 +268,15 @@ components:
     Connect:
       additionalProperties: true
       properties:
+        description:
+          type: string
+        endpoint_id:
+          type: string
+        locale:
+          type: string
         logo:
+          type: string
+        protocol:
           type: string
         server_name:
           type: string
@@ -290,7 +298,18 @@ components:
       properties:
         connect_url:
           type: string
+        endpoint_id:
+          type: string
         id:
+          type: string
+        last_error:
+          type: string
+        last_probe_at:
+          format: int64
+          type: integer
+        protocol:
+          type: string
+        status:
           type: string
       type: object
     ConnectedHealth:
@@ -298,7 +317,11 @@ components:
       properties:
         connect_url:
           type: string
+        endpoint_id:
+          type: string
         id:
+          type: string
+        protocol:
           type: string
         status:
           type: string

@@ -392,8 +392,8 @@ func (_c *MockService_DeleteFileRecordIfUnused_Call) Run(run func(ctx context.Co
 	return _c
 }
 
-func (_c *MockService_DeleteFileRecordIfUnused_Call) Return(deleted bool, err error) *MockService_DeleteFileRecordIfUnused_Call {
-	_c.Call.Return(deleted, err)
+func (_c *MockService_DeleteFileRecordIfUnused_Call) Return(b bool, err error) *MockService_DeleteFileRecordIfUnused_Call {
+	_c.Call.Return(b, err)
 	return _c
 }
 
@@ -1473,8 +1473,8 @@ func (_c *MockFileRepository_DeleteIfUnused_Call) Run(run func(ctx context.Conte
 	return _c
 }
 
-func (_c *MockFileRepository_DeleteIfUnused_Call) Return(deleted bool, err error) *MockFileRepository_DeleteIfUnused_Call {
-	_c.Call.Return(deleted, err)
+func (_c *MockFileRepository_DeleteIfUnused_Call) Return(b bool, err error) *MockFileRepository_DeleteIfUnused_Call {
+	_c.Call.Return(b, err)
 	return _c
 }
 

@@ -20,6 +20,8 @@ type EchoLike = {
       size?: number
       width?: number
       height?: number
+      live_photo?: boolean
+      live_video_url?: string
     }
   }> | null
 }
@@ -41,6 +43,8 @@ export function getEchoFiles(echo?: EchoLike | null): App.Api.Ech0.FileObject[] 
       size: file?.size,
       width: file?.width,
       height: file?.height,
+      live_photo: file?.live_photo,
+      live_video_url: file?.live_video_url,
     }
   })
 }

@@ -31,6 +31,7 @@ var catalogExclusions = []struct {
 	{"/api/passkey/", "WebAuthn ceremonies need a browser"},
 	{"/api/chat", "Ech0 Copilot: CLI support is intentionally deferred"},
 	{"/api/consent", "MCP OAuth consent plumbing; the OAuth protocol endpoints live at /oauth/*"},
+	{"/api/v1/", "bare-JSON ech0-connect/1 peer interoperability endpoints (outside Huma Result[T] envelope)"},
 }
 
 func excludedFromCatalog(path string) bool {
