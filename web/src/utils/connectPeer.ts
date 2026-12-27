@@ -390,7 +390,7 @@ export function mapV1EchoToHubEcho(
       })()
     : undefined
 
-  const tags: App.Api.Tag[] | undefined = echo.tags?.length
+  const tags: App.Api.Ech0.Tag[] | undefined = echo.tags?.length
     ? echo.tags
         .filter((t) => Boolean(t.label))
         .map((t, index) => ({
@@ -402,12 +402,10 @@ export function mapV1EchoToHubEcho(
     : undefined
 
   const extension: App.Api.Ech0.EchoExtension | null = echo.extension?.type
-    ? {
-        id: `${echo.id}-ext`,
-        echo_id: echo.id,
-        type: echo.extension.type as App.Api.Ech0.EchoExtensionType,
+    ? ({
+        type: echo.extension.type,
         payload: echo.extension.payload ?? {},
-      }
+      } as App.Api.Ech0.EchoExtension)
     : null
 
   return {

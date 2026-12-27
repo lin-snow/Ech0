@@ -14,7 +14,7 @@ declare namespace App {
         content: string
         username: string
         echo_files?: Ech0.EchoFile[]
-        tags?: Tag[]
+        tags?: Ech0.Tag[]
         layout?: string
         private: boolean
         user_id: string
