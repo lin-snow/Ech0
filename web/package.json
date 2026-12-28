@@ -30,7 +30,7 @@
   "dependencies": {
     "@cap.js/widget": "^0.1.68",
     "@dicebear/core": "^10.7.0",
-    "@dicebear/styles": "^10.6.0",
+    "@dicebear/styles": "^11.2.1",
     "@headlessui/vue": "^1.7.23",
     "@vueuse/core": "^15.1.0",
     "floating-vue": "^5.4.0",
