@@ -14,7 +14,9 @@ import (
 	"testing"
 
 	"github.com/lin-snow/ech0/internal/authz"
+	"github.com/lin-snow/ech0/internal/test/mocks/echomock"
 	"github.com/lin-snow/ech0/pkg/viewer"
+	"github.com/stretchr/testify/mock"
 )
 
 func testViewer() viewer.Context {
@@ -813,6 +815,18 @@ func TestAdapterRegistersDiscoveryCapabilities(t *testing.T) {
 	}
 	if len(binding.Scopes) != 1 || binding.Scopes[0] != authz.ScopeAdminOps {
 		t.Errorf("visitor stats scopes = %v, want [%s]", binding.Scopes, authz.ScopeAdminOps)
+	}
+}
+
+// The hot list ranks the 10 newest posts, so a larger limit promises posts that never come.
+func TestGetHotPostsLimit(t *testing.T) {
+	for given, want := range map[int]int{0: 1, 3: 3, 10: 10, 100: 10} {
+		echoSvc := echomock.NewMockService(t)
+		echoSvc.EXPECT().GetHotEchos(mock.Anything, want).Return(nil, nil).Once()
+		adapter := NewAdapter(echoSvc, nil, nil, nil, nil, nil, nil, nil, nil)
+		if _, err := adapter.getHotPosts(context.Background(), map[string]any{"limit": float64(given)}); err != nil {
+			t.Errorf("limit %d: %v", given, err)
+		}
 	}
 }
 

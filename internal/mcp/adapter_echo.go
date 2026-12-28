@@ -188,11 +188,11 @@ func (a *Adapter) registerEchoTools(reg *Registry) {
 	reg.RegisterTool(ToolDefinition{
 		Name:        "get_hot_posts",
 		Title:       "Get Hot Posts",
-		Description: "Return the most popular posts, ranked by a weighted score of reactions and comment count. Returns an array of post objects.",
+		Description: "Return the most popular of the 10 newest posts, ranked by a weighted score of reactions and comment count. Returns an array of post objects. For the posts with the most reactions of all time, use search_posts with sort_by \"reactions\".",
 		InputSchema: map[string]any{
 			"type": "object",
 			"properties": map[string]any{
-				"limit": map[string]any{"type": "integer", "description": "Number of posts to return (1–100)", "default": 5},
+				"limit": map[string]any{"type": "integer", "description": "Number of posts to return (1–10)", "default": 5},
 			},
 		},
 		Annotations: readOnlyHints(),
@@ -412,7 +412,7 @@ func (a *Adapter) deleteTag(ctx context.Context, args map[string]any) (*ToolCall
 }
 
 func (a *Adapter) getHotPosts(ctx context.Context, args map[string]any) (*ToolCallResult, error) {
-	limit := min(max(intArg(args, "limit", 5), 1), 100)
+	limit := min(max(intArg(args, "limit", 5), 1), 10)
 	posts, err := a.echoSvc.GetHotEchos(ctx, limit)
 	if err != nil {
 		return nil, err

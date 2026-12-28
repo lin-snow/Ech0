@@ -134,7 +134,7 @@ npx -y mcp-remote@0.16.0 http://localhost:6277/mcp 53682 --debug
 | Tool | `search_posts` | 按关键词 / 标签 ID 搜索帖子，返回分页结果 `{items, total, page, page_size}` | `echo:read` |
 | Tool | `get_post` | 按 UUID 获取单篇帖子（含内容、标签、点赞数、附件、扩展块） | `echo:read` |
 | Tool | `get_today_posts` | 获取今日发布的帖子（支持 IANA 时区参数） | `echo:read` |
-| Tool | `get_hot_posts` | 获取热门帖子（按点赞 + 评论数加权排序），可选 `limit`（默认 5，1–100） | `echo:read` |
+| Tool | `get_hot_posts` | 从最新的 10 篇帖子中获取热门帖子（按点赞 + 评论数加权排序），可选 `limit`（默认 5，1–10）；查询历史上点赞最多的帖子请用 `search_posts` 的 `sort_by: reactions` | `echo:read` |
 | Tool | `get_random_post` | 随机返回一篇帖子（无帖子时返回 null） | `echo:read` |
 | Tool | `get_on_this_day_posts` | 获取往年同月同日的帖子（"历史上的今天"，支持 IANA 时区参数） | `echo:read` |
 | Tool | `list_tags` | 列出全部标签（id、名称、使用次数） | `echo:read` |
