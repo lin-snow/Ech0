@@ -6,6 +6,7 @@ package repository
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -426,6 +427,13 @@ func (echoRepository *EchoRepository) QueryEchos(
 		if hasTagFilter {
 			db = db.Joins("JOIN echo_tags ON echo_tags.echo_id = echos.id").
 				Where("echo_tags.tag_id IN ?", queryDto.TagIDs)
+			if queryDto.MatchAllTags {
+				tagIDs := slices.Compact(slices.Sorted(slices.Values(queryDto.TagIDs)))
+				db = db.Where(
+					"(SELECT COUNT(DISTINCT all_tags.tag_id) FROM echo_tags all_tags WHERE all_tags.echo_id = echos.id AND all_tags.tag_id IN ?) = ?",
+					tagIDs, len(tagIDs),
+				)
+			}
 		}
 		if scope.All {
 			if queryDto.Private != nil {

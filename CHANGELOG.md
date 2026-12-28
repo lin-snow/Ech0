@@ -19,6 +19,8 @@ For releases prior to v4.6.5, see the [GitHub releases page](https://github.com/
 
 ### Fixed
 
+- **The MCP tool `search_posts` returns only posts that carry every tag in `tag_ids`.** Its description promised that, but a post with any one of the tags matched. The REST API still matches any tag.
+
 - **Deleting an echo no longer deletes an attachment another echo still uses.** External files are deduplicated by URL, so two echoes can link the same `files` row; the row and its stored object are now removed only when no echo references it.
 
 - **Tag usage counts stay correct after edits and deletes.** Editing an echo no longer increments a tag that was already attached, and deleting an echo removes its `echo_tags` rows and recounts the affected tags.

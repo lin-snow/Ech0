@@ -26,6 +26,9 @@ type EchoQueryDto struct {
 	// ignored and sortBy must be created_at.
 	Cursor *string `json:"cursor,omitempty" doc:"Keyset pagination cursor; omit for page-based pagination, send an empty string for the first cursor page. Cursor mode ignores page and requires sortBy=created_at"`
 	UserID string  `json:"-"`
+	// MatchAllTags narrows TagIDs to Echoes that carry every listed tag. The
+	// REST API always matches any of them, so only in-process callers set it.
+	MatchAllTags bool `json:"-"`
 }
 
 type FileDto struct {
