@@ -173,8 +173,8 @@ importers:
         specifier: ^0.1.68
         version: 0.1.68
       '@dicebear/core':
-        specifier: ^10.7.0
-        version: 10.7.0
+        specifier: ^11.2.1
+        version: 11.2.1
       '@dicebear/styles':
         specifier: ^10.6.0
         version: 10.6.0
@@ -543,8 +543,8 @@ packages:
     peerDependencies:
       postcss-selector-parser: ^7.1.1
 
-  '@dicebear/core@10.7.0':
-    resolution: {integrity: sha512-JUOzKOd8RUByJJo8ZL+C7YE/pvEsWewfpbWUmR8OIQZWv/PvUQHnohdevySC3icyyxe6EIU/8B/rQgA42us1QA==}
+  '@dicebear/core@11.2.1':
+    resolution: {integrity: sha512-1Y2stXecpOYSn1JwUDi/2RD6YvBF6w83LZlv9vGDNP989cRCCuKo3p8G9Nyn7QWfYfXF4H6BoRsqgdscZhTFOg==}
     engines: {node: '>=22.0.0'}
 
   '@dicebear/styles@10.6.0':
@@ -3750,7 +3750,7 @@ snapshots:
     dependencies:
       postcss-selector-parser: 7.2.1
 
-  '@dicebear/core@10.7.0': {}
+  '@dicebear/core@11.2.1': {}
 
   '@dicebear/styles@10.6.0': {}
 
