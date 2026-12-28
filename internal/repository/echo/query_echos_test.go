@@ -145,6 +145,41 @@ func TestEchoRepository_QueryEchos_TagJoinDistinctCount(t *testing.T) {
 	assert.Len(t, echos[0].Tags, 2)
 }
 
+func TestEchoRepository_QueryEchos_MatchAllTags(t *testing.T) {
+	repo, db := newEchoRepo(t)
+	seedEcho(t, db, "e-both", "both tags", false, 100)
+	seedEcho(t, db, "e-t1", "first tag only", false, 200)
+	seedEcho(t, db, "e-t2", "second tag only", false, 300)
+	seedTag(t, db, "t1", "alpha")
+	seedTag(t, db, "t2", "beta")
+	linkTag(t, db, "e-both", "t1")
+	linkTag(t, db, "e-both", "t2")
+	linkTag(t, db, "e-t1", "t1")
+	linkTag(t, db, "e-t2", "t2")
+
+	cases := []struct {
+		name     string
+		tagIDs   []string
+		matchAll bool
+		want     []string
+	}{
+		{"any tag by default", []string{"t1", "t2"}, false, []string{"e-t2", "e-t1", "e-both"}},
+		{"every tag", []string{"t1", "t2"}, true, []string{"e-both"}},
+		{"a repeated tag counts once", []string{"t1", "t1"}, true, []string{"e-t1", "e-both"}},
+		{"an unknown tag matches nothing", []string{"t1", "t-unknown"}, true, []string{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			echos, total, err := repo.QueryEchos(
+				commonModel.EchoQueryDto{Page: 1, PageSize: 10, TagIDs: tc.tagIDs, MatchAllTags: tc.matchAll},
+				echoModel.PrivateScope{All: true})
+			require.NoError(t, err)
+			assert.Equal(t, int64(len(tc.want)), total)
+			assert.Equal(t, tc.want, echoIDs(echos))
+		})
+	}
+}
+
 func TestEchoRepository_QueryEchos_SearchLike(t *testing.T) {
 	repo, db := newEchoRepo(t)
 	seedEcho(t, db, "e1", "golang is great", false, 100)

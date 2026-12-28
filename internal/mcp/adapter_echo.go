@@ -271,12 +271,13 @@ func (a *Adapter) searchPosts(ctx context.Context, args map[string]any) (*ToolCa
 	}
 
 	result, err := a.echoSvc.QueryEchos(ctx, commonModel.EchoQueryDto{
-		Page:      page,
-		PageSize:  pageSize,
-		Search:    query,
-		TagIDs:    tagIDs,
-		SortBy:    sortBy,
-		SortOrder: sortOrder,
+		Page:         page,
+		PageSize:     pageSize,
+		Search:       query,
+		TagIDs:       tagIDs,
+		MatchAllTags: true,
+		SortBy:       sortBy,
+		SortOrder:    sortOrder,
 	})
 	if err != nil {
 		return nil, err
