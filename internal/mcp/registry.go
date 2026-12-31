@@ -171,8 +171,11 @@ func (r *Registry) LookupTool(name string) (ToolBinding, bool) {
 }
 
 func (r *Registry) LookupResource(uri string) (ResourceBinding, bool) {
+	// A resource URI may carry a query string: ech0://posts/recent?limit=5 is
+	// the recent_posts resource, not a post whose id is "recent?limit=5".
+	base, _, _ := strings.Cut(uri, "?")
 	for _, res := range r.resources {
-		if res.definition.URI == uri {
+		if res.definition.URI == uri || res.definition.URI == base {
 			return res.binding, true
 		}
 	}

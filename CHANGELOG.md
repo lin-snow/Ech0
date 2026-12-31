@@ -19,6 +19,8 @@ For releases prior to v4.6.5, see the [GitHub releases page](https://github.com/
 
 ### Fixed
 
+- **`ech0://posts/recent?limit=N` returns N posts instead of failing.** The MCP resource lookup matched a URI by its exact string, so a URI carrying a query string matched no resource and fell through to the `ech0://posts/{id}` template, which answered `找不到Echo` for a post whose id was `recent?limit=5`. A resource URI now matches on its path, with or without the query string.
+
 - **Deleting an echo no longer deletes an attachment another echo still uses.** External files are deduplicated by URL, so two echoes can link the same `files` row; the row and its stored object are now removed only when no echo references it.
 
 - **Tag usage counts stay correct after edits and deletes.** Editing an echo no longer increments a tag that was already attached, and deleting an echo removes its `echo_tags` rows and recounts the affected tags.
